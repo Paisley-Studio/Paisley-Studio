@@ -167,6 +167,7 @@
       <button class="nav-item" data-view="resources" type="button"><i class="fas fa-folder-open"></i> Resources</button>
       <button class="nav-item" data-view="hwmgmt" type="button"><i class="fas fa-book-open"></i> Homework Management <span class="nav-badge" id="navHwCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="exmgmt" type="button"><i class="fas fa-file-pen"></i> Exam Management <span class="nav-badge" id="navExamCount" style="display:none;">0</span></button>
+      <button class="nav-item" data-view="diary" type="button"><i class="fas fa-book-open-reader"></i> Guardian Diary</button>
       <button class="nav-item" data-view="granted" type="button"><i class="fas fa-user-shield"></i> Granted to Me <span class="nav-badge" id="navGrantCount">0</span></button>
       <button class="nav-item" data-view="content" type="button"><i class="fas fa-calendar-days"></i> Timetable &amp; Notices</button>
       <button class="nav-item" data-view="mytimetable" type="button"><i class="fas fa-calendar-week"></i> My Timetable</button>
@@ -305,6 +306,7 @@
         </div>
       </section>
       <section class="view" id="view-tuition"><div id="tuitionTutorHost"></div></section>
+      <section class="view" id="view-diary"><div id="diaryStaffHost"></div></section>
       <section class="view" id="view-attendance"><div id="attendanceHost"></div></section>
 
       <section class="view" id="view-tickets">
@@ -353,10 +355,11 @@
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
 <script src="../js/classroom/paper-handins.js?v=hand1"></script>
 <script src="../js/classroom/resources-folder.js?v=boards3"></script>
-<script src="../js/classroom/work-helpers.js?v=papers2"></script>
+<script src="../js/classroom/work-helpers.js?v=diary1"></script>
 <script src="../js/classroom/ink-grader.js?v=conv1"></script>
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
 <script src="../js/classroom/tutor-chat.js?v=tools1"></script>
+<script src="../js/diary/guardian-diary.js?v=1"></script>
 <script src="../js/tuition/tuition-helpers.js?v=icons1"></script>
 <script src="../js/attendance/attendance.js?v=confirm2"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
@@ -550,8 +553,13 @@ const titles = {
   attendance:['Attendance','Live rollcall for your lessons, overdue registers and your submission history'],
   tuition:['CBC Tuition','Chat with and schedule lessons for your CBC tuition students'],
   messages:['Messages','Follow up with your students on missed work, corrections and topics they find hard'],
-  tickets:['Student Tickets','Questions raised by your students']
+  tickets:['Student Tickets','Questions raised by your students'],
+  diary:['Guardian Diary','Which parents have checked their child’s work in your classes, and their comments']
 };
+/* Guardian Diary: who has checked the work, per class (js/diary/guardian-diary.js, guardianDiary callable). */
+document.querySelector('.nav-item[data-view="diary"]').addEventListener('click', ()=>{
+  if(window.GuardianDiary) GuardianDiary.mountStaff(document.getElementById('diaryStaffHost'), { role: 'tutor' });
+});
 document.querySelectorAll('.nav-item').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));

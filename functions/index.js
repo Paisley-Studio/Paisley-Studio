@@ -109,6 +109,10 @@ const examDelivery = require("./exam-delivery");
 exports.examDeliverySweep             = examDelivery.examDeliverySweep;
 exports.examDeliveryCatchup           = examDelivery.examDeliveryCatchup;
 
+const guardianDiary = require("./guardian-diary");
+exports.guardianDiary                 = guardianDiary.guardianDiary;
+exports.onGuardianDiaryWritten        = guardianDiary.onGuardianDiaryWritten;
+
 const examTimetable = require("./exam-timetable");
 exports.publishExamTimetable          = examTimetable.publishExamTimetable;
 exports.examTimetablePdf              = examTimetable.examTimetablePdf;

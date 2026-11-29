@@ -94,6 +94,7 @@ user and denied access.
 | `serverConfig` | set in the Firebase console only (`codeRunner`: the execution-service URL and key) | nobody (Cloud Functions only) | nobody |
 | `codeRunUsage` | Cloud Functions only (`runCode` rate limits) | nobody | Cloud Functions only |
 | `examDeliveries` | Cloud Functions only (`onFlatExamPosted`, `examDeliverySweep`, `examDeliveryCatchup`: one row per student, parent and tutor an exam goes to, retried until sent) | nobody | Cloud Functions only |
+| `guardianDiary` | the linked parent, their own record only (id fixed by contents, `seenAt` = server time); later only `comment` / `commentAt` | the parent who wrote it; admins (tutors through the `guardianDiary` callable) | nobody |
 | `lmsSettings` | Cloud Functions only (`renameSubject`) | get: anyone (subject names); list: signed in | Cloud Functions only |
 | `siteStatus` | admin, `maintenance` only, keys `on` (bool), `title` (<= 80), `message` (<= 400), `startsAt`, `endsAt`, `tone`, `updatedAt`, `updatedBy` | get: anyone, signed out too (the maintenance banner, `js/ui/site-status.js`); list: admin | admin |
 | `techIdeGrants` | admin, or the builder's own coach (`isTechCoachOf`): keys `studentId`, `grantedBy` (= caller), `grantedByName`, `grantedByRole`, `at` (= request.time); never updated | get: admin, the builder, their coach; list: admin | admin, the builder's coach |

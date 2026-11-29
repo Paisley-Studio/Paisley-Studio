@@ -230,7 +230,7 @@
     <button class="nav-item" data-view="classes" type="button"><i class="fas fa-calendar-days"></i> Classes &amp; Timetable</button>
     <button class="nav-item" data-view="attendance" type="button"><i class="fas fa-user-check"></i> Attendance</button>
     <button class="nav-item" data-view="classroom" type="button"><i class="fas fa-chalkboard"></i> Classroom</button>
-    <button class="nav-item" data-view="homework" type="button"><i class="fas fa-book-open"></i> Homework <span class="nav-dot" id="navHwCount" style="display:none;">0</span></button>
+    <button class="nav-item" data-view="homework" type="button"><i class="fas fa-book-open-reader"></i> Guardian Diary <span class="nav-dot" id="navHwCount" style="display:none;">0</span></button>
     <button class="nav-item" data-view="exams" type="button"><i class="fas fa-file-pen"></i> Exams <span class="nav-dot" id="navExamCount" style="display:none;">0</span></button>
     <button class="nav-item" data-view="activities" type="button"><i class="fas fa-gamepad"></i> Activities</button>
     <button class="nav-item" data-view="announcements" type="button"><i class="fas fa-bullhorn"></i> Announcements <span class="nav-dot" id="navNoticeCount" style="display:none;">0</span></button>
@@ -258,6 +258,7 @@
 
     <section class="view active" id="view-overview">
       <h2>Overview <span class="ctx" id="ctxOverview"></span></h2>
+      <div id="diaryBanner" style="display:none;"></div>
       <div class="panel" id="techBanner" style="display:none;"></div>
       <div class="statgrid" id="ovStats"></div>
       <div id="ovAds"></div>
@@ -313,15 +314,10 @@
     </section>
 
     <section class="view" id="view-homework">
-      <h2>Homework <span class="ctx" id="ctxHomework"></span></h2>
-      <div class="chipbar" id="hwFilterBar" role="tablist" aria-label="Homework filter">
-        <button type="button" data-filter="all" class="active">All <span class="count" id="hwCntAll">0</span></button>
-        <button type="button" data-filter="todo">To do <span class="count" id="hwCntTodo">0</span></button>
-        <button type="button" data-filter="submitted">Handed in <span class="count" id="hwCntSubmitted">0</span></button>
-        <button type="button" data-filter="graded">Graded <span class="count" id="hwCntGraded">0</span></button>
-      </div>
-      <div id="hwNested"></div>
-      
+      <h2>Guardian Diary <span class="ctx" id="ctxHomework"></span></h2>
+      <!-- Every piece of the child's work by subject (homework, classwork, exams, marked work); parents mark each as seen
+           and may comment, which tutors and the Studio Desk see. js/diary/guardian-diary.js -->
+      <div id="diaryHost"></div>
     </section>
 
     <section class="view" id="view-exams">
@@ -388,8 +384,9 @@
 <script src="../js/parent/parent-ads.js?v=4"></script>
 <!-- CHANGED: Bumped version strings to force browser cache refresh for the fixed JS -->
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
-<script src="../js/classroom/work-helpers.js?v=papers2"></script>
+<script src="../js/classroom/work-helpers.js?v=diary1"></script>
 <script src="../js/classroom/work-learner.js?v=papers1"></script>
+<script src="../js/diary/guardian-diary.js?v=1"></script>
 <script src="../js/attendance/attendance.js?v=confirm2"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -606,7 +603,6 @@ document.querySelectorAll('.nav-item[data-view]').forEach(btn=>{
 });
 
 function wireFilterBars(){
-  wireOneFilterBar('hwFilterBar', 'homework', () => renderHomework());
   wireOneFilterBar('exFilterBar', 'exams', () => renderExams());
   updateFilterCounts();
 }
@@ -852,21 +848,22 @@ function renderClassroom(){
   ClassroomUI.mountParent(box, { child: currentChild, parentId: currentUser.uid });
 }
 
+/* Guardian Diary: the child's work by subject; the parent marks each piece as seen. */
+let diaryView = null, diaryWant = null;
 function renderHomework(){
-  WorkUI.mountParentWork(document.getElementById('hwNested'), {
-    kind: 'homework',
-    child: currentChild,
-    filter: parentFilters.homework
+  const host = document.getElementById('diaryHost');
+  if(!host || !currentChild || !window.GuardianDiary) return;
+  diaryView = GuardianDiary.mountParent(host, { child: currentChild, parentUid: currentUser.uid, subject: diaryWant });
+  diaryWant = null;
+  GuardianDiary.mountBanner(document.getElementById('diaryBanner'), {
+    child: currentChild, parentUid: currentUser.uid,
+    onCount: n => { const dot = document.getElementById('navHwCount'); if(dot){ dot.textContent = String(n); dot.style.display = n ? '' : 'none'; } },
+    onOpen: subject => {
+      if(subject && diaryView) diaryView.openSubject(subject); else if(subject) diaryWant = subject;
+      const btn = document.querySelector('.nav-item[data-view="homework"]'); if(btn) btn.click();
+      if(!subject && diaryView) diaryView.openSubject(null);
+    }
   });
-
-  const subsByHw = {};
-  (bundle.submissions || []).forEach(s=>{ subsByHw[s.homeworkId] = s; });
-  document.getElementById('hwList').innerHTML = (bundle.homework || []).length ? bundle.homework.map(h=>{
-    const sub = subsByHw[h.id];
-    const status = sub ? (sub.status==='Graded' ? `Graded${sub.grade?': '+escapeHtml(String(sub.grade)):''}` : 'Submitted — awaiting grading') : 'Not submitted';
-    const cls = sub ? (sub.status==='Graded'?'good':'neutral') : 'warn';
-    return `<div class="item-row"><div><div class="title">${escapeHtml(h.title||'Homework')}</div><div class="meta">${escapeHtml(h.subject||'')} · Due ${fmtDate(h.dueDate)}</div></div><span class="badge ${cls}">${status}</span></div>`;
-  }).join('') : '<div class="empty">No homework posted for this Key Stage yet.</div>';
 }
 
 function renderExams(){
@@ -918,7 +915,7 @@ function startParentWorkFeatures(){
   if(!parentBellMounted){
     parentBellMounted = true;
     mountNotificationBell(document.getElementById('bellHost'), currentUser.uid, 'parent', {
-      navBadges: { homework:'#navHwCount', exams:'#navExamCount', notices:'#navNoticeCount' },
+      navBadges: { exams:'#navExamCount', notices:'#navNoticeCount' },
       navigate: (cat)=>{
         const view = { homework:'homework', exams:'exams', notices:'announcements', messages:'messages' }[cat];
         const btn = view && document.querySelector('.nav-item[data-view="'+view+'"]'); if(btn) btn.click();

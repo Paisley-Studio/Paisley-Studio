@@ -69,10 +69,11 @@
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
 <script src="../js/classroom/paper-handins.js?v=hand1"></script>
 <script src="../js/classroom/resources-folder.js?v=boards3"></script>
-<script src="../js/classroom/work-helpers.js?v=papers2"></script>
+<script src="../js/classroom/work-helpers.js?v=diary1"></script>
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
 <script src="../js/classroom/publish-helpers.js?v=papers1"></script>
 <script src="../js/classroom/publish-ui.js?v=examcards1"></script>
+<script src="../js/diary/guardian-diary.js?v=1"></script>
 <script src="../js/classroom/ink-grader.js?v=conv1"></script>
 <script src="../js/admin/remote-students.js"></script>
 <script src="../js/tuition/tuition-helpers.js?v=icons1"></script>
@@ -97,7 +98,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=tech22"></script>
 <script src="../js/admin/dev-mode.js?v=4"></script>
-<script src="../js/admin/studio-docs.js?v=4"></script>
+<script src="../js/admin/studio-docs.js?v=5"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -450,6 +451,7 @@
       <button class="nav-item" data-view="tuition" type="button"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Tuition</button>
 <button class="nav-item" data-view="tech" type="button"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>Paisley Tech Studio</button>
       <button class="nav-item" data-view="exmgmt" type="button"><i class="fas fa-file-pen" aria-hidden="true"></i> Exam Management <span class="nav-badge" id="navCountEx" style="display:none;">0</span></button>
+      <button class="nav-item" data-view="diary" type="button"><i class="fas fa-book-open-reader" aria-hidden="true"></i> Guardian Diary</button>
       <button class="nav-item" data-view="attendance" type="button"><i class="fas fa-clipboard-user" aria-hidden="true"></i> Attendance</button>
       
 
@@ -621,6 +623,8 @@
           <div class="pager"><span id="msgCountText">0 records</span><span>Live from Firestore</span></div>
         </div>
       </section>
+
+      <section class="view" id="view-diary"><div id="diaryStaffHost"></div></section>
 
       <section class="view" id="view-tickets">
         <div class="panel">
@@ -1342,6 +1346,7 @@ const titles = {
   tutors: ['Tutor Applications', 'Applicants from the Teach With Us form'],
   messages: ['Messages', 'Enquiries submitted via the contact form'],
   tickets: ['Student Tickets', 'Help requests raised by students'],
+  diary: ['Guardian Diary', 'Which parents have checked their child’s work, class by class, and their comments'],
   newsletter: ['Ads & Newsletter', 'Ads on parent dashboards, newsletters to parents, and website subscribers'],
   keystages: ['Key Stages & Fees', 'Pricing, enrolment by stage and subject names'],
   attendance: ['Attendance', 'Daily attendance, tutor rollcall compliance, punctuality strikes and reviews'],
@@ -1526,6 +1531,10 @@ document.querySelector('.nav-item[data-view="resources"]').addEventListener('cli
 });
 document.querySelector('.nav-item[data-view="hwmgmt"]').addEventListener('click', ()=> mountWorkManagement('homework','hwHost'));
 document.querySelector('.nav-item[data-view="exmgmt"]').addEventListener('click', ()=> mountWorkManagement('exams','exHost'));
+/* Guardian Diary: which parents checked the work, per class, and their comments (js/diary/guardian-diary.js). */
+document.querySelector('.nav-item[data-view="diary"]').addEventListener('click', ()=>{
+  if(window.GuardianDiary) GuardianDiary.mountStaff(document.getElementById('diaryStaffHost'), { role: 'admin' });
+});
 
 // Unified notification bell (live) + numeric nav badges.
 let bellMounted = false;

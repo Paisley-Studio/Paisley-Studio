@@ -1974,6 +1974,38 @@ service cloud.firestore {
     match /codeRunUsage/{uid} {
       allow read, write: if false;
     }
+    // Guardian Diary (js/diary/guardian-diary.js, functions/guardian-diary.js): a parent marks a piece of
+    // their child's work as seen (stage "posted" = the work, "marked" = the marking) and may comment.
+    // Only a linked parent writes, only their own record, with the id fixed by its contents; seenAt is
+    // the server's time; afterwards only the comment changes. Staff read through the guardianDiary callable.
+    function diaryId(d) {
+      return request.auth.uid + '_' + d.studentId + '_' + d.stage + '_' + d.itemPath.replace('/', '~');
+    }
+    match /guardianDiary/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.parentUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['parentUid', 'studentId', 'stage', 'itemPath', 'itemKind', 'itemTitle', 'cid', 'subjectId', 'subjectName', 'seenAt', 'comment'])
+        && request.resource.data.parentUid == request.auth.uid
+        && request.resource.data.studentId is string
+        && isParentOf(request.resource.data.studentId)
+        && request.resource.data.stage in ['posted', 'marked']
+        && request.resource.data.itemPath is string
+        && request.resource.data.itemPath.matches('^classrooms/[^/]+/(exams/[^/]+|topics/[^/]+/(assignments|lessons)/[^/]+)$')
+        && request.resource.data.itemPath.split('/')[1] == request.resource.data.cid
+        && id == diaryId(request.resource.data)
+        && request.resource.data.itemKind in ['homework', 'classwork', 'exam']
+        && request.resource.data.itemTitle is string && request.resource.data.itemTitle.size() <= 200
+        && request.resource.data.subjectId is string && request.resource.data.subjectId.size() <= 120
+        && request.resource.data.subjectName is string && request.resource.data.subjectName.size() <= 120
+        && request.resource.data.seenAt == request.time
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000;
+      allow update: if isSignedIn()
+        && resource.data.parentUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comment', 'commentAt'])
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
+        && request.resource.data.commentAt == request.time;
+      allow delete: if false;
+    }
     // Exam delivery ledger (functions/exam-delivery.js): one row per person an exam goes to,
     // retried until the email is really sent. Cloud Functions only.
     match /examDeliveries/{id} {

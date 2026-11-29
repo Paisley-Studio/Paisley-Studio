@@ -2468,6 +2468,41 @@
     });
   }
 
+  /* Every piece of work a parent may see for one child, across all their subjects:
+     { homework: [...assignments + classwork], exams: [...] }, each item with `_cls` (its classroom) and `sub`
+     (the child's own hand-in). Same visibility as the child's portal (audiences, releasedTo, releasedParents). */
+  async function loadParentWork(child, parentUid) {
+    var student = Object.assign({ id: child.id }, child);
+    var clsSnap = await db.collection('classrooms').get();
+    var subs = lmzSubjectKeys(student.subjects);
+    var myClassrooms = clsSnap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (c) {
+      if (subs.indexOf(c.subjectId) === -1) return false;
+      if (U.boardOf(c) !== U.studentBoardFor(student, c.subjectId)) return false;
+      var sYear = String(student.year || '').trim(), sKs = String(student.keyStage || '').trim();
+      var cYear = String(c.year || '').trim(), cKs = String(c.keyStage || '').trim();
+      if (sYear && cYear) return sYear === cYear;
+      return !!(sKs && cKs && sKs === cKs);
+    });
+    var out = { homework: [], exams: [], classrooms: myClassrooms };
+    await Promise.all(myClassrooms.map(async function (c) {
+      try {
+        var topics = await U.loadTopics(c.id);
+        var w = await loadStudentWork(c, topics, child.id, student, null, parentUid);
+        w.assignments.concat(w.lessons).forEach(function (x) { x._cls = c; out.homework.push(x); });
+        w.exams.forEach(function (x) { x._cls = c; out.exams.push(x); });
+      } catch (e) { console.error('Failed to load work for classroom', c.id, e); }
+    }));
+    function sees(it) {
+      var audOk = effAudiences(it)[studentAud(student)] === true;
+      var relOk = Array.isArray(it.releasedTo) && it.releasedTo.indexOf(student.id) !== -1;
+      var relParOk = parentUid && Array.isArray(it.releasedParents) && it.releasedParents.indexOf(parentUid) !== -1;
+      return audOk || relOk || relParOk;
+    }
+    out.homework = out.homework.filter(sees);
+    out.exams = out.exams.filter(sees);
+    return out;
+  }
+
   async function mountParentWork(root, opts) {
     injectStyle();
     opts = opts || {};
@@ -2477,7 +2512,7 @@
     var kind = opts.kind === 'exams' ? 'exams' : 'homework';
     var student = Object.assign({ id: child.id }, child);
     var parentUid = firebase.auth().currentUser ? firebase.auth().currentUser.uid : null;
-    
+
     // 1. Show the standard loader
     root.innerHTML = U.loaderHtml('Loading ' + (kind === 'exams' ? 'exams' : 'homework') + '...');
 
@@ -2642,6 +2677,8 @@
     loadStudentWork: loadStudentWork,
     mountStudentHome: mountStudentHome,
     mountParentWork: mountParentWork,
+    loadParentWork: loadParentWork,
+    parentFilesHtml: parentFilesHtml, wireParentFiles: wireParentFiles, gradedSectionHtml: gradedSectionHtml,
     studentTopicRows: studentTopicRows, studentPastWork: studentPastWork,
     openStudentDetail: openStudentDetail,
     openStudentItem: openStudentItem,
