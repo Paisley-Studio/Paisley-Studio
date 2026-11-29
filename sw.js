@@ -1,7 +1,7 @@
 // Paisley Studio Service Worker
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
-const CACHE_NAME = 'paisley-studio-v15-diary1'; // bumped: Guardian Diary
+const CACHE_NAME = 'paisley-studio-v15-diary2'; // bumped: Guardian Diary cards, filters, exams by subject
 const CACHE_URLS = ['./', './index.html'];
 
 // Hosts that must NEVER be intercepted by the service worker.

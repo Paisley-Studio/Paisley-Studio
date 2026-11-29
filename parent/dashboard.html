@@ -322,12 +322,7 @@
 
     <section class="view" id="view-exams">
       <h2>Exams <span class="ctx" id="ctxExams"></span></h2>
-      <div class="chipbar" id="exFilterBar" role="tablist" aria-label="Exams filter">
-        <button type="button" data-filter="all" class="active">All <span class="count" id="exCntAll">0</span></button>
-        <button type="button" data-filter="upcoming">Upcoming <span class="count" id="exCntUpcoming">0</span></button>
-        <button type="button" data-filter="submitted">Handed in <span class="count" id="exCntSubmitted">0</span></button>
-        <button type="button" data-filter="graded">Graded <span class="count" id="exCntGraded">0</span></button>
-      </div>
+      <!-- Exams by subject (cards with bubbles), papers to view and download, results; marked as seen like the Guardian Diary. -->
       <div id="exNested"></div>
       <h3 style="margin:1.4rem 0 .6rem;color:var(--brand-deep);">Exam &amp; assessment results</h3>
       <div class="panel"><div id="examList"></div></div>
@@ -384,9 +379,9 @@
 <script src="../js/parent/parent-ads.js?v=4"></script>
 <!-- CHANGED: Bumped version strings to force browser cache refresh for the fixed JS -->
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
-<script src="../js/classroom/work-helpers.js?v=diary1"></script>
+<script src="../js/classroom/work-helpers.js?v=diary2"></script>
 <script src="../js/classroom/work-learner.js?v=papers1"></script>
-<script src="../js/diary/guardian-diary.js?v=1"></script>
+<script src="../js/diary/guardian-diary.js?v=2"></script>
 <script src="../js/attendance/attendance.js?v=confirm2"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -603,7 +598,6 @@ document.querySelectorAll('.nav-item[data-view]').forEach(btn=>{
 });
 
 function wireFilterBars(){
-  wireOneFilterBar('exFilterBar', 'exams', () => renderExams());
   updateFilterCounts();
 }
 
@@ -867,11 +861,7 @@ function renderHomework(){
 }
 
 function renderExams(){
-  WorkUI.mountParentWork(document.getElementById('exNested'), {
-    kind: 'exams',
-    child: currentChild,
-    filter: parentFilters.exams
-  });
+  if(window.GuardianDiary) GuardianDiary.mountParent(document.getElementById('exNested'), { child: currentChild, parentUid: currentUser.uid, only: 'exam' });
 
   const merged = (bundle.allResults || []).slice()
     .filter(r => r.maxScore)

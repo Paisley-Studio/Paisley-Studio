@@ -115,7 +115,7 @@ async function report(db, cid, days) {
           const mk = seen.get(`${p.id}_${s.id}_marked_${pathKey(w.ref.path)}`);
           return {
             id: p.id, name: p.name || p.email || "Parent",
-            posted: posted ? iso(posted.seenAt) : null, postedComment: posted && posted.comment ? String(posted.comment) : "",
+            posted: posted ? iso(posted.seenAt) : null, postedVia: posted ? String(posted.via || "button") : null, postedComment: posted && posted.comment ? String(posted.comment) : "",
             marked: mk ? iso(mk.seenAt) : null, markedComment: mk && mk.comment ? String(mk.comment) : ""
           };
         })

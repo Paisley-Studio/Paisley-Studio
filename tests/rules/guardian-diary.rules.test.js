@@ -13,6 +13,7 @@ let env;
 
 test.before(async () => {
   env = await initializeTestEnvironment({ projectId: "paisley-diary-test", firestore: { rules: fs.readFileSync("firestore.rules", "utf8") } });
+  await env.clearFirestore();   /* a reused emulator keeps the last run's records */
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await db.doc("admins/admin1").set({ name: "Desk" });
@@ -66,4 +67,11 @@ test("parents read only their own records; admins read all; tutors go through th
   await assertSucceeds(as("admin1").doc(`guardianDiary/${other}`).get());
   await assertFails(as("tutor1").doc(`guardianDiary/${other}`).get());
   await assertFails(env.unauthenticatedContext().firestore().doc(`guardianDiary/${other}`).get());
+});
+
+test("how it was seen: button, download or all; nothing else", async () => {
+  const p2 = "classrooms/maths_y8/exams/x1";
+  await assertSucceeds(as("p1").doc(`guardianDiary/${idFor("p1", "s1", "posted", p2)}`).set(rec({ itemPath: p2, itemKind: "exam", via: "download" })));
+  const p3 = "classrooms/maths_y8/exams/x2";
+  await assertFails(as("p1").doc(`guardianDiary/${idFor("p1", "s1", "posted", p3)}`).set(rec({ itemPath: p3, itemKind: "exam", via: "magic" })));
 });

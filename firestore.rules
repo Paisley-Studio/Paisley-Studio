@@ -1984,7 +1984,7 @@ service cloud.firestore {
     match /guardianDiary/{id} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.parentUid == request.auth.uid);
       allow create: if isSignedIn()
-        && request.resource.data.keys().hasOnly(['parentUid', 'studentId', 'stage', 'itemPath', 'itemKind', 'itemTitle', 'cid', 'subjectId', 'subjectName', 'seenAt', 'comment'])
+        && request.resource.data.keys().hasOnly(['parentUid', 'studentId', 'stage', 'itemPath', 'itemKind', 'itemTitle', 'cid', 'subjectId', 'subjectName', 'seenAt', 'comment', 'via'])
         && request.resource.data.parentUid == request.auth.uid
         && request.resource.data.studentId is string
         && isParentOf(request.resource.data.studentId)
@@ -1998,7 +1998,8 @@ service cloud.firestore {
         && request.resource.data.subjectId is string && request.resource.data.subjectId.size() <= 120
         && request.resource.data.subjectName is string && request.resource.data.subjectName.size() <= 120
         && request.resource.data.seenAt == request.time
-        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000;
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
+        && (!('via' in request.resource.data) || request.resource.data.via in ['button', 'download', 'all']);
       allow update: if isSignedIn()
         && resource.data.parentUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comment', 'commentAt'])

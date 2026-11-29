@@ -2679,6 +2679,7 @@
     mountParentWork: mountParentWork,
     loadParentWork: loadParentWork,
     parentFilesHtml: parentFilesHtml, wireParentFiles: wireParentFiles, gradedSectionHtml: gradedSectionHtml,
+    parentFilesOf: parentFilesOf, parentDownload: parentDownload, parentView: parentView,
     studentTopicRows: studentTopicRows, studentPastWork: studentPastWork,
     openStudentDetail: openStudentDetail,
     openStudentItem: openStudentItem,

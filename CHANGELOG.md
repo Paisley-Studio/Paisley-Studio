@@ -1,3 +1,14 @@
+# Guardian Diary, round 2: work as cards, filters, exams by subject, download receipts, subject icons (2026-11-29)
+
+- **Work inside a subject is a grid of cards**, at most 4 per row (each card at least 215px, so fewer on small screens). A card shows the type, subject, title, set and due dates, status, New / Newly marked / file-count chips, a red bubble with what is waiting, **Mark as seen** and **Open**. Open shows everything in a window: papers and files (View / Download), the child's hand-in, the mark and feedback, comments.
+- **Filters** in the portal's pill style: Subject (or all subjects together), Time (7 days, 30 days, 3 months, all), Show (To check / Marked / Seen / All, with counts), Type (homework, classwork, exams). **Mark all N shown as seen** acts on exactly what the filters show.
+- **Downloading asks for a receipt**: after a download, "Did you receive Paper 1.pdf?"; **Yes, I have it** marks the work as seen with `via: "download"`, shown to staff as "downloaded" and to the parent as "Received". Records carry `via` (`button`, `download`, `all`; the rules allow only these).
+- **Exams tab** uses the same subject cards with bubbles (`GuardianDiary.mountParent(..., { only: "exam" })`) and the same records: seeing an exam in one place clears it in the other and on the banner.
+- **Subject icons** instead of one icon on every card (`GuardianDiary.subjectIcon`: calculator, atom, flask, DNA, laptop, palette, landmark, globe and so on; IGCSE, A-Level and CBC names; a book when nothing matches). Also on the tutor and admin class cards.
+- **Overview banner** restyled to the portal: white panel, teal edge, sage icon tile with a count, subject pills with counts, the deep-green button.
+- Tests: rules 6/6 on the emulator (new: `via`), functions at the 5 known failures. Checked in a browser with sample data at portal width.
+- Versions: `guardian-diary.js` 2, `work-helpers.js` diary2, `sw.js` `paisley-studio-v15-diary2`. Deploy: functions (`postedVia` in the staff report), then firestore rules + hosting.
+
 # Guardian Diary: parents check every piece of work, tutors and the desk see who checked (2026-11-29)
 
 - **Why.** The Parent Portal Homework tab was one long list for every subject: parents could not tell which subject they were looking at, what was new, or where the marked work was, and nobody could see whether a parent had looked.
