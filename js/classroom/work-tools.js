@@ -381,7 +381,12 @@
       if (a.kind === 'link') { out.push({ link: true, name: a.name || a.url, url: a.url }); return; }
       out.push({ name: a.name || 'Attachment', url: a.url, type: a.type || a.fileType || '', size: a.size || 0 });
     });
-    if (kind === 'exam' && okUrl(it.examPdfUrl) && !list.some(function (a) { return a && a.url === it.examPdfUrl; })) out.unshift({ name: it.examPdfName || 'Exam paper.pdf', url: it.examPdfUrl, type: 'application/pdf' });
+    if (kind === 'exam') {
+      /* Every paper of the exam (papers[], else the single examPdf* fields), first in the list. */
+      var ps = (Array.isArray(it.papers) && it.papers.length) ? it.papers : (it.examPdfUrl ? [{ name: it.examPdfName, url: it.examPdfUrl }] : []);
+      ps.filter(function (p) { return p && okUrl(p.url) && !list.some(function (a) { return a && a.url === p.url; }); }).reverse()
+        .forEach(function (p) { out.unshift({ name: p.name || 'Exam paper.pdf', url: p.url, type: 'application/pdf' }); });
+    }
     (Array.isArray(it.links) ? it.links : []).forEach(function (l) { if (l && okUrl(l.url)) out.push({ link: true, name: l.label || l.url, url: l.url }); });
     return out;
   }

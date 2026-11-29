@@ -1974,6 +1974,11 @@ service cloud.firestore {
     match /codeRunUsage/{uid} {
       allow read, write: if false;
     }
+    // Exam delivery ledger (functions/exam-delivery.js): one row per person an exam goes to,
+    // retried until the email is really sent. Cloud Functions only.
+    match /examDeliveries/{id} {
+      allow read, write: if false;
+    }
     // Developer mode (Admin > Settings > Developer mode, js/admin/dev-mode.js).
     // siteStatus/maintenance: the floating "under maintenance" banner every page shows
     // (js/ui/site-status.js reads it signed out too, over REST). Admins write it.

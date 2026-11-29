@@ -105,6 +105,10 @@ exports.tutorReleaseWork              = publishing.tutorReleaseWork;
 exports.repairReleasedAudiences        = publishing.repairReleasedAudiences;
 exports.repairExamTutorAccess         = publishing.repairExamTutorAccess;
 
+const examDelivery = require("./exam-delivery");
+exports.examDeliverySweep             = examDelivery.examDeliverySweep;
+exports.examDeliveryCatchup           = examDelivery.examDeliveryCatchup;
+
 const examTimetable = require("./exam-timetable");
 exports.publishExamTimetable          = examTimetable.publishExamTimetable;
 exports.examTimetablePdf              = examTimetable.examTimetablePdf;
@@ -724,10 +728,12 @@ exports.onTicketReplied = onDocumentUpdated(
    sendEmail, so developer mode's freeze holds them.
 
    Idempotency: `notificationsSentAt` is stamped inside a
-   transaction before sending. A second trigger pass is a no-op.
+   transaction before queueing. Delivery itself goes through the
+   examDeliveries ledger (exam-delivery.js): one row per person,
+   retried until the email is really sent.
 ========================================================= */
 exports.onFlatExamPosted = onDocumentWritten(
-  { document: "classrooms/{cid}/exams/{eid}", region: LOCATION, secrets: SMTP_SECRETS },
+  { document: "classrooms/{cid}/exams/{eid}", region: LOCATION, secrets: SMTP_SECRETS, timeoutSeconds: 540, memory: "512MiB" },
   async (event) => {
     const before = event.data.before.exists ? event.data.before.data() : null;
     const after  = event.data.after.exists  ? event.data.after.data()  : null;
@@ -766,121 +772,14 @@ exports.onFlatExamPosted = onDocumentWritten(
     if (!claimed.auds.length && !claimed.ids.length) return;
 
     const { cid, eid } = event.params;
-    const exam = after;
-    const db = admin.firestore();
-    if (!exam.subjectId || !exam.keyStage) {
-      console.warn(`onFlatExamPosted: exam ${eid} missing subjectId or keyStage, skipping.`);
-      return;
-    }
-    const examDate = exam.examDate && exam.examDate.toDate ? exam.examDate.toDate() : (exam.examDate ? new Date(exam.examDate) : null);
-    const examClassroom = await WS.classroomOf(cid);
-    const entityId = `${cid}/flat/${eid}`;
-    const key = WS.stableId(entityId, "flatExamPosted");
-
-    /* ---- Who: students of the subject + Year + board on a posted portal, or those released by name ---- */
-    /* Students of the class on the given portals (auds), plus the ones named in ids. */
-    async function studentsWith(auds, ids) {
-      const out = new Map();
-      const studentAuds = auds.filter((a) => a !== "tutors");
-      if (studentAuds.length) {
-        const wantYear = exam.year != null ? Number(exam.year) : null;
-        const studentsSnap = await db.collection("students").where("keyStage", "==", exam.keyStage).get();
-        for (const stuDoc of studentsSnap.docs) {
-          const student = stuDoc.data() || {};
-          const subjects = Array.isArray(student.subjects) ? student.subjects : [];
-          if (!subjects.includes(exam.subjectId)) continue;
-          if (wantYear != null && student.year != null && Number(student.year) !== wantYear) continue;
-          if (["suspended", "pending"].indexOf(String(student.status || "").toLowerCase()) !== -1) continue;
-          if (studentAuds.indexOf(WS.studentAudience(student)) === -1) continue;
-          if (examClassroom && WS.studentBoard(student, exam.subjectId) !== WS.boardOf(examClassroom)) continue;
-          if (exam.audience === "students" && (exam.recipients || []).indexOf(stuDoc.id) === -1) continue;
-          out.set(stuDoc.id, { id: stuDoc.id, ...student });
-        }
-      }
-      for (const sid of ids) {
-        if (out.has(sid)) continue;
-        const sd = await db.collection("students").doc(sid).get();
-        if (sd.exists && String((sd.data() || {}).status || "").toLowerCase() !== "suspended") out.set(sid, { id: sid, ...sd.data() });
-      }
-      return out;
-    }
-    const recipients = await studentsWith(claimed.auds, claimed.ids);
-
-    /* The paper goes to parents only (never to students or tutors), and is fetched only if a parent needs it. */
-    let paperAttachment, paperTried = false;
-    async function paper() {
-      if (paperTried) return paperAttachment;
-      paperTried = true;
-      try {
-        let buf = null;
-        if (exam.examPdfPath) { const [data] = await admin.storage().bucket().file(exam.examPdfPath).download(); buf = data; }
-        else if (exam.examPdfUrl) { const resp = await fetch(exam.examPdfUrl); if (resp.ok) buf = Buffer.from(await resp.arrayBuffer()); }
-        if (buf) paperAttachment = [{ filename: exam.examPdfName || "exam.pdf", content: buf, contentType: "application/pdf" }];
-      } catch (e) { console.warn("onFlatExamPosted: could not download the paper for the parents' email:", e.message || e); }
-      return paperAttachment;
-    }
-
-    let studentsTold = 0, parentsTold = 0, tutorsTold = 0;
-    for (const student of recipients.values()) {
-      const studentId = student.id;
-      try {
-        /* Bells go through the freeze check (notifyOnce); a held bell means no email either. */
-        const told = await WS.notifyOnce(`flatexam_${key}_${studentId}`, studentId, "student", {
-          type: "exam_posted", title: "Exam released",
-          message: `${exam.title || "An exam"} (${exam.subjectName || ""}) has been released. Check with your parent; you will be told when to hand it in.`,
-          relatedEntity: "exam", relatedEntityId: entityId, emailSent: !!student.email
-        });
-        if (told && student.email) {
-          const t = templates.examPostedStudent({ student, exam, examDate });
-          const r = await sendEmail(student.email, t.subject, t.html, undefined, undefined, { area: "exams" });
-          if (r && r.sent) studentsTold++;
-        }
-      } catch (e) { console.warn("onFlatExamPosted: student notice failed", studentId, e.message || e); }
-
-      try {
-        for (const parent of await WS.parentsOfStudent(studentId)) {
-          const told = await WS.notifyOnce(`flatexam_${key}_${parent.id}_${studentId}`, parent.id, "parent", {
-            type: "exam_posted", title: `New exam for ${student.name || "your child"}`,
-            message: `${exam.title || "An exam"} (${exam.subjectName || ""})${examDate ? " on " + examDate.toLocaleDateString("en-GB") : ""}. The paper is in your email and in the Exams section.`,
-            relatedEntity: "exam", relatedEntityId: entityId, emailSent: !!parent.email, extra: { studentId }
-          });
-          if (!told || !parent.email) continue;
-          const t = templates.examPostedParent({ parentName: parent.name, student, exam, examDate });
-          const r = await sendEmail(parent.email, t.subject, t.html, (await paper()) || undefined, undefined, { area: "exams" });
-          if (r && r.sent) parentsTold++;
-        }
-      } catch (e) { console.warn("onFlatExamPosted: parent notice failed", studentId, e.message || e); }
-    }
-
-    /* ---- Tutors who teach this subject, Key Stage and board (or only those the desk picked):
-       a bell and their own email. Never the paper, never the student wording. ---- */
-    /* First time tutors get it: who has it, when it opens and closes. Later, when the desk gives it
-       to more students by name, the same tutors hear who was added. */
+    /* Every person gets a row in examDeliveries before anything is sent, and a row is marked sent only
+       once its email really went out. Whatever this run does not finish (timeout, SMTP error, outage),
+       examDeliverySweep retries, and the retried email says it is a resend. */
     const tutorsFirst = claimed.auds.indexOf("tutors") !== -1;
     const tutorsMore = !tutorsFirst && WS.isVisibleTo(after, "tutors", "Published") && claimed.ids.length > 0;
-    if (tutorsFirst || tutorsMore) {
-      try {
-        const classLabel = WS.classTag(exam.subjectName || "", examClassroom);
-        const openAuds = ["online", "remote", "tuition"].filter((a) => WS.isVisibleTo(after, a, "Published"));
-        const given = tutorsFirst ? await studentsWith(openAuds, Array.isArray(after.releasedTo) ? after.releasedTo : []) : recipients;
-        const names = Array.from(given.values()).map((s) => s.name || "A student").sort((a, b) => a.localeCompare(b));
-        const win = WS.examWindow(exam);
-        const moreKey = tutorsMore ? WS.stableId(entityId, "moreStudents", claimed.ids.slice().sort().join(",")) : "";
-        for (const tutor of await WS.examTutors(exam, examClassroom)) {
-          const told = await WS.notifyOnce(tutorsMore ? `flatexammore_${moreKey}_${tutor.id}` : `flatexam_${key}_${tutor.id}`, tutor.id, "tutor", {
-            type: "exam_posted",
-            title: tutorsMore ? `${names.length} more student${names.length === 1 ? "" : "s"} given ${exam.title || "an exam"}` : `Exam released in ${classLabel || "your subject"}`,
-            message: `${exam.title || "An exam"} (${classLabel}) ${tutorsMore ? "was also given to" : "was released to"} ${names.length} student${names.length === 1 ? "" : "s"}. Opens: ${win.opens}. Closes: ${win.closes}. Get ready to mark: each submission arrives in the Classroom.`,
-            relatedEntity: "exam", relatedEntityId: entityId, emailSent: !!tutor.email, extra: WS.boardExtra(examClassroom)
-          });
-          if (!told || !tutor.email) continue;
-          const t = templates.examPostedTutor({ tutorName: tutor.name, exam, examDate, classLabel, students: names, more: tutorsMore, window: win });
-          const r = await sendEmail(tutor.email, t.subject, t.html, undefined, undefined, { area: "exams" });
-          if (r && r.sent) tutorsTold++;
-        }
-      } catch (e) { console.warn("onFlatExamPosted: tutor notification pass failed", e.message || e); }
-    }
-    console.log(`onFlatExamPosted ${eid}: ${recipients.size} student(s) in scope; emailed ${studentsTold} student(s), ${parentsTold} parent(s), ${tutorsTold} tutor(s).`);
+    const q = await examDelivery.enqueue(cid, eid, after, { auds: claimed.auds, ids: claimed.ids, tutors: tutorsFirst ? "first" : (tutorsMore ? "more" : null) });
+    const counts = await examDelivery.drain(q.created, 470000);
+    console.log(`onFlatExamPosted ${eid}: ${q.total} delivery row(s), ${q.created.length} new;`, JSON.stringify(counts));
   }
 );
 

@@ -849,19 +849,38 @@ function workPosted({ student, kind, item, dueAt }) {
    Flat subject-scoped exam templates
 ========================================================= */
 
+/* A resend after a delivery failure or downtime: said plainly at the top so nobody is confused by a second copy. */
+function resentNote(resent) {
+  if (!resent) return '';
+  return `<p style="margin:0 0 14px;padding:10px 12px;border:1px solid ${BRAND.line};border-radius:8px;">${fa('fa-rotate-left', '#F39C12')}<strong>This is a resend.</strong> A system downtime stopped some exam messages going out earlier, so we are sending this one again. If you already have it, you can ignore this copy.</p>`;
+}
+/* Every paper of an exam: papers[] (several), else the older single examPdf* fields. */
+function examPapersOf(exam) {
+  const e = exam || {};
+  const list = (Array.isArray(e.papers) ? e.papers : []).filter((p) => p && (p.url || p.path));
+  if (list.length) return list;
+  return e.examPdfUrl || e.examPdfPath ? [{ url: e.examPdfUrl || '', path: e.examPdfPath || '', name: e.examPdfName || 'exam.pdf' }] : [];
+}
+
 /* 19. Parent — an exam has just been posted (paper attached) */
-function examPostedParent({ parentName, student, exam, examDate }) {
+function examPostedParent({ parentName, student, exam, examDate, resent, attached }) {
   const examType = exam.examType || 'Exam';
+  const papers = examPapersOf(exam);
+  const many = papers.length > 1;
+  const paperWord = many ? `The ${papers.length} exam papers are` : 'The exam paper is';
+  const missing = attached === false;
   return {
-    subject: `New ${examType} for ${student && student.name ? student.name : 'your child'}: ${exam.title || 'Exam'}`,
+    subject: `${resent ? '[Resent] ' : ''}New ${examType} for ${student && student.name ? student.name : 'your child'}: ${exam.title || 'Exam'}`,
     html: render({
       programme: programmeOf(student),
-      preheader: `${examType}: ${exam.title || 'Exam'} on ${fmtDateShort(examDate)}. The paper is attached; please give it to your child when the exam opens.`,
+      preheader: `${examType}: ${exam.title || 'Exam'} on ${fmtDateShort(examDate)}. ${many ? 'The papers are' : 'The paper is'} attached; please give ${many ? 'them' : 'it'} to your child when the exam opens.`,
       heading: 'Exam released',
       intro: audienceIntro('parent', student, parentName),
       body: `
-        <p style="margin:0 0 14px;">${fa('fa-file-pen', BRAND.teal)}A new <strong>${esc(examType)}</strong> has been released for <strong>${esc((student && student.name) || 'your child')}</strong>. The exam paper is attached to this email.</p>
-        <p style="margin:0 0 14px;">Please keep the paper with you and give it to ${esc(firstName(student && student.name) || 'your child')} when the exam opens in the student portal on the exam date. ${esc(firstName(student && student.name) || 'Your child')} will be notified when it is time to sit it and when to hand in the completed paper.</p>
+        ${resentNote(resent)}
+        <p style="margin:0 0 14px;">${fa('fa-file-pen', BRAND.teal)}A new <strong>${esc(examType)}</strong> has been released for <strong>${esc((student && student.name) || 'your child')}</strong>. ${missing ? `${many ? 'The papers are' : 'The paper is'} in the Exams section of the Parent Portal.` : `${paperWord} attached to this email.`}</p>
+        ${many ? `<p style="margin:0 0 6px;font-weight:800;color:${BRAND.deep};">Papers</p><p style="margin:0 0 14px;">${papers.map((p, i) => esc(p.name || ('Paper ' + (i + 1)))).join('<br>')}</p>` : ''}
+        <p style="margin:0 0 14px;">Please keep ${many ? 'the papers' : 'the paper'} with you and give it to ${esc(firstName(student && student.name) || 'your child')} when the exam opens in the student portal on the exam date. ${esc(firstName(student && student.name) || 'Your child')} will be notified when it is time to sit it and when to hand in the completed paper.</p>
         ${detailList([
           ['fa-book', 'Subject', exam.subjectName || exam.subjectId || '—'],
           ['fa-file-lines', 'Exam', exam.title || '—'],
@@ -880,16 +899,17 @@ function examPostedParent({ parentName, student, exam, examDate }) {
 }
 
 /* 20. Student — heads-up that an exam has been posted (no paper attached) */
-function examPostedStudent({ student, exam, examDate }) {
+function examPostedStudent({ student, exam, examDate, resent }) {
   const examType = exam.examType || 'Exam';
   return {
-    subject: `Exam released: ${exam.title || examType}`,
+    subject: `${resent ? '[Resent] ' : ''}Exam released: ${exam.title || examType}`,
     html: render({
       programme: programmeOf(student),
       preheader: `A ${examType.toLowerCase()} in ${exam.subjectName || exam.subjectId || 'your subject'} has been released. Check with your parent.`,
       heading: 'Exam released',
       intro: `Hi ${esc(firstName(student && student.name))},`,
       body: `
+        ${resentNote(resent)}
         <p style="margin:0 0 14px;">${fa('fa-file-pen', BRAND.teal)}A new <strong>${esc(examType)}</strong> has been released for you. Please check with your parent: they have the details.</p>
         ${detailList([
           ['fa-book', 'Subject', exam.subjectName || exam.subjectId || '—'],
@@ -907,7 +927,7 @@ function examPostedStudent({ student, exam, examDate }) {
 
 /* 20b. Tutor: an exam in a subject they teach was released. No paper attached and no
    student wording: they get ready to mark and see hand-ins arrive in the Classroom. */
-function examPostedTutor({ tutorName, exam, examDate, classLabel, students, more, window: win }) {
+function examPostedTutor({ tutorName, exam, examDate, classLabel, students, more, window: win, resent }) {
   const examType = exam.examType || 'Exam';
   const names = Array.isArray(students) ? students : null;
   const shown = names ? names.slice(0, 40) : [];
@@ -916,13 +936,14 @@ function examPostedTutor({ tutorName, exam, examDate, classLabel, students, more
       `<p style="margin:0 0 14px;">${shown.map(esc).join(', ')}${names.length > shown.length ? ` and ${names.length - shown.length} more` : ''}</p>`
     : '';
   return {
-    subject: more ? `More students given ${exam.title || examType} (${classLabel || exam.subjectName || 'your subject'})` : `Exam released in ${classLabel || exam.subjectName || 'your subject'}: ${exam.title || examType}`,
+    subject: (resent ? '[Resent] ' : '') + (more ? `More students given ${exam.title || examType} (${classLabel || exam.subjectName || 'your subject'})` : `Exam released in ${classLabel || exam.subjectName || 'your subject'}: ${exam.title || examType}`),
     html: render({
       programme: 'staff',
       preheader: `${exam.title || examType} has been released to your students. Get ready to mark the submissions.`,
       heading: more ? 'More students were given an exam' : 'An exam in your subject was released',
       intro: `Hi ${esc(firstName(tutorName) || 'there')},`,
       body: `
+        ${resentNote(resent)}
         <p style="margin:0 0 14px;">${fa('fa-file-pen', BRAND.teal)}${more ? `The Studio Desk has given <strong>${esc(exam.title || examType)}</strong> to more of your students.` : `The Studio Desk has released a <strong>${esc(examType)}</strong> in a subject you teach.`} Please get ready to mark it once your students hand it in.</p>
         ${detailList([
           ['fa-book', 'Class', classLabel || exam.subjectName || exam.subjectId || '—'],
@@ -1239,6 +1260,7 @@ module.exports = {
   APP_URL,
   studentPortal,
   buildAuthLink,
+  examPapersOf,
   templates: {
     parentNewsletter,
     adminNewStudentSignup,

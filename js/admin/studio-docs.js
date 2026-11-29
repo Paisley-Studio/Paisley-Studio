@@ -162,6 +162,7 @@
         return steps([
           ['Made', 'By hand or imported from a PDF (the importer reads it with AI and builds questions).'],
           ['Published', 'Through the same publishing as homework, to the right audiences and board.'],
+          ['Delivered', 'An exam can have several papers. Students get a bell and an email (no paper), each parent gets every paper attached, tutors are told to get ready to mark. Every person has a row in ' + code('examDeliveries') + ' that is marked sent only when the email really went out; anything that failed is retried every 5 minutes (' + code('examDeliverySweep') + ') and the retry says it is a resend.'],
           ['Sat', 'In ' + code('student/exam.html') + '. Leaving the page or switching tabs is recorded as an integrity event (' + code('recordViolation') + ').'],
           ['Marked and returned', 'Results reach the student and the family; reminders go to parents before the exam.']
         ]) + note('AI exams keep a mirrored ' + code('exams/{id}') + ' document so the exam page and violation recording keep working.');

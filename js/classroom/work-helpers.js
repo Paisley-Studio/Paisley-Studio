@@ -318,6 +318,17 @@
     return firebase.firestore.Timestamp.fromDate(d);
   }
 
+  /* Every paper of an exam: papers[] (an exam can have several), else the older single examPdf* fields. */
+  function examPapersOf(it) {
+    it = it || {};
+    var list = (Array.isArray(it.papers) ? it.papers : []).filter(function (p) { return p && /^https?:/i.test(String(p.url || '')); });
+    if (list.length) return list.map(function (p) { return { url: p.url, name: p.name || 'Exam paper.pdf', path: p.path || '' }; });
+    return it.examPdfUrl ? [{ url: it.examPdfUrl, name: it.examPdfName || 'exam.pdf', path: it.examPdfPath || '' }] : [];
+  }
+  function examPaperLinks(it) {
+    return examPapersOf(it).map(function (p) { return '<a class="cr-btn sm" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-pdf"></i> ' + esc(p.name) + '</a>'; }).join(' ');
+  }
+
   function attLinksHtml(it) {
     it = it || {};
     var list = Array.isArray(it.attachments) ? it.attachments.slice() : [];
@@ -490,9 +501,8 @@
     injectStyle();
     var cls = o.cls, user = o.user, ex = o.existing || null;
     var eid = ex ? ex.id : flatExamsRef(cls.id).doc().id;
-    var uploaded = ex && ex.examPdfUrl
-      ? { url: ex.examPdfUrl, name: ex.examPdfName || 'exam.pdf', path: ex.examPdfPath || '' }
-      : null;
+    var papers = examPapersOf(ex), removedPapers = [];
+    var uploaded = papers[0] || null;
     var busy = false;
     var examDateParts = dtParts(ex && ex.examDate ? U.toDate(ex.examDate) : null);
     var deadlineParts  = dtParts(ex && ex.submissionDeadline ? U.toDate(ex.submissionDeadline) : null);
@@ -526,12 +536,11 @@
       '<div class="cr-field"><label>Requirements / instructions (optional)</label>' +
         '<textarea id="xReq" rows="3" style="width:100%" placeholder="e.g. Calculator allowed.">' + esc(ex ? (ex.requirements || '') : '') + '</textarea>' +
       '</div>' +
-      '<div class="cr-field"><label>Exam paper (PDF)</label>' +
-        '<div id="xPdfNow">' +
-          (uploaded ? '<div class="cr-res"><i class="fas fa-file-pdf"></i><span class="nm">' + esc(uploaded.name) + '<small>' + (ex ? 'Current paper' : 'Ready') + '</small></span></div>' : '') +
-        '</div>' +
-        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-upload"></i> ' + (uploaded ? 'Replace PDF' : 'Choose PDF') + '</button>' +
-        '<input type="file" id="xPdfIn" accept="application/pdf,.pdf" style="display:none">' +
+      '<div class="cr-field"><label>Exam papers (PDF)</label>' +
+        '<div class="cr-note" style="margin-bottom:.4rem">An exam can have several papers (Paper 1, Paper 2, an insert...). Parents get every paper attached.</div>' +
+        '<div id="xPdfNow"></div>' +
+        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button>' +
+        '<input type="file" id="xPdfIn" accept="application/pdf,.pdf" multiple style="display:none">' +
         '<div class="cr-prog" id="xProg" style="display:none"><div></div></div>' +
       '</div>' +
       '<div class="cr-field"><label>Submission window</label>' +
@@ -551,16 +560,39 @@
 
     var fileIn = m.body.querySelector('#xPdfIn'), prog = m.body.querySelector('#xProg');
     m.body.querySelector('[data-a="pdf"]').onclick = function () { fileIn.click(); };
+    function renderPapers() {
+      var box = m.body.querySelector('#xPdfNow');
+      box.innerHTML = papers.length ? papers.map(function (p, i) {
+        return '<div class="cr-res"><i class="fas fa-file-pdf"></i><span class="nm">' + esc(p.name) + '<small>' + (papers.length > 1 ? 'Paper ' + (i + 1) : 'Paper') + '</small></span>' +
+          (i > 0 ? '<button type="button" class="cr-btn sm" data-pup="' + i + '" title="Move up"><i class="fas fa-arrow-up"></i></button>' : '') +
+          '<button type="button" class="cr-btn sm" data-prm="' + i + '" title="Remove"><i class="fas fa-xmark"></i></button></div>';
+      }).join('') : '<div class="cr-note">No paper yet.</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('[data-prm]'), function (b) {
+        b.onclick = function () { var gone = papers.splice(Number(b.dataset.prm), 1)[0]; if (gone && gone.path) removedPapers.push(gone.path); uploaded = papers[0] || null; renderPapers(); };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-pup]'), function (b) {
+        b.onclick = function () { var i = Number(b.dataset.pup), x = papers[i]; papers[i] = papers[i - 1]; papers[i - 1] = x; uploaded = papers[0] || null; renderPapers(); };
+      });
+    }
+    renderPapers();
     fileIn.onchange = async function () {
-      var f = fileIn.files[0]; fileIn.value = ''; if (!f) return;
-      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { errEl.textContent = 'Please choose a PDF file.'; return; }
-      if (f.size > 25 * 1024 * 1024) { errEl.textContent = 'That PDF is larger than 25 MB.'; return; }
+      var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (!files.length) return;
+      for (var k = 0; k < files.length; k++) {
+        var f = files[k];
+        if (!/[.]pdf$/i.test(f.name) && f.type !== 'application/pdf') { errEl.textContent = f.name + ' is not a PDF file.'; return; }
+        if (f.size > 25 * 1024 * 1024) { errEl.textContent = f.name + ' is larger than 25 MB.'; return; }
+      }
+      if (papers.length + files.length > 10) { errEl.textContent = 'An exam can have at most 10 papers.'; return; }
       errEl.textContent = ''; busy = true; prog.style.display = '';
       try {
-        var path = 'classroom-files/' + cls.subjectId + '/' + cls.id + '/exams/' + eid + '/' + cleanName(f.name);
-        var res = await uploadTo(path, f, 'application/pdf', function (p) { prog.firstChild.style.width = p + '%'; });
-        uploaded = { url: res.url, name: f.name, path: res.path };
-        m.body.querySelector('#xPdfNow').innerHTML = '<div class="cr-res"><i class="fas fa-file-pdf"></i><span class="nm">' + esc(f.name) + '<small>Ready</small></span></div>';
+        for (var j = 0; j < files.length; j++) {
+          var fl = files[j];
+          var path = 'classroom-files/' + cls.subjectId + '/' + cls.id + '/exams/' + eid + '/' + Date.now().toString(36) + '_' + cleanName(fl.name);
+          var res = await uploadTo(path, fl, 'application/pdf', function (p) { prog.firstChild.style.width = p + '%'; });
+          papers.push({ url: res.url, name: fl.name, path: res.path });
+          uploaded = papers[0];
+          renderPapers();
+        }
       } catch (e) { errEl.textContent = e.message; }
       busy = false; prog.style.display = 'none';
     };
@@ -587,7 +619,8 @@
       if (f.deadlineTs.toDate().getTime() < f.examTs.toDate().getTime()) {
         errEl.textContent = 'The submission deadline must be after the exam date.'; return;
       }
-      if (!uploaded) { errEl.textContent = 'Upload the exam paper (PDF).'; return; }
+      if (!papers.length) { errEl.textContent = 'Upload at least one exam paper (PDF).'; return; }
+        uploaded = papers[0];
 
       var data = {
         examType: f.type,
@@ -599,6 +632,7 @@
         examDate: f.examTs,
         submissionDeadline: f.deadlineTs,
         requirements: f.req,
+        papers: papers.map(function (p) { return { url: p.url, name: p.name, path: p.path || '' }; }),
         examPdfUrl: uploaded.url,
         examPdfName: uploaded.name,
         examPdfPath: uploaded.path,
@@ -623,6 +657,8 @@
       btn.disabled = true;
       try {
         await flatExamRef(cls.id, eid).set(data, { merge: true });
+        /* Papers taken off the exam: their files go too (never one still on the exam). */
+        removedPapers.filter(function (rp) { return !papers.some(function (p) { return p.path === rp; }); }).forEach(function (rp) { try { firebase.storage().ref(rp).delete().catch(function () {}); } catch (e) {} });
         m.close(true);
         if (o.afterSave) await o.afterSave();
       } catch (e) {
@@ -1311,7 +1347,7 @@
               : (it.dueAt ? 'Deadline: ' + esc(U.fmtDateTime(U.toDate(it.dueAt))) : 'No deadline')) +
           '</div>' +
           '<div class="wk-chips" style="margin-top:.5rem">' + itemPill(it) +
-            (kind === 'exam' && it.examPdfUrl ? '<a class="cr-btn sm" href="' + esc(it.examPdfUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-pdf"></i> ' + esc(it.examPdfName || 'Exam PDF') + '</a>' : '') +
+            (kind === 'exam' ? examPaperLinks(it) : '') +
             (!it.isClasswork ? attLinksHtml(it) : '') +
             ((isAdmin && !it.isClasswork) ? '<button type="button" class="cr-btn sm" data-a="grant"><i class="fas fa-user-shield"></i> Grant grading rights</button>' : '') +
           '</div>' +
@@ -1696,7 +1732,8 @@
           if (ownFile(x.gradedStoragePath)) paths.push(x.gradedStoragePath);
         });
         if (ownFile(it.attachedPdfPath)) paths.push(it.attachedPdfPath);
-        if (ownFile(it.examPdfPath)) paths.push(it.examPdfPath);
+        examPapersOf(it).forEach(function (p) { if (p.path && ownFile(p.path) && paths.indexOf(p.path) === -1) paths.push(p.path); });
+        if (ownFile(it.examPdfPath) && paths.indexOf(it.examPdfPath) === -1) paths.push(it.examPdfPath);
         (it.attachments || []).forEach(function (a) { if (a && ownFile(a.storagePath)) paths.push(a.storagePath); });
         for (var i = 0; i < sn.docs.length; i += 400) {
           var b = db.batch();
@@ -2217,7 +2254,7 @@
 
       var head ='<div class="cr-panel"><h3>' + esc(it.title) + '</h3>' +
         '<div class="cr-note">' + (it.description || it.requirements || 'No instructions provided.') + '</div>' +
-        ((attLinksHtml(it) || okUrl(it.examPdfUrl)) ? '<div class="wk-box">' + attLinksHtml(it) + (!it.attachedPdfUrl && okUrl(it.examPdfUrl) ? '<a href="' + esc(it.examPdfUrl) + '" target="_blank" rel="noopener noreferrer" class="cr-btn sm"><i class="fas fa-file-pdf"></i> Download task / resource</a>' : '') + '</div>' : '') +
+        ((attLinksHtml(it) || examPapersOf(it).length) ? '<div class="wk-box">' + attLinksHtml(it) + (!it.attachedPdfUrl ? examPaperLinks(it) : '') + '</div>' : '') +
         '</div>';
 
       var zones = '';
@@ -2364,6 +2401,73 @@
   // FIX: Include work released to parents (releasedParents).
   // FIX: Load in parallel, show loader, and show explicit errors instead of failing silently.
   // =========================================================
+  /* Files a parent can view and download for one item: every exam paper, or the homework's attachments. */
+  function parentFilesOf(it) {
+    if (it.kind === 'exam') return examPapersOf(it).map(function (p) { return { url: p.url, name: p.name || 'Exam paper.pdf' }; });
+    var list = Array.isArray(it.attachments) ? it.attachments.slice() : [];
+    if (!list.length && it.attachedPdfUrl) list.push({ name: it.attachedPdfName || 'Attached PDF', url: it.attachedPdfUrl });
+    return list.filter(function (a) { return a && a.kind !== 'link' && okUrl(a.url); }).map(function (a) { return { url: a.url, name: a.name || 'Attachment' }; });
+  }
+  function parentFilesHtml(it) {
+    var files = parentFilesOf(it);
+    if (!files.length) return '';
+    var isExam = it.kind === 'exam';
+    var head = isExam ? (files.length > 1 ? 'Exam papers (' + files.length + ')' : 'Exam paper') : 'Files';
+    return '<div class="wk-sec" style="margin-bottom:.5rem;padding:.6rem .8rem"><h4 style="margin:0 0 .45rem"><i class="fas ' + (isExam ? 'fa-file-pdf' : 'fa-paperclip') + '"></i> ' + head + '</h4>' +
+      files.map(function (p) {
+        return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.25rem 0">' +
+          '<span style="flex:1 1 12rem;min-width:0;overflow-wrap:anywhere;font-weight:600">' + esc(p.name) + '</span>' +
+          '<button type="button" class="cr-btn sm primary" data-pfview="' + esc(p.url) + '" data-pfname="' + esc(p.name) + '"><i class="fas fa-eye"></i> View</button>' +
+          '<button type="button" class="cr-btn sm" data-pfdl="' + esc(p.url) + '" data-pfname="' + esc(p.name) + '"><i class="fas fa-download"></i> Download</button>' +
+        '</div>';
+      }).join('') + '</div>';
+  }
+  /* Save a file under its own name. Storage links are on another origin, so the download attribute alone is
+     ignored there: fetch it as a blob first, and if that is refused, open it so the browser can save it. */
+  async function parentDownload(url, name) {
+    try {
+      var r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var blob = await r.blob();
+      var obj = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = obj; a.download = name || 'file'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(obj); }, 60000);
+    } catch (e) {
+      console.warn('download fell back to opening the file:', e.message || e);
+      global.open(url, '_blank', 'noopener');
+    }
+  }
+  function parentView(url, name) {
+    var path = String(url).split('?')[0];
+    try { path = decodeURIComponent(path); } catch (e) { /* keep it encoded */ }
+    var isPdf = /[.]pdf$/i.test(name || '') || /[.]pdf$/i.test(path);
+    var isImg = /[.](png|jpe?g|gif|webp)$/i.test(name || '');
+    var m = U.openModal({ title: name || 'File', wide: true });
+    m.body.innerHTML = isImg
+      ? '<img src="' + esc(url) + '" alt="' + esc(name || '') + '" style="max-width:100%;display:block;margin:0 auto">'
+      : '<iframe src="' + esc(url) + (isPdf ? '#view=FitH' : '') + '" title="' + esc(name || 'File') + '" style="width:100%;height:72vh;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff"></iframe>' +
+        '<div class="cr-note" style="margin-top:.4rem">Not showing? Use Open in a new tab or Download.</div>';
+    m.foot.innerHTML = '<a class="cr-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-up-right-from-square"></i> Open in a new tab</a>' +
+      '<button type="button" class="cr-btn primary" data-a="dl"><i class="fas fa-download"></i> Download</button>';
+    m.foot.querySelector('[data-a="dl"]').onclick = function () { parentDownload(url, name); };
+  }
+  function wireParentFiles(root) {
+    if (root.__pfWired) return;
+    root.__pfWired = true;
+    root.addEventListener('click', function (ev) {
+      var v = ev.target.closest && ev.target.closest('[data-pfview]');
+      if (v) { ev.preventDefault(); parentView(v.getAttribute('data-pfview'), v.getAttribute('data-pfname')); return; }
+      var d = ev.target.closest && ev.target.closest('[data-pfdl]');
+      if (d) {
+        ev.preventDefault();
+        var html = d.innerHTML; d.disabled = true; d.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Downloading';
+        parentDownload(d.getAttribute('data-pfdl'), d.getAttribute('data-pfname')).then(function () { d.disabled = false; d.innerHTML = html; });
+      }
+    });
+  }
+
   async function mountParentWork(root, opts) {
     injectStyle();
     opts = opts || {};
@@ -2447,6 +2551,8 @@
           h += '<div class="cr-lesson" style="flex-wrap:wrap"><span class="wk-ic"><i class="fas ' + (isExam ? 'fa-file-pen' : (it.isClasswork ? 'fa-book-open' : 'fa-clipboard-check')) + '"></i></span>' +
             '<span class="tt">' + esc(it.title || (isExam ? 'Exam' : 'Homework')) + '<small>' + (isExam ? 'Exam' : (it.isClasswork ? 'Classwork' : 'Homework')) + (due ? ' \u00b7 Due: ' + esc(U.fmtDateTime(due)) : '') + '</small></span>' +
             '<span class="cr-badge ' + st.cls + '">' + esc(st.text) + '</span>';
+          var filesHtml = parentFilesHtml(it);
+          if (filesHtml) h += '<div style="flex-basis:100%;margin-top:.5rem">' + filesHtml + '</div>';
           if (sub && (okUrl(sub.fileUrl) || okUrl(sub.gradedFileUrl) || sub.status === 'Graded' || sub.status === 'Corrections')) {
             h += '<div style="flex-basis:100%;margin-top:.5rem">';
             if (okUrl(sub.fileUrl)) h += '<div class="wk-sec mine" style="margin-bottom:.5rem;padding:.6rem .8rem"><h4 style="margin:0 0 .35rem"><i class="fas fa-upload"></i> ' + esc(child.name || 'Your child') + '\u2019s uploaded work</h4><a class="wk-dl alt" href="' + esc(sub.fileUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file"></i> ' + esc(sub.fileName || 'Open upload') + '</a></div>';
@@ -2458,6 +2564,7 @@
         h += '</div>';
       });
       root.innerHTML = h;
+      wireParentFiles(root);
 
     } catch (e) {
       console.error('mountParentWork:', e);

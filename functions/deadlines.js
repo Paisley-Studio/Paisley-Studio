@@ -33,7 +33,7 @@ const admin = require("firebase-admin");
 const fs = require("fs");
 const path = require("path");
 
-const { templates, programmeLine } = require("./email-templates");
+const { templates, programmeLine, examPapersOf } = require("./email-templates");
 const W = require("./work-shared");
 
 const HOUR = 3600 * 1000;
@@ -539,10 +539,13 @@ async function runExamReminderToParents() {
     const examDate = W.toDate(e.examDate);
 
     // Download the paper once, shared across every parent.
-    const pdf = await W.downloadStoredFile(e.examPdfPath || e.examPdfUrl);
-    const attachments = pdf
-      ? [{ filename: e.examPdfName || "exam.pdf", content: pdf, contentType: "application/pdf" }]
-      : undefined;
+    // Every paper of the exam (papers[], else the older single examPdf* fields), downloaded once.
+    const files = [];
+    for (const [i, p] of examPapersOf(e).entries()) {
+      const pdf = await W.downloadStoredFile(p.path || p.url);
+      if (pdf) files.push({ filename: /\.pdf$/i.test(String(p.name || "")) ? p.name : (p.name || "Paper " + (i + 1)) + ".pdf", content: pdf, contentType: "application/pdf" });
+    }
+    const attachments = files.length && files.reduce((n, x) => n + x.content.length, 0) < 18 * 1024 * 1024 ? files : undefined;
 
     const entityId = isNested ? `${cid}/${tid}/${eid}` : `${cid}/flat/${eid}`;
 

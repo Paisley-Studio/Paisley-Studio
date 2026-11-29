@@ -207,9 +207,14 @@ function isVisibleTo(item, audience, liveStatus) {
    retried or duplicated trigger can never notify the same person twice.
    Returns true only for the call that actually created it. */
 async function notifyOnce(docId, recipientId, recipientType, fields) {
-  if (!recipientId || !docId) return false;
-  /* Held by developer mode: as if it had been sent, so callers skip the email too. */
-  if (await freeze.holdNotification("personalNotifications", recipientId, recipientType, fields)) return false;
+  return (await bellOnce(docId, recipientId, recipientType, fields)) === "created";
+}
+
+/* Same as notifyOnce, but says what happened: "created", "exists" (an earlier try made it) or
+   "held" (developer mode). Delivery code uses it to send an email the bell did not cover. */
+async function bellOnce(docId, recipientId, recipientType, fields) {
+  if (!recipientId || !docId) return "skipped";
+  if (await freeze.holdNotification("personalNotifications", recipientId, recipientType, fields)) return "held";
   const checked = await freeze.isOn();
   try {
     await db().collection("personalNotifications").doc(docId).create({
@@ -226,9 +231,9 @@ async function notifyOnce(docId, recipientId, recipientType, fields) {
       emailSent: !!fields.emailSent,
       createdAt: FV().serverTimestamp()
     });
-    return true;
+    return "created";
   } catch (e) {
-    if (e && (e.code === 6 || /ALREADY_EXISTS/i.test(String(e.message)))) return false;
+    if (e && (e.code === 6 || /ALREADY_EXISTS/i.test(String(e.message)))) return "exists";
     throw e;
   }
 }
@@ -381,7 +386,7 @@ module.exports = {
   LOCATION, TIME_ZONE, SMTP_SECRETS, sendEmail,
   db, FV, toDate, subjectKey, notify, addStudentNotice, claimOnce,
   classroomOf, resolveStudents, parentsOfStudent,
-  AUDIENCES, studentAudience, itemPostedTo, isVisibleTo, studentMaySee, notifyOnce, stableId,
+  AUDIENCES, studentAudience, itemPostedTo, isVisibleTo, studentMaySee, notifyOnce, bellOnce, stableId,
   workPredatesStudent, isPaperStudent, boardId, boardOf, studentBoard, tutorTeachesBoard, boardLabel, boardExtra, classTag, DEFAULT_BOARD,
   pathFromDownloadUrl, downloadStoredFile, saveStoredPdf, cidTidFromRef
 };
