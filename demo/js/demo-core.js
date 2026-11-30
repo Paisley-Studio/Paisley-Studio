@@ -56,7 +56,7 @@ var PZDemo = (function () {
   function ended() {
     wipe();
     if (window.PZ_DEMO_SETUP) { emit(); return; }
-    location.replace('index.html?ended=1');
+    location.replace('/demo?ended=1');
   }
   /* Portal pages call guard(): no school (or an expired one) sends them back to the setup page. */
   function guard() {
@@ -73,7 +73,12 @@ var PZDemo = (function () {
       if (!load()) { ended(); return; }
       emit();
     });
-    setInterval(function () { var d = raw(); if (d && d.expiresAt <= Date.now()) ended(); else if (!d && cache) ended(); }, 5000);
+    var had = !!raw();
+    setInterval(function () {
+      var d = raw();
+      if (d) { had = true; if (d.expiresAt <= Date.now()) { had = false; ended(); } }
+      else if (had) { had = false; ended(); }
+    }, 5000);
   }
   function timeLeft() { var d = get(); return d ? Math.max(0, d.expiresAt - Date.now()) : 0; }
 

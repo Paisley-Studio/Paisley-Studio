@@ -91,7 +91,7 @@ Settings has three tabs: Developer mode (`js/admin/dev-mode.js`, `AdminDevMode`)
 
 ## Demo school (`/demo`)
 
-A self-contained sales demo: `demo/index.html` seeds a whole school into the visitor's `localStorage` (`pzdemo:` keys) and every demo page reads and writes only that (`demo/js/demo-core.js` `PZDemo`, `demo/js/demo-ui.js` `DemoUI`, one script per portal). It never loads Firebase and must never touch real collections. The data is deleted 3 hours after seeding (`LIFE`, `guard`/`watch`). Keep it to what the real system does (for example, tutors mark but do not post work, and only the school releases exam results), leave developer tools out, and keep the portal look in step with the real portals. Bump the `?v=` on the demo pages when its scripts change.
+A self-contained sales demo: `demo/index.html` seeds a whole school into the visitor's `localStorage` (`pzdemo:` keys) and every demo page reads and writes only that (`demo/js/demo-core.js` `PZDemo`, `demo/js/demo-ui.js` `DemoUI`, one script per portal). It never loads Firebase and must never touch real collections. The data is deleted 3 hours after seeding (`LIFE`, `guard`/`watch`). Keep it to what the real system does (for example, tutors mark but do not post work, and only the school releases exam results), leave developer tools out, and keep the portal look in step with the real portals. Bump the `?v=` on the demo pages when its scripts change. Every demo link, script and stylesheet uses an absolute `/demo/...` path: the setup page is served at `/demo` (no trailing slash), where a relative `demo.css` resolves to `/demo.css` and the page renders unstyled. Test through `firebase emulators:start --only hosting`, not a plain static server.
 
 ## Parent ads and newsletters
 

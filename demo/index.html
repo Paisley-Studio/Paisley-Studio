@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
-<link rel="stylesheet" href="demo.css?v=3" />
+<link rel="stylesheet" href="/demo/demo.css?v=4" />
 <style>
   body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,rgba(85,191,179,.22),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(36,95,90,.12),transparent 60%),var(--paper)}
   .wrap{max-width:1180px;margin:0 auto;padding:2rem 1.4rem 4rem}
@@ -69,7 +69,7 @@
     <a class="btn ghost sm" href="/"><i class="fas fa-arrow-left"></i>paisleystudio.online</a>
   </div>
 
-  <div id="endedNote" class="ended hidden"><i class="fas fa-circle-check"></i><span>That demo has ended and everything in it was deleted from this browser.</span></div>
+  <div id="endedNote" class="ended" hidden style="display:none"><i class="fas fa-circle-check"></i><span style="flex:1">That demo has ended and everything in it was deleted from this browser.</span><button type="button" id="endedClose" aria-label="Close" style="border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:.2rem .4rem"><i class="fas fa-xmark"></i></button></div>
 
   <div class="hero">
     <div>
@@ -122,14 +122,21 @@
   <div class="footer-pw">Paisley Studio · <b>the school system that brings every family in</b></div>
 </div>
 
-<script src="js/demo-core.js?v=3"></script>
-<script src="js/demo-ui.js?v=3"></script>
+<script src="/demo/js/demo-core.js?v=5"></script>
+<script src="/demo/js/demo-ui.js?v=4"></script>
 <script>
   window.PZ_DEMO_SETUP = true;
   (function () {
     var D = PZDemo, U = DemoUI, esc = U.esc, logoData = '';
     var $ = function (id) { return document.getElementById(id); };
-    if (/ended=1/.test(location.search)) $('endedNote').classList.remove('hidden');
+    /* The "demo ended" note shows once, straight after a demo ends, and only when no demo is running.
+       The flag is taken out of the address so a reload, bookmark or shared link never shows it again. */
+    function hideEnded() { var n = $('endedNote'); n.hidden = true; n.style.display = 'none'; }
+    if (/[?&]ended=1/.test(location.search)) {
+      if (!D.get()) { $('endedNote').hidden = false; $('endedNote').style.display = 'flex'; setTimeout(hideEnded, 12000); }
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    }
+    $('endedClose').onclick = hideEnded;
 
     function err(m) { var e = $('err'); e.textContent = m; e.style.display = m ? 'block' : 'none'; }
 
@@ -156,7 +163,7 @@
 
     $('setup').onsubmit = function (e) {
       e.preventDefault();
-      err('');
+      err(''); hideEnded();
       var school = $('school').value.trim(), owner = $('owner').value.trim(), pw = $('pw').value;
       if (school.length < 3) return err('Enter the school’s name.');
       if (owner.length < 2) return err('Enter your name.');
@@ -183,22 +190,23 @@
 
     function ready() {
       var d = D.get();
+      if (d) hideEnded();
       if (!d) { $('readyBox').classList.add('hidden'); $('seedBox').classList.add('hidden'); $('setupBox').classList.remove('hidden'); return; }
       $('setupBox').classList.add('hidden'); $('seedBox').classList.add('hidden');
       var box = $('readyBox');
       box.classList.remove('hidden');
-      var rows = [['home', 'Public homepage', 'home.html']].concat(['admin', 'tutor', 'student', 'parent'].map(function (k) { return [k, d.people[d.featured[k]].email, null]; }));
+      var rows = [['home', 'Public homepage', '/demo/home']].concat(['admin', 'tutor', 'student', 'parent'].map(function (k) { return [k, d.people[d.featured[k]].email, null]; }));
       box.innerHTML = '<div class="ready-h">' + U.logo(52) + '<div style="flex:1"><h2>' + esc(d.school.name) + ' is ready</h2><span class="timer"><i class="fas fa-hourglass-half"></i><span data-left>' + U.leftText() + '</span> left, then it is deleted</span></div></div>' +
         '<p class="s">Sign in to any portal with these emails and <b>the password you chose</b>. From the admin portal, <b>Portals</b> opens the school as any tutor, student or parent.</p>' +
         '<div class="plist">' + rows.map(function (r) {
           var P = U.PORTALS[r[0]];
           return '<div class="prow"><div class="pi"><i class="fas ' + P.icon + '"></i></div><div class="pt"><b>' + P.label + '</b><span>' + esc(r[1]) + (r[0] !== 'home' ? ' · ' + esc(d.people[d.featured[r[0]]].name) : '') + '</span></div>' +
-            (r[0] === 'home' ? '<a class="btn ghost sm" href="home.html" target="_blank"><i class="fas fa-up-right-from-square"></i>Open</a>' : '<a class="btn ' + (r[0] === 'admin' ? 'deep' : 'ghost') + ' sm" href="login.html?as=' + r[0] + '" target="' + (r[0] === 'admin' ? '_self' : '_blank') + '">Sign in</a>') + '</div>';
+            (r[0] === 'home' ? '<a class="btn ghost sm" href="/demo/home" target="_blank"><i class="fas fa-up-right-from-square"></i>Open</a>' : '<a class="btn ' + (r[0] === 'admin' ? 'deep' : 'ghost') + ' sm" href="/demo/login?as=' + r[0] + '" target="' + (r[0] === 'admin' ? '_self' : '_blank') + '">Sign in</a>') + '</div>';
         }).join('') + '</div>' +
         '<div class="row" style="margin-top:1.1rem"><button class="btn ghost sm" id="copyBtn"><i class="fas fa-copy"></i>Copy the logins</button><span class="sp"></span><button class="btn danger sm" id="endBtn"><i class="fas fa-trash-can"></i>End demo now</button></div>' +
         '<div class="fine"><i class="fas fa-lightbulb"></i><span>Pitching? Open the admin, tutor and parent portals in three tabs side by side. Post an exam as admin and watch the papers arrive for the parent and the marking queue fill for the tutor.</span></div>';
       $('copyBtn').onclick = function () {
-        var txt = d.school.name + ' demo logins (password: the one you chose)\n' + ['admin', 'tutor', 'student', 'parent'].map(function (k) { return U.PORTALS[k].label + ': ' + d.people[d.featured[k]].email; }).join('\n') + '\n' + location.origin + location.pathname.replace(/index\.html$/, '') + 'login.html';
+        var txt = d.school.name + ' demo logins (password: the one you chose)\n' + ['admin', 'tutor', 'student', 'parent'].map(function (k) { return U.PORTALS[k].label + ': ' + d.people[d.featured[k]].email; }).join('\n') + '\n' + location.origin + '/demo/login';
         (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { U.toast('Logins copied.'); }, function () { U.toast('Copy is not available in this browser.', 'fa-circle-info'); });
       };
       $('endBtn').onclick = U.endDemo;

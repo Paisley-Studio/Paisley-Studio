@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
-<link rel="stylesheet" href="demo.css?v=3" />
+<link rel="stylesheet" href="/demo/demo.css?v=4" />
 <style>
   .page{min-height:calc(100vh - 34px);display:flex;align-items:center;justify-content:center;padding:1.5rem}
   .lcard{background:var(--surface);border-radius:20px;max-width:430px;width:100%;padding:2.1rem 1.8rem;box-shadow:0 10px 40px rgba(36,95,90,.12);border:1px solid var(--line)}
@@ -49,8 +49,8 @@
     <div class="switch" id="switch"></div>
   </div>
 </div>
-<script src="js/demo-core.js?v=3"></script>
-<script src="js/demo-ui.js?v=3"></script>
+<script src="/demo/js/demo-core.js?v=5"></script>
+<script src="/demo/js/demo-ui.js?v=4"></script>
 <script>
   (function () {
     var D = PZDemo, U = DemoUI, esc = U.esc;
@@ -73,7 +73,7 @@
     }).join('');
     document.querySelectorAll('.dl').forEach(function (b) { b.onclick = function () { document.getElementById('em').value = b.dataset.e; document.getElementById('pw').focus(); }; });
     document.getElementById('em').value = featured.email;
-    document.getElementById('switch').innerHTML = ['admin', 'tutor', 'student', 'parent'].map(function (k) { return '<a href="login.html?as=' + k + '"' + (k === portal ? ' class="on"' : '') + '>' + U.PORTALS[k].label.replace(' portal', '') + '</a>'; }).join('') + '<a href="home.html">Website</a>';
+    document.getElementById('switch').innerHTML = ['admin', 'tutor', 'student', 'parent'].map(function (k) { return '<a href="/demo/login?as=' + k + '"' + (k === portal ? ' class="on"' : '') + '>' + U.PORTALS[k].label.replace(' portal', '') + '</a>'; }).join('') + '<a href="/demo/home">Website</a>';
     document.getElementById('f').onsubmit = function (e) {
       e.preventDefault();
       var b = document.getElementById('go'), er = document.getElementById('err');

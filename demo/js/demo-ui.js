@@ -286,22 +286,22 @@ var DemoUI = (function () {
 
   /* ---------- opening a portal ---------- */
   var PORTALS = {
-    home: { label: 'School website', icon: 'fa-globe', page: 'home.html' },
-    admin: { label: 'Admin portal', icon: 'fa-user-shield', page: 'admin.html' },
-    tutor: { label: 'Tutor portal', icon: 'fa-chalkboard-user', page: 'tutor.html' },
-    student: { label: 'Student portal', icon: 'fa-user-graduate', page: 'student.html' },
-    parent: { label: 'Parent portal', icon: 'fa-people-roof', page: 'parent.html' }
+    home: { label: 'School website', icon: 'fa-globe', page: '/demo/home' },
+    admin: { label: 'Admin portal', icon: 'fa-user-shield', page: '/demo/admin' },
+    tutor: { label: 'Tutor portal', icon: 'fa-chalkboard-user', page: '/demo/tutor' },
+    student: { label: 'Student portal', icon: 'fa-user-graduate', page: '/demo/student' },
+    parent: { label: 'Parent portal', icon: 'fa-people-roof', page: '/demo/parent' }
   };
   function portalUrl(p, asId) {
-    if (p === 'home') return 'home.html';
+    if (p === 'home') return '/demo/home';
     if (asId && D.openAs(p, asId)) return PORTALS[p].page;
     if (D.me(p)) return PORTALS[p].page;
     if (D.openAs(p)) return PORTALS[p].page;
-    return 'login.html?as=' + p;
+    return '/demo/login?as=' + p;
   }
   function leftText() { var ms = D.timeLeft(), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return h ? h + 'h ' + ('0' + m).slice(-2) + 'm' : m + ' min'; }
   function endDemo() {
-    ask('End this demo?', 'Every account, class, mark and message in this demo school will be deleted from this browser now. This cannot be undone.', 'Delete everything', function () { D.wipe(); location.href = 'index.html?ended=1'; }, true);
+    ask('End this demo?', 'Every account, class, mark and message in this demo school will be deleted from this browser now. This cannot be undone.', 'Delete everything', function () { D.wipe(); location.href = '/demo?ended=1'; }, true);
   }
   /* The strip on every demo page: school, time left, Portals menu, End demo. */
   function demoBar(current) {
@@ -323,7 +323,7 @@ var DemoUI = (function () {
       menu.innerHTML = Object.keys(PORTALS).map(function (k) {
         var who = k === 'home' ? 'Public homepage' : (D.me(k) ? 'Signed in: ' + D.me(k).name : dd.people[dd.featured[k]].name);
         return '<a href="#" data-p="' + k + '"' + (k === current ? ' style="background:var(--sage)"' : '') + '><i class="fas ' + PORTALS[k].icon + '"></i><span>' + PORTALS[k].label + '<small>' + esc(who) + '</small></span></a>';
-      }).join('') + '<a href="index.html"><i class="fas fa-key"></i><span>All logins<small>Demo setup page</small></span></a>';
+      }).join('') + '<a href="/demo"><i class="fas fa-key"></i><span>All logins<small>Demo setup page</small></span></a>';
       bar.appendChild(menu);
       menu.querySelectorAll('[data-p]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); location.href = portalUrl(a.dataset.p); }; });
     };
@@ -336,7 +336,7 @@ var DemoUI = (function () {
   function shell(cfg) {
     if (!D.guard()) return null;
     var me = D.me(cfg.portal);
-    if (!me) { location.replace('login.html?as=' + cfg.portal); return null; }
+    if (!me) { location.replace('/demo/login?as=' + cfg.portal); return null; }
     var d = D.get();
     document.title = cfg.label + ' · ' + d.school.name;
     demoBar(cfg.portal);
@@ -350,7 +350,7 @@ var DemoUI = (function () {
     cfg.nav.forEach(function (n) { ctx.state[n.id] = {}; });
     nav.innerHTML = cfg.nav.map(function (n) { return '<button class="nav-item" type="button" data-v="' + n.id + '"><i class="fas ' + n.icon + '"></i><span>' + esc(n.label) + '</span></button>'; }).join('');
     nav.querySelectorAll('.nav-item').forEach(function (b) { b.onclick = function () { go(b.dataset.v, true); }; });
-    app.querySelector('.signout').onclick = function () { D.logout(cfg.portal); location.href = 'login.html?as=' + cfg.portal; };
+    app.querySelector('.signout').onclick = function () { D.logout(cfg.portal); location.href = '/demo/login?as=' + cfg.portal; };
 
     function go(id, reset) {
       if (!cfg.views[id]) id = cfg.nav[0].id;
@@ -363,7 +363,7 @@ var DemoUI = (function () {
     function render() {
       if (!D.get()) return;
       ctx.me = D.me(cfg.portal);
-      if (!ctx.me) { location.replace('login.html?as=' + cfg.portal); return; }
+      if (!ctx.me) { location.replace('/demo/login?as=' + cfg.portal); return; }
       var id = ctx.current, n = cfg.nav.filter(function (x) { return x.id === id; })[0];
       nav.querySelectorAll('.nav-item').forEach(function (b) {
         b.classList.toggle('active', b.dataset.v === id);

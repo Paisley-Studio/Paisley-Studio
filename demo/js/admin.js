@@ -239,7 +239,7 @@
   function portals(el, ctx) {
     var d = D.get();
     var roles = [['admin', 'You run the school: people, classes, posting, exams, results.'], ['tutor', 'Marking, registers, classes, what parents have seen.'], ['student', 'Work by subject, hand-ins, exams, results, timetable.'], ['parent', 'Guardian Diary, exam papers, results, attendance, messages.']];
-    el.innerHTML = '<div class="panel" style="border-left:5px solid var(--brand)"><div class="row"><div style="flex:1"><h3 style="margin:0 0 .2rem">Every portal, one password</h3><div class="muted small">Everyone signs in with the password you chose when you set up the demo. Open several portals in different tabs and watch what one person does appear for the others.</div></div><a class="btn ghost" href="home.html" target="_blank"><i class="fas fa-globe"></i>School website</a></div></div>' +
+    el.innerHTML = '<div class="panel" style="border-left:5px solid var(--brand)"><div class="row"><div style="flex:1"><h3 style="margin:0 0 .2rem">Every portal, one password</h3><div class="muted small">Everyone signs in with the password you chose when you set up the demo. Open several portals in different tabs and watch what one person does appear for the others.</div></div><a class="btn ghost" href="/demo/home" target="_blank"><i class="fas fa-globe"></i>School website</a></div></div>' +
       '<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' + roles.map(function (r) {
         var P = U.PORTALS[r[0]], f = d.people[d.featured[r[0]]];
         var people = D.list(r[0]);
@@ -251,7 +251,7 @@
     el.querySelectorAll('[data-open],[data-tab]').forEach(function (b) {
       b.onclick = function () {
         var role = b.dataset.open || b.dataset.tab, id = el.querySelector('[data-sel="' + role + '"]').value;
-        var url = role === 'admin' && id === ctx.me.id ? 'admin.html' : U.portalUrl(role, id);
+        var url = role === 'admin' && id === ctx.me.id ? '/demo/admin' : U.portalUrl(role, id);
         if (b.dataset.tab) window.open(url, '_blank'); else location.href = url;
       };
     });
