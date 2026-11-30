@@ -5,6 +5,14 @@
     { "source": "/tutor/dashboard",         "destination": "/tutor/dashboard.html" },
     { "source": "/tutor/integrity",         "destination": "/tutor/integrity.html" },
 
+    { "source": "/demo",                    "destination": "/demo/index.html" },
+    { "source": "/demo/home",               "destination": "/demo/home.html" },
+    { "source": "/demo/login",              "destination": "/demo/login.html" },
+    { "source": "/demo/admin",              "destination": "/demo/admin.html" },
+    { "source": "/demo/tutor",              "destination": "/demo/tutor.html" },
+    { "source": "/demo/student",            "destination": "/demo/student.html" },
+    { "source": "/demo/parent",             "destination": "/demo/parent.html" },
+
     { "source": "/parent/dashboard",        "destination": "/parent/dashboard.html" },
     { "source": "/parent",                  "destination": "/parent/index.html" },
 

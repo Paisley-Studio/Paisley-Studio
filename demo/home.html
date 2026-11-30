@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demo school</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
+<link rel="stylesheet" href="demo.css?v=3" />
+<style>
+  body{background:var(--surface)}
+  .nav{position:sticky;top:34px;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:1rem;padding:.75rem 1.4rem}
+  .nav .nm b{display:block;color:var(--brand-deep);font-size:1rem;font-weight:800;line-height:1.1}
+  .nav .nm small{color:var(--muted);font-size:.7rem}
+  .nav .links{display:flex;gap:1.3rem;margin-left:auto}
+  .nav .links a{color:var(--ink);text-decoration:none;font-weight:700;font-size:.86rem}
+  .nav .links a:hover{color:var(--brand)}
+  @media (max-width:760px){.nav .links{display:none}}
+  .sec{max-width:1180px;margin:0 auto;padding:4.2rem 1.4rem}
+  .hero{background:linear-gradient(160deg,var(--paper),#fff 70%);border-bottom:1px solid var(--line-soft)}
+  .hero .sec{display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center;padding-top:4.5rem}
+  @media (max-width:900px){.hero .sec{grid-template-columns:1fr}}
+  .eyebrow{display:inline-flex;align-items:center;gap:.45rem;background:var(--sage);color:var(--brand-deep);font-weight:800;font-size:.72rem;padding:.4rem .85rem;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+  .hero h1{font-size:clamp(2.1rem,4.6vw,3.4rem);line-height:1.06;color:var(--brand-deep);margin:1rem 0;letter-spacing:-.02em}
+  .hero h1 span{color:var(--brand)}
+  .hero p{font-size:1.04rem;color:var(--muted);line-height:1.7;max-width:540px;margin:0 0 1.6rem}
+  .hero .cta{display:flex;gap:.7rem;flex-wrap:wrap}
+  .hero .cta .btn{padding:.85rem 1.4rem;font-size:.86rem}
+  .mock{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(36,95,90,.16);padding:1.1rem;transform:rotate(1deg)}
+  .mock .mh{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+  .mock .mh b{color:var(--brand-deep);font-size:.88rem}
+  .mock .mh small{color:var(--muted);font-size:.7rem;display:block}
+  .mock .ban{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:.7rem .8rem;display:flex;gap:.6rem;align-items:center;font-size:.78rem;margin-bottom:.7rem}
+  .mock .ban i{width:34px;height:34px;border-radius:10px;background:var(--sage);color:var(--brand-deep);display:flex;align-items:center;justify-content:center}
+  .mock .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+  .mock .mini div{position:relative;border:1px solid var(--line);border-radius:12px;padding:.6rem;font-size:.72rem;font-weight:800;color:var(--brand-deep)}
+  .mock .mini div i{display:block;width:30px;height:30px;border-radius:9px;background:rgba(85,191,179,.14);display:flex;align-items:center;justify-content:center;margin-bottom:.35rem}
+  .mock .mini .bubble{min-width:20px;height:20px;font-size:.62rem;top:-6px;right:-6px}
+  .strip{background:var(--brand-deep);color:#fff}
+  .strip .sec{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:2.2rem 1.4rem;text-align:center}
+  @media (max-width:700px){.strip .sec{grid-template-columns:repeat(2,1fr)}}
+  .strip b{display:block;font-size:2rem;font-weight:800}
+  .strip span{font-size:.76rem;opacity:.85;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .sec h2{font-size:clamp(1.5rem,3vw,2.1rem);color:var(--brand-deep);margin:0 0 .5rem;letter-spacing:-.01em}
+  .sec .lead{color:var(--muted);max-width:640px;line-height:1.7;margin:0 0 2rem}
+  .feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+  .feats .f{border:1px solid var(--line);border-radius:18px;padding:1.3rem;background:var(--surface)}
+  .feats .f i{width:48px;height:48px;border-radius:14px;background:var(--sage);color:var(--brand-deep);display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:.8rem}
+  .feats .f b{display:block;color:var(--brand-deep);font-size:1rem;margin-bottom:.35rem}
+  .feats .f p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.6}
+  .subj{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.7rem}
+  .subj div{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:14px;padding:.8rem;font-weight:700;font-size:.86rem;background:var(--paper)}
+  .subj i{width:36px;height:36px;border-radius:10px;background:var(--surface);color:var(--brand-deep);display:flex;align-items:center;justify-content:center}
+  .portals{background:var(--paper)}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+  .pgrid a{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1.3rem;transition:transform .2s,border-color .2s}
+  .pgrid a:hover{transform:translateY(-3px);border-color:var(--brand)}
+  .pgrid i{width:46px;height:46px;border-radius:13px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:.8rem}
+  .pgrid b{display:block;color:var(--brand-deep);font-size:1rem}
+  .pgrid span{color:var(--muted);font-size:.82rem;line-height:1.5}
+  footer{border-top:1px solid var(--line);padding:2rem 1.4rem;text-align:center;color:var(--muted);font-size:.8rem}
+  footer b{color:var(--brand-deep)}
+</style>
+</head>
+<body>
+<div id="site"></div>
+<script src="js/demo-core.js?v=3"></script>
+<script src="js/demo-ui.js?v=3"></script>
+<script>
+  (function () {
+    var D = PZDemo, U = DemoUI, esc = U.esc;
+    if (!D.guard()) return;
+    var d = D.get(), s = d.school, C = D.curriculum();
+    document.title = s.name;
+    U.demoBar('home');
+    var studs = D.list('student').length, tutors = D.list('tutor').length;
+    var fs = d.people[d.featured.student];
+    document.getElementById('site').innerHTML =
+      '<nav class="nav"><div class="in">' + U.logo(42) + '<div class="nm"><b>' + esc(s.name) + '</b><small>' + esc(C.label) + '</small></div><div class="links"><a href="#learning">Learning</a><a href="#subjects">Subjects</a><a href="#families">Families</a><a href="#portals">Portals</a></div><a class="btn" href="#portals"><i class="fas fa-right-to-bracket"></i>Portal login</a></div></nav>' +
+      '<header class="hero"><div class="sec"><div><span class="eyebrow"><i class="fas fa-school"></i>' + esc(C.label) + '</span><h1>Welcome to <span>' + esc(s.name) + '</span></h1><p>' + esc(s.motto) + '. Every lesson registered, every piece of work marked online, and every family able to see it the same day.</p>' +
+      '<div class="cta"><a class="btn deep" href="login.html?as=parent"><i class="fas fa-people-roof"></i>Parent portal</a><a class="btn ghost" href="login.html?as=student"><i class="fas fa-user-graduate"></i>Student portal</a></div></div>' +
+      '<div class="mock" aria-hidden="true"><div class="mh">' + U.logo(34) + '<div><b>Parent Portal</b><small>' + esc(fs.name) + ' · ' + esc(D.yearLabel(fs.year)) + '</small></div></div>' +
+      '<div class="ban"><i class="fas fa-book-open-reader"></i><span><b style="color:var(--brand-deep)">New in the Guardian Diary</b><br><span class="muted">Homework and marking to look at</span></span></div>' +
+      '<div class="mini">' + d.subjects.slice(0, 6).map(function (x, i) { return '<div>' + (i % 2 === 0 ? '<span class="bubble">' + (i % 3 + 1) + '</span>' : '') + '<i class="fas ' + U.subjectIcon(x.name) + '"></i>' + esc(x.name.split(' ')[0]) + '</div>'; }).join('') + '</div></div></div></header>' +
+      '<section class="strip"><div class="sec"><div><b>' + studs + '</b><span>Students</span></div><div><b>' + tutors + '</b><span>Tutors</span></div><div><b>' + d.subjects.length + '</b><span>Subjects</span></div><div><b>' + D.classes().length + '</b><span>Classes</span></div></div></section>' +
+      '<section class="sec" id="learning"><h2>How learning works here</h2><p class="lead">Tutors teach, mark and take registers in one place. Students see their work by subject. Families follow along without waiting for report day.</p><div class="feats">' +
+      [['fa-clipboard-user', 'A register in every lesson', 'Tutors take the register in class. Parents hear the same day when a lesson is missed.'], ['fa-book', 'Homework that comes back marked', 'Work is posted by subject, handed in online and returned with a mark and feedback.'], ['fa-file-signature', 'Exams, papers and results', 'Exam papers go to parents, tutors mark, and the school releases results to everyone together.'], ['fa-chart-column', 'Progress you can see', 'Averages by subject, grades and attendance for every student, always up to date.']].map(function (f) { return '<div class="f"><i class="fas ' + f[0] + '"></i><b>' + f[1] + '</b><p>' + f[2] + '</p></div>'; }).join('') + '</div></section>' +
+      '<section class="sec" id="subjects" style="padding-top:0"><h2>Subjects</h2><p class="lead">' + esc(C.label) + ' across ' + C.years.map(D.yearLabel).join(' and ') + '.</p><div class="subj">' + d.subjects.map(function (x) { return '<div><i class="fas ' + U.subjectIcon(x.name) + '"></i>' + esc(x.name) + '</div>'; }).join('') + '</div></section>' +
+      '<section class="sec" id="families" style="padding-top:0"><div class="feats"><div class="f" style="grid-column:1/-1;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;background:var(--paper)"><i class="fas fa-book-open-reader" style="margin:0"></i><div style="flex:1;min-width:240px"><b>The Guardian Diary</b><p>Parents see every new piece of work and every mark, subject by subject, and mark each one as seen. Tutors know which families are following along, and parents can leave a comment for the tutor.</p></div><a class="btn deep" href="login.html?as=parent">Open the Parent Portal</a></div></div></section>' +
+      '<section class="portals" id="portals"><div class="sec"><h2>Portals</h2><p class="lead">One login each for students, parents, tutors and the school office.</p><div class="pgrid">' +
+      [['parent', 'fa-people-roof', 'Parents', 'Guardian Diary, exam papers, results, attendance and messages.'], ['student', 'fa-user-graduate', 'Students', 'Your work by subject, hand-ins, marks and timetable.'], ['tutor', 'fa-chalkboard-user', 'Tutors', 'Marking, registers and your classes.'], ['admin', 'fa-user-shield', 'School office', 'Run ' + s.name + '.']].map(function (p) { return '<a href="login.html?as=' + p[0] + '"><i class="fas ' + p[1] + '"></i><b>' + p[2] + '</b><span>' + esc(p[3]) + '</span></a>'; }).join('') + '</div></div></section>' +
+      '<footer>&copy; ' + new Date().getFullYear() + ' <b>' + esc(s.name) + '</b> · ' + esc(s.owner) + ', ' + esc(s.title) + '<br><span style="font-size:.72rem">Powered by Paisley Studio</span></footer>';
+  })();
+</script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
+</body>
+</html>

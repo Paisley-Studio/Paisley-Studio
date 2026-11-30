@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in · Demo school</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+<link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
+<link rel="stylesheet" href="demo.css?v=3" />
+<style>
+  .page{min-height:calc(100vh - 34px);display:flex;align-items:center;justify-content:center;padding:1.5rem}
+  .lcard{background:var(--surface);border-radius:20px;max-width:430px;width:100%;padding:2.1rem 1.8rem;box-shadow:0 10px 40px rgba(36,95,90,.12);border:1px solid var(--line)}
+  .lhead{display:flex;align-items:center;gap:.8rem;margin-bottom:1.3rem}
+  .lhead b{display:block;color:var(--brand-deep);font-size:1rem}
+  .lhead small{color:var(--muted);font-size:.74rem}
+  .ptag{display:inline-flex;align-items:center;gap:.4rem;background:var(--sage);color:var(--brand-deep);font-weight:800;font-size:.72rem;padding:.35rem .8rem;border-radius:999px;margin-bottom:.9rem;letter-spacing:.03em;text-transform:uppercase}
+  .lcard h1{font-size:1.4rem;margin:0 0 .3rem;color:var(--brand-deep);font-weight:800}
+  .lcard p.sub{color:var(--muted);font-size:.85rem;margin:0 0 1.4rem;line-height:1.5}
+  .lbtn{width:100%;padding:.85rem;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 8px 22px rgba(85,191,179,.28)}
+  #err{background:rgba(231,76,60,.08);color:var(--error);border:1px solid rgba(231,76,60,.2);border-radius:8px;padding:.6rem .8rem;font-size:.82rem;margin-bottom:.8rem;display:none}
+  .demo-logins{margin-top:1.4rem;border-top:1px dashed var(--line);padding-top:1rem}
+  .demo-logins .t{font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+  .dl{display:flex;align-items:center;gap:.6rem;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:.5rem .7rem;margin-bottom:.4rem;cursor:pointer;text-align:left;font-family:inherit}
+  .dl:hover{border-color:var(--brand)}
+  .dl b{display:block;font-size:.82rem;color:var(--ink)}
+  .dl span{font-size:.72rem;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+  .switch{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap;margin-top:1.2rem}
+  .switch a{font-size:.74rem;font-weight:700;color:var(--muted);text-decoration:none;padding:.3rem .6rem;border-radius:999px}
+  .switch a.on,.switch a:hover{background:var(--sage);color:var(--brand-deep)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="lcard">
+    <div class="lhead" id="head"></div>
+    <span class="ptag" id="tag"></span>
+    <h1>Welcome back</h1>
+    <p class="sub" id="sub"></p>
+    <div id="err"></div>
+    <form id="f">
+      <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required /></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required /></div>
+      <button class="btn lbtn" id="go" type="submit">Sign in</button>
+    </form>
+    <div class="demo-logins"><div class="t">Demo accounts for this portal</div><div id="logins"></div><div class="muted small">Every account uses the password you chose when you set up the demo.</div></div>
+    <div class="switch" id="switch"></div>
+  </div>
+</div>
+<script src="js/demo-core.js?v=3"></script>
+<script src="js/demo-ui.js?v=3"></script>
+<script>
+  (function () {
+    var D = PZDemo, U = DemoUI, esc = U.esc;
+    if (!D.guard()) return;
+    var portal = (location.search.match(/as=(admin|tutor|student|parent)/) || [])[1] || 'admin';
+    var d = D.get(), P = U.PORTALS[portal];
+    if (D.me(portal)) { location.replace(P.page); return; }
+    U.demoBar(portal);
+    document.title = P.label + ' sign in · ' + d.school.name;
+    document.getElementById('head').innerHTML = U.logo(46) + '<div><b>' + esc(d.school.name) + '</b><small>' + esc(d.school.motto) + '</small></div>';
+    document.getElementById('tag').innerHTML = '<i class="fas ' + P.icon + '"></i> ' + esc(P.label);
+    document.getElementById('sub').textContent = {
+      admin: 'Sign in to run ' + d.school.name + '.', tutor: 'Sign in to mark work, take registers and follow your classes.',
+      student: 'Sign in to see your work, hand it in and check your marks.', parent: 'Sign in to follow your child’s work, exams and attendance.'
+    }[portal];
+    var featured = d.people[d.featured[portal]];
+    var others = D.list(portal).filter(function (p) { return p.id !== featured.id; }).slice(0, portal === 'admin' ? 1 : 3);
+    document.getElementById('logins').innerHTML = [featured].concat(others).map(function (p) {
+      return '<button type="button" class="dl" data-e="' + esc(p.email) + '">' + U.avatar(p.name, true) + '<div><b>' + esc(p.name) + (p.id === featured.id ? ' <span class="badge neutral" style="font-family:inherit">Main demo</span>' : '') + '</b><span>' + esc(p.email) + '</span></div></button>';
+    }).join('');
+    document.querySelectorAll('.dl').forEach(function (b) { b.onclick = function () { document.getElementById('em').value = b.dataset.e; document.getElementById('pw').focus(); }; });
+    document.getElementById('em').value = featured.email;
+    document.getElementById('switch').innerHTML = ['admin', 'tutor', 'student', 'parent'].map(function (k) { return '<a href="login.html?as=' + k + '"' + (k === portal ? ' class="on"' : '') + '>' + U.PORTALS[k].label.replace(' portal', '') + '</a>'; }).join('') + '<a href="home.html">Website</a>';
+    document.getElementById('f').onsubmit = function (e) {
+      e.preventDefault();
+      var b = document.getElementById('go'), er = document.getElementById('err');
+      b.disabled = true; er.style.display = 'none';
+      D.login(portal, document.getElementById('em').value, document.getElementById('pw').value).then(function () { location.href = P.page; }, function (x) { er.textContent = x.message; er.style.display = 'block'; b.disabled = false; });
+    };
+    document.getElementById('pw').focus();
+  })();
+</script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
+</body>
+</html>
