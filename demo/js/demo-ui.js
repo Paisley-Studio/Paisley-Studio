@@ -412,11 +412,37 @@ var DemoUI = (function () {
     return ctx;
   }
 
-  return {
+  var api = {
     esc: esc, day: day, dayLong: dayLong, time: time, when: when, ago: ago, initials: initials, avatar: avatar, plural: plural,
     subjectIcon: subjectIcon, KIND: KIND, logo: logo, toast: toast, modal: modal, ask: ask,
     paperPdf: paperPdf, viewPaper: viewPaper, downloadPaper: downloadPaper, files: files,
     stats: stats, bars: bars, ring: ring, cols: cols, subjectCard: subjectCard, badge: badge, gradeBadge: gradeBadge, pills: pills, onPills: onPills,
     timetable: timetable, threadHtml: threadHtml, staffDiary: staffDiary, PORTALS: PORTALS, portalUrl: portalUrl, demoBar: demoBar, endDemo: endDemo, leftText: leftText, shell: shell
   };
+
+  /* Every password box gets an eye button to show or hide what was typed. */
+  function passwordEyes(root) {
+    (root || document).querySelectorAll('input[type=password]:not([data-eye])').forEach(function (inp) {
+      inp.setAttribute('data-eye', '1');
+      var wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pw-eye'; b.setAttribute('aria-label', 'Show password'); b.title = 'Show password';
+      b.innerHTML = '<i class="fas fa-eye"></i>';
+      b.onclick = function () {
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.innerHTML = '<i class="fas ' + (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+        b.title = show ? 'Hide password' : 'Show password'; b.setAttribute('aria-label', b.title);
+        inp.focus();
+      };
+      wrap.appendChild(b);
+    });
+  }
+  api.passwordEyes = passwordEyes;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { passwordEyes(); });
+  else passwordEyes();
+  return api;
 })();

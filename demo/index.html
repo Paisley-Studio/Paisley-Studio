@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
-<link rel="stylesheet" href="/demo/demo.css?v=4" />
+<link rel="stylesheet" href="/demo/demo.css?v=5" />
 <style>
   body{min-height:100vh;background:radial-gradient(1200px 600px at 10% -10%,rgba(85,191,179,.22),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(36,95,90,.12),transparent 60%),var(--paper)}
   .wrap{max-width:1180px;margin:0 auto;padding:2rem 1.4rem 4rem}
@@ -30,11 +30,20 @@
   .box{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:1.6rem;box-shadow:0 18px 50px rgba(36,95,90,.12)}
   .box h2{font-size:1.25rem;margin:0 0 .3rem}
   .box p.s{color:var(--muted);font-size:.84rem;margin:0 0 1.2rem;line-height:1.55}
-  .curr{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
-  .curr label{display:flex;gap:.6rem;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:.7rem .8rem;cursor:pointer;background:var(--paper);text-transform:none;letter-spacing:0;font-size:.82rem;color:var(--ink);font-weight:700;margin:0}
-  .curr label small{display:block;color:var(--muted);font-weight:600;font-size:.7rem}
-  .curr input{accent-color:var(--brand-deep)}
-  .curr label:has(input:checked){border-color:var(--brand);background:var(--sage)}
+  .curr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  .curr .opt{position:relative;display:flex;align-items:center;gap:.75rem;min-height:4.4rem;margin:0;padding:.8rem .9rem;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);cursor:pointer;text-transform:none;letter-spacing:0;transition:border-color .15s,background .15s,box-shadow .15s,transform .15s}
+  .curr .opt:hover{border-color:var(--brand);transform:translateY(-1px)}
+  .curr .opt input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0;border:0;pointer-events:none}
+  .curr .ic{flex:none;width:2.4rem;height:2.4rem;border-radius:11px;display:grid;place-items:center;background:var(--surface);color:var(--brand-deep);font-size:1rem;border:1px solid var(--line);transition:background .15s,color .15s}
+  .curr .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}
+  .curr .tx b{font-size:.9rem;font-weight:800;color:var(--ink);line-height:1.2}
+  .curr .tx small{font-size:.72rem;font-weight:600;color:var(--muted);line-height:1.35}
+  .curr .tick{flex:none;width:1.25rem;height:1.25rem;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.62rem;color:transparent;background:var(--surface);transition:all .15s}
+  .curr .opt:has(input:checked){border-color:var(--brand);background:var(--sage);box-shadow:0 6px 18px rgba(85,191,179,.18)}
+  .curr .opt:has(input:checked) .ic{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .curr .opt:has(input:checked) .tick{background:var(--brand-deep);border-color:var(--brand-deep);color:#fff}
+  .curr .opt:has(input:focus-visible){outline:3px solid rgba(85,191,179,.45);outline-offset:2px}
+  @media (max-width:520px){.curr{grid-template-columns:1fr}}
   .logo-pick{display:flex;align-items:center;gap:.8rem}
   .logo-pick .prev{width:52px;height:52px;border-radius:14px;background:var(--sage);display:flex;align-items:center;justify-content:center;color:var(--brand-deep);overflow:hidden;flex-shrink:0}
   .logo-pick .prev img{width:100%;height:100%;object-fit:cover}
@@ -94,10 +103,10 @@
           <div class="field"><label for="owner">Your name</label><input id="owner" maxlength="40" placeholder="e.g. Jane Mwangi" required /></div>
           <div class="field"><label for="title">Your role</label><select id="title"><option>Principal</option><option>Director</option><option>Head teacher</option><option>Proprietor</option><option>Deputy principal</option><option>School administrator</option></select></div>
         </div>
-        <div class="field"><label>Curriculum</label>
-          <div class="curr">
-            <label><input type="radio" name="cur" value="british" checked /><span>Cambridge<small>IGCSE &amp; A-Level, Years</small></span></label>
-            <label><input type="radio" name="cur" value="cbc" /><span>CBC<small>Junior School, Grades</small></span></label>
+        <div class="field"><label id="currLbl">Curriculum</label>
+          <div class="curr" role="radiogroup" aria-labelledby="currLbl">
+            <label class="opt"><input type="radio" name="cur" value="british" checked /><span class="ic"><i class="fas fa-globe"></i></span><span class="tx"><b>Cambridge</b><small>IGCSE &amp; A-Level, by Year</small></span><span class="tick"><i class="fas fa-check"></i></span></label>
+            <label class="opt"><input type="radio" name="cur" value="cbc" /><span class="ic"><i class="fas fa-seedling"></i></span><span class="tx"><b>CBC</b><small>Junior School, by Grade</small></span><span class="tick"><i class="fas fa-check"></i></span></label>
           </div>
         </div>
         <div class="field"><label>School logo (optional)</label>
@@ -123,7 +132,7 @@
 </div>
 
 <script src="/demo/js/demo-core.js?v=5"></script>
-<script src="/demo/js/demo-ui.js?v=4"></script>
+<script src="/demo/js/demo-ui.js?v=5"></script>
 <script>
   window.PZ_DEMO_SETUP = true;
   (function () {
