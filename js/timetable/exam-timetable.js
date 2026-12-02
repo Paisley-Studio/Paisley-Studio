@@ -70,6 +70,14 @@
     st.textContent = [
       '.et{--et-deep:var(--brand-deep,#245F5A);--et-teal:var(--brand,#55BFB3);--et-sage:var(--sage,#E5F2EF);--et-paper:var(--paper,#F1F9F7);--et-line:var(--line,rgba(38,51,49,.1));--et-muted:var(--muted,#5A6E6A);--et-ink:var(--ink,#263331);display:grid;gap:.9rem;min-width:0}',
       '.et *{box-sizing:border-box}',
+      '.et-xm{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border:1.5px solid var(--et-line);border-radius:14px;background:#fff;transition:border-color .25s,background .25s}',
+      '.et-xm.on{border-color:var(--et-teal);background:var(--et-sage)}',
+      '.et-xm-t{display:flex;gap:.7rem;align-items:flex-start;min-width:0}.et-xm-t>i{font-size:1.1rem;color:var(--et-deep);margin-top:.15rem}',
+      '.et-xm-t b{display:block;font-size:.88rem;color:var(--et-deep)}.et-xm-t span{display:block;font-size:.76rem;color:var(--et-muted);margin-top:.15rem;line-height:1.4}',
+      '.et-sw{flex:none;position:relative;width:52px;height:28px;border-radius:99px;border:0;background:#cfd8d6;cursor:pointer;transition:background .25s;padding:0}',
+      '.et-sw span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .25s}',
+      '.et-sw[aria-checked="true"]{background:var(--et-deep)}.et-sw[aria-checked="true"] span{transform:translateX(24px)}',
+      '.et-sw:disabled{opacity:.55;cursor:wait}',
       '.et-bar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}',
       '.et-bar h3{margin:0;font-size:1.05rem;color:var(--et-deep)}.et-bar .sub{font-size:.8rem;color:var(--et-muted);margin-top:.15rem}',
       '.et-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font:inherit;font-size:.8rem;font-weight:700;padding:.5rem .9rem;border-radius:10px;border:1.5px solid var(--et-line);background:#fff;color:var(--et-ink);cursor:pointer;white-space:nowrap;transition:border-color .2s,background .2s,color .2s}',
@@ -210,11 +218,29 @@
     style();
     opts = opts || {};
     host.innerHTML = '<div class="et"><div class="et-empty"><i class="fas fa-spinner fa-spin"></i>Loading exam timetables…</div></div>';
-    var root = host.firstChild, items = [], unsub = null;
+    var root = host.firstChild, items = [], unsub = null, examMode = { enabled: false, loaded: false };
+    var modeRef = FS().collection('attendanceSettings').doc('examMode');
+    modeRef.onSnapshot(function (d) { examMode = Object.assign({ loaded: true }, d.exists ? d.data() : { enabled: false }); render(); }, function () { examMode.loaded = true; render(); });
+    function modeHtml() {
+      var on = !!examMode.enabled;
+      return '<div class="et-xm' + (on ? ' on' : '') + '"><div class="et-xm-t"><i class="fas fa-' + (on ? 'pen-to-square' : 'clipboard-user') + '"></i><div><b>Exam mode ' + (on ? 'is on' : 'is off') + '</b><span>' +
+        (on ? 'Students on a published exam timetable get no roll call from their first exam day to their last. Lessons where every student is on exams get no register, so tutors get none either. Students with no exams still get roll call as usual.'
+            : 'Turn on during exams: students sitting exams (and tutors whose lessons are all exam students) stop getting roll call.') +
+        '</span></div></div><button type="button" class="et-sw" role="switch" aria-checked="' + on + '" aria-label="Exam mode" data-a="exammode"' + (examMode.loaded ? '' : ' disabled') + '><span></span></button></div>';
+    }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-a="exammode"]');
+      if (!b) return;
+      var next = !examMode.enabled;
+      b.disabled = true;
+      modeRef.set({ enabled: next, updatedAt: FV().serverTimestamp(), updatedBy: opts.uid || '', updatedByName: opts.name || '' }, { merge: true })
+        .then(function () { toast(next ? 'Exam mode on: no roll call for students sitting exams.' : 'Exam mode off: roll call is back for everyone.'); })
+        .catch(function (er) { b.disabled = false; toast(errText(er), true); });
+    });
 
     function render() {
       var h = '<div class="et-bar"><div><h3><i class="fas fa-calendar-check" style="color:var(--et-teal);margin-right:.4rem"></i>Exam timetables</h3><div class="sub">Set exams by Key Stage, Year and subject, choose who gets them, then publish. Students, parents and tutors see it in their portal and get an email with their own PDF.</div></div>' +
-        '<button type="button" class="et-btn pri" data-a="new"><i class="fas fa-plus"></i> New exam timetable</button></div>';
+        '<button type="button" class="et-btn pri" data-a="new"><i class="fas fa-plus"></i> New exam timetable</button></div>' + modeHtml();
       if (!items.length) h += '<div class="et-empty"><i class="fas fa-calendar-plus"></i>No exam timetables yet. Press “New exam timetable” to make the first one.</div>';
       else h += '<div class="et-list">' + items.map(cardHtml).join('') + '</div>';
       root.innerHTML = h;

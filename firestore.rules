@@ -1950,7 +1950,8 @@ service cloud.firestore {
     // Students and tutors learn whether recognition is offered to them from attendanceToday.
     match /attendanceSettings/{id} {
       allow read: if isAdmin() || (isSignedIn() && id == 'policy');
-      allow write: if false;
+      // Exam mode switch (Admin > Exam timetable): the Studio Desk turns roll call off for students on exams.
+      allow write: if isAdmin() && id == 'examMode';
     }
     // Facial recognition (functions/face-recognition.js). Consent and enrollment state only; no image or descriptor.
     match /faceProfiles/{uid} {

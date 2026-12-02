@@ -194,9 +194,33 @@ function studentTakes(student, entry) {
   if (subs.length && subs.indexOf(sid) === -1) return false;
   return isCbc(entry.keyStage) || W.studentBoard(student, sid) === W.boardOf(entry);
 }
-async function rosterFor(entry) {
+/* Exam mode (Admin > Timetable & Notices > Exam timetable, attendanceSettings/examMode).
+   While it is on, a student on a published exam timetable whose exam period (first to last
+   exam date, Nairobi) includes today gets no roll call, and a lesson whose students are all
+   on exams gets no register, so its tutor gets none either. Students with no exams carry on. */
+let examHoldCache = { at: 0, ymd: "", set: null };
+async function examHold(now) {
+  const ymd = nairobiParts(now).ymd;
+  if (examHoldCache.ymd === ymd && now - examHoldCache.at < 60000) return examHoldCache.set;
+  let set = null;
+  const mode = await db().collection("attendanceSettings").doc("examMode").get();
+  if (mode.exists && mode.data().enabled) {
+    set = new Set();
+    const snap = await db().collection("examTimetables").where("status", "==", "published").get();
+    snap.forEach((d) => {
+      const tt = d.data() || {};
+      const dates = (Array.isArray(tt.sessions) ? tt.sessions : []).map((x) => String((x && x.date) || "")).filter(Boolean).sort();
+      if (!dates.length || ymd < dates[0] || ymd > dates[dates.length - 1]) return;
+      (tt.studentIds || []).forEach((id) => set.add(id));
+    });
+  }
+  examHoldCache = { at: now, ymd, set };
+  return set;
+}
+function onExams(hold, uid) { return !!(hold && hold.has(uid)); }
+async function rosterFor(entry, hold) {
   const snap = await db().collection("students").where("keyStage", "==", entry.keyStage || "").get();
-  return snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((s) => studentTakes(s, entry))
+  return snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((s) => studentTakes(s, entry) && !onExams(hold, s.id))
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 }
 async function roleOf(uid) {
@@ -253,7 +277,10 @@ async function ensureSession(entryId, entry, ymd) {
     }
     return Object.assign({ id: sid }, s);
   }
-  const [tutors, roster] = await Promise.all([tutorsFor(entry), rosterFor(entry)]);
+  const hold = await examHold(Date.now());
+  const [tutors, roster] = await Promise.all([tutorsFor(entry), rosterFor(entry, hold)]);
+  // Exam mode: everyone in this lesson is sitting exams, so no register at all.
+  if (hold && !roster.length && (await rosterFor(entry)).length) return null;
   const subjectId = W.subjectKey(entry.subjectId || entry.subjectName);
   const session = {
     entryId, date: ymd, dayOfWeek: entry.dayOfWeek || "", startTime: entry.startTime, endTime: entry.endTime || "",
@@ -317,7 +344,11 @@ async function todayFor(uid, now) {
   const role = await roleOf(uid);
   const day = nairobiParts(now);
   const out = { now, date: day.ymd, role: role.student ? "student" : role.tutor ? "tutor" : role.admin ? "admin" : "none", lessons: [], pending: [] };
-  if (role.student) {
+  const hold = await examHold(now);
+  out.examMode = !!hold;
+  if (role.student && onExams(hold, uid)) {
+    out.onExams = true;   // sitting exams: no roll call
+  } else if (role.student) {
     const s = role.student;
     const entries = (await entriesForDay(day.dow)).filter((e) => studentTakes(s, e));
     for (const e of entries) {
@@ -343,6 +374,8 @@ async function todayFor(uid, now) {
       if (!occ) continue;
       let session = null;
       if (now >= occ.startAt - PREPARE_MIN * 60000) session = await ensureSession(e.id, e, day.ymd);
+      else if (hold && !(await rosterFor(e, hold)).length && (await rosterFor(e)).length) continue;
+      if (hold && !session && now >= occ.startAt - PREPARE_MIN * 60000) continue;   // all its students are on exams
       out.lessons.push(lessonView(e, occ, session, null));
     }
     const open = await db().collection("attendanceSessions").where("tutorIds", "array-contains", uid).where("status", "==", "open").get();
@@ -377,6 +410,7 @@ async function checkIn(uid, entryId, now, how) {
   const day = nairobiParts(now);
   if (entry.dayOfWeek !== day.dow) throw new HttpsError("failed-precondition", "This lesson is not on today's timetable.");
   if (!studentTakes(role.student, entry)) throw new HttpsError("permission-denied", "You are not enrolled in this lesson.");
+  if (onExams(await examHold(now), uid)) throw new HttpsError("failed-precondition", "Exam mode is on and you are sitting exams, so there is no roll call for you.");
   const occ = occurrence(entry, day.ymd);
   if (!occ) throw new HttpsError("failed-precondition", "This lesson has no start time on the timetable.");
   if (now < occ.startAt - EARLY_CHECKIN_MIN * 60000) throw new HttpsError("failed-precondition", "Registration opens " + EARLY_CHECKIN_MIN + " minutes before the lesson starts.");
