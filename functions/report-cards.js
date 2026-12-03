@@ -639,7 +639,8 @@ async function saveSubject(who, input) {
   if (!inkOk(input.commentInk) || !inkOk(input.signature)) throw new HttpsError("invalid-argument", "That handwriting is too large. Clear it and write it again a little smaller.");
   const ref = db().collection(CARDS).doc(id);
   const inkRef = ref.collection("ink").doc(key);
-  const action = ["draft", "submit", "withdraw", "return"].indexOf(input.action) !== -1 ? input.action : "draft";
+  const want = input.step || input.action;
+  const action = ["draft", "submit", "withdraw", "return"].indexOf(want) !== -1 ? want : "draft";
   const manualIn = input.manual === undefined ? undefined : cleanManual(input.manual);
 
   const result = await db().runTransaction(async (tx) => {
@@ -790,6 +791,47 @@ async function signAll(who, input) {
   return { signed: n };
 }
 
+/* "My signature" (tutors): save the signature once and put it on every subject this tutor
+   teaches that is not yet submitted, on every unreleased card of every open report period.
+   Comments, marks and submitted subjects are never touched; each card is its own transaction. */
+async function applySignature(who, input) {
+  const signature = input.signature || null;
+  if (!signature) throw new HttpsError("invalid-argument", "Sign in the box first.");
+  if (!inkOk(signature)) throw new HttpsError("invalid-argument", "That signature is too large. Clear it and sign a little smaller.");
+  await db().collection(SIGS).doc(who.uid).set({ signature, at: FV().serverTimestamp() });
+  const cycles = await db().collection(CYCLES).get();
+  const open = cycles.docs.filter((c) => c.data().status !== "closed" && (!input.cycleId || c.id === input.cycleId)).map((c) => c.id);
+  const out = { cards: 0, subjects: 0, failed: 0 };
+  for (const cid of open) {
+    const snap = await db().collection(CARDS).where("tutorIds", "array-contains", who.uid).where("cycleId", "==", cid).get();
+    for (const d of snap.docs) {
+      if (d.data().released) continue;
+      try {
+        const n = await db().runTransaction(async (tx) => {
+          const s = await tx.get(d.ref);
+          if (!s.exists) return 0;
+          const card = s.data();
+          if (card.released) return 0;
+          const keys = Object.keys(card.subjects || {}).filter((k) => card.subjects[k].tutorId === who.uid && card.subjects[k].state !== "submitted");
+          if (!keys.length) return 0;
+          const inks = {};
+          for (const k of keys) { const x = await tx.get(d.ref.collection("ink").doc(k)); inks[k] = x.exists ? x.data() : {}; }
+          const subjects = { ...card.subjects };
+          keys.forEach((k) => {
+            subjects[k] = { ...subjects[k], hasSignature: true, state: subjects[k].state === "pending" ? "draft" : subjects[k].state };
+            tx.set(d.ref.collection("ink").doc(k), { ...inks[k], signature, by: who.uid, at: FV().serverTimestamp() });
+          });
+          tx.update(d.ref, { subjects, counts: countsOf({ subjects }), status: statusOf({ ...card, subjects }), updatedAt: FV().serverTimestamp() });
+          return keys.length;
+        });
+        if (n) { out.cards++; out.subjects += n; }
+      } catch (e) { out.failed++; console.warn("reportCards applySignature", d.id, e.message || e); }
+    }
+    await bumpCounts(cid);
+  }
+  return { ok: true, ...out };
+}
+
 async function rememberSignature(uid, signature) {
   try { await db().collection(SIGS).doc(uid).set({ signature, at: FV().serverTimestamp() }); }
   catch (e) { console.warn("reportCards: could not save signature", e.message); }
@@ -929,7 +971,7 @@ function fonts() {
   if (!fontCache) fontCache = {
     regular: fs.readFileSync(path.join(__dirname, "fonts", "Quicksand-Regular.ttf")),
     bold: fs.readFileSync(path.join(__dirname, "fonts", "Quicksand-Bold.ttf")),
-    logo: (() => { try { return fs.readFileSync(path.join(__dirname, "assets", "paisley-logo.png")); } catch (e) { return null; } })()
+    logo: (() => { try { return fs.readFileSync(path.join(__dirname, "assets", "paisley-logo-clear.png")); } catch (e) { return null; } })()
   };
   return fontCache;
 }
@@ -1024,10 +1066,10 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
     page.drawCircle({ x: PW - 130, y: PH - 128, size: 7, color: col(C.gold), opacity: 0.55 });
     page.drawRectangle({ x: 0, y: PH - BH - 6, width: PW, height: 6, color: col(C.teal) });
     page.drawRectangle({ x: 0, y: PH - BH - 8, width: PW, height: 2, color: col(C.gold) });
-    const lw = 122, lh = 92, lx = M - 4, lt = PH - 22;
-    rrect(page, lx, lt, lw, lh, 14, { color: col(WHITE) });
-    if (logo) { const h = 70, w = Math.min(lw - 14, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: lx + (lw - w) / 2, y: lt - lh + (lh - hh) / 2, width: w, height: hh }); }
-    else center(page, "PAISLEY STUDIO", lx + lw / 2, lt - lh / 2 - 4, 11, B, C.deep);
+    const lw = 140, lh = 100, lx = M - 10, lt = PH - 18;
+    /* the logo straight on the band: transparent, no panel behind it */
+    if (logo) { const h = 84, w = Math.min(lw, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: lx + (lw - w) / 2, y: lt - lh + (lh - hh) / 2, width: w, height: hh }); }
+    else center(page, "PAISLEY STUDIO", lx + lw / 2, lt - lh / 2 - 4, 11, B, WHITE);
     const tx = lx + lw + 22, tw = PW - M - tx;
     text(page, "PAISLEY STUDIO  |  OFFICE OF THE PRINCIPAL", tx, PH - 38, 8, B, C.teal);
     text(page, "STUDENT REPORT CARD", tx, PH - 66, fit(B, "STUDENT REPORT CARD", 24, tw, 16), B, WHITE);
@@ -1080,8 +1122,7 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
     page.drawRectangle({ x: 0, y: PH - 50, width: PW, height: 50, color: col(C.deep) });
     page.drawRectangle({ x: 0, y: PH - 54, width: PW, height: 4, color: col(C.teal) });
     page.drawCircle({ x: PW - 40, y: PH - 6, size: 44, color: col(C.teal), opacity: 0.16 });
-    rrect(page, M - 4, PH - 8, 62, 36, 8, { color: col(WHITE) });
-    if (logo) { const h = 28, w = Math.min(54, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: M - 4 + (62 - w) / 2, y: PH - 44 + (36 - hh) / 2, width: w, height: hh }); }
+    if (logo) { const h = 40, w = Math.min(68, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: M - 6, y: PH - 47 + (44 - hh) / 2, width: w, height: hh }); }
     text(page, "STUDENT REPORT CARD", M + 72, PH - 25, 11, B, WHITE);
     text(page, cycle.title || "", M + 72, PH - 38, 8, R, C.sage);
     right(page, clip(B, card.studentName || "", 9.5, 200), PW - M, PH - 30, 9.5, B, C.sage);
@@ -1333,6 +1374,8 @@ exports.examReportCards = onCall(
   async (request) => {
     const who = await whoIs(request);
     const d = request.data || {};
+    /* Pages loaded before the fix sent the subject step (draft, submit, withdraw, return) as the action. */
+    if (["draft", "submit", "withdraw", "return"].indexOf(d.action) !== -1 && d.cardId && d.subjectKey) return saveSubject(who, { ...d, step: d.action });
     switch (d.action) {
       case "generate": needAdmin(who); return runGenerate(who, d, !!d.dryRun);
       case "sync": needAdmin(who); return runGenerate(who, { cycleId: d.cycleId }, false);
@@ -1350,6 +1393,7 @@ exports.examReportCards = onCall(
       }
       case "saveSubject": return saveSubject(who, d);
       case "savePrincipal": return savePrincipal(who, d);
+      case "setSignature": return applySignature(who, d);
       case "signAll": return signAll(who, d);
       case "release": return runRelease(who, d);
       case "close": {
@@ -1424,6 +1468,6 @@ exports.onExamGradedForReportCard = onDocumentWritten(
 );
 
 exports._internals = {
-  infoOf, applyMarks, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
+  infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
   inkOk, buildPdf, fileName, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
 };

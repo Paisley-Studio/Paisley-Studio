@@ -25,7 +25,9 @@
 (function (global) {
   'use strict';
 
-  var LOGO = 'https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png';
+  /* The logo with a transparent background (the white edge baked into the old file removed), served by hosting. */
+  var LOGO = '/img/paisley-logo-clear.png';
+  var LOGO_OLD = 'https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png';
   var FS = function () { return global.db || firebase.firestore(); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toDate(ts) { if (!ts) return null; if (ts.toDate) return ts.toDate(); if (ts.seconds != null) return new Date(ts.seconds * 1000); var d = new Date(ts); return isNaN(d.getTime()) ? null : d; }
@@ -45,7 +47,7 @@
   function descriptor(p) { if (p == null) return ''; return p >= 80 ? 'Excellent' : p >= 70 ? 'Very good' : p >= 60 ? 'Good' : p >= 50 ? 'Fair' : 'Needs support'; }
   function num(n) { if (n == null || !isFinite(n)) return '–'; return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10); }
   function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
-  function call(action, data) { return firebase.functions().httpsCallable('examReportCards')(Object.assign({ action: action }, data || {})).then(function (r) { return r.data; }); }
+  function call(action, data) { return firebase.functions().httpsCallable('examReportCards')(Object.assign({}, data || {}, { action: action })).then(function (r) { return r.data; }); }
   function errText(e) { var m = (e && (e.message || e.code)) || 'Something went wrong. Please try again.'; return String(m).replace(/^.*?:\s*(?=[A-Z])/, ''); }
   function ui() { return global.PaisleyUI || null; }
   function toast(msg, type) { if (ui()) ui().toast(msg, type || 'success'); }
@@ -180,6 +182,7 @@
       '.rc-manual input{font:inherit;font-size:1rem;font-weight:800;width:92px;padding:.45rem .6rem;border:1.5px solid rgba(38,51,49,.16);border-radius:10px;color:#245F5A;background:#fff}.rc-manual input:focus{outline:none;border-color:#55BFB3;box-shadow:0 0 0 3px rgba(85,191,179,.18)}',
       '.rc-manual .of{font-size:.8rem;color:#5A6E6A;padding-bottom:.6rem}',
       '.rc-manual .res{margin-left:auto;display:flex;align-items:center;gap:.5rem;padding-bottom:.2rem}.rc-manual .res b{font-size:1.1rem;color:#245F5A}.rc-manual .res .gb{min-width:40px;height:36px;padding:0 .5rem;border-radius:9px;background:#245F5A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.05rem}.rc-manual .res small{font-size:.74rem;color:#5A6E6A}',
+      '.rc-sigset .cur{border:1px solid var(--rc-line);border-radius:12px;padding:.6rem .8rem;background:#F6FBFA}.rc-sigset .cur small{display:block;font-size:.62rem;font-weight:800;letter-spacing:.08em;color:var(--rc-muted)}.rc-sigset .cur img{max-height:70px;max-width:100%;display:block;margin-top:.3rem}',
       '.rc-acts{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}.rc-acts .rc-btn{white-space:normal}',
       /* signature / handwriting pads */
       '.rc-pad{position:relative;border:1.5px dashed rgba(36,95,90,.35);border-radius:12px;background:#fff;overflow:hidden;touch-action:none}',
@@ -198,8 +201,8 @@
       '.rc-card .hd:before{content:"";position:absolute;right:-70px;top:-110px;width:290px;height:290px;border-radius:50%;background:rgba(85,191,179,.16)}',
       '.rc-card .hd:after{content:"";position:absolute;right:-25px;top:-65px;width:200px;height:200px;border-radius:50%;border:1px solid rgba(229,242,239,.22)}',
       '.rc-card .hd .dot{position:absolute;right:150px;bottom:12px;width:14px;height:14px;border-radius:50%;background:#C9A23F;opacity:.6}',
-      '.rc-card .hd .crest{position:relative;z-index:1;background:#fff;border-radius:16px;padding:10px 14px;flex:none;box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}',
-      '.rc-card .hd .crest img{height:72px;width:auto;display:block}',
+      '.rc-card .hd .crest{position:relative;z-index:1;flex:none}',
+      '.rc-card .hd .crest img{height:92px;width:auto;display:block}',
       '.rc-card .hd .ti{position:relative;z-index:1;min-width:0}',
       '.rc-card .hd .ti .k{font-size:.64rem;font-weight:800;letter-spacing:.12em;color:#55BFB3}',
       '.rc-card .hd .ti h2{margin:.15rem 0 .2rem;font-size:1.7rem;letter-spacing:.03em;color:#fff;line-height:1.1}',
@@ -280,7 +283,7 @@
     var cells = [['KEY STAGE', card.keyStage ? ksShort(card.keyStage) : ''], ['YEAR', card.year != null ? String(card.year) : ''], ['BOARD', (card.boards || []).map(function (b) { return BOARDS[b] || b; }).join(' / ')], [cycle.examType && cycle.examType !== 'all' ? cycle.examType.toUpperCase() + ' EXAMS' : 'EXAMS', span]]
       .filter(function (c) { return c[1]; });
     var h = '<div class="rc-card">' +
-      '<div class="hd"><span class="dot"></span><div class="crest"><img src="' + LOGO + '" alt="Paisley Studio"></div><div class="ti"><div class="k">PAISLEY STUDIO · OFFICE OF THE PRINCIPAL</div><h2>STUDENT REPORT CARD</h2><div class="c">' + esc(card.cycleTitle || cycle.title || 'Report card') + '</div><div class="d">' + esc([card.term || cycle.term, card.academicYear || cycle.academicYear].filter(Boolean).join('  ·  ')) + '</div></div></div>' +
+      '<div class="hd"><span class="dot"></span><div class="crest"><img src="' + LOGO + '" alt="Paisley Studio" data-fallback="' + LOGO_OLD + '" onerror="this.onerror=null;this.src=this.dataset.fallback"></div><div class="ti"><div class="k">PAISLEY STUDIO · OFFICE OF THE PRINCIPAL</div><h2>STUDENT REPORT CARD</h2><div class="c">' + esc(card.cycleTitle || cycle.title || 'Report card') + '</div><div class="d">' + esc([card.term || cycle.term, card.academicYear || cycle.academicYear].filter(Boolean).join('  ·  ')) + '</div></div></div>' +
       '<div class="stripe"></div><div class="in">' +
       '<div class="who"><div class="av">' + esc(initials(card.studentName)) + '</div><div class="l"><small>STUDENT</small><h3>' + esc(card.studentName || 'Student') + '</h3><div class="cells">' + cells.map(function (c) { return '<div><span>' + esc(c[0]) + '</span>' + esc(c[1]) + '</div>'; }).join('') + '</div></div>' +
       '<div class="ovr"><small>OVERALL</small><b>' + (ov.pct != null ? Math.round(ov.pct) + '%' : '–') + '</b><span>' + (ov.grade ? 'Grade ' + esc(ov.grade) + ' · ' + descriptor(ov.pct) : 'No marks yet') + '</span></div></div>' +
@@ -438,6 +441,12 @@
   }
 
   /* ---------------------------------------------------------- subject editor (tutor, or desk for a tutor) */
+  /* Unsaved work is kept on this device until the server has it, so a reload, a dropped
+     connection or a deploy never loses a tutor's comment. */
+  function bkKey(uid, cardId, key) { return 'pz-rc-unsaved:' + uid + ':' + cardId + ':' + key; }
+  function bkGet(k) { try { return JSON.parse(global.localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function bkSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { try { v.commentInk = null; global.localStorage.setItem(k, JSON.stringify(v)); } catch (e2) {} } }
+  function bkDel(k) { try { global.localStorage.removeItem(k); } catch (e) {} }
   function gradeFor(pct, scale) { if (pct == null || !isFinite(pct)) return ''; var s = SCALES[scale] || SCALES.letters; for (var i = 0; i < s.length; i++) if (pct >= s[i][1]) return s[i][0]; return s[s.length - 1][0]; }
   function subjectEditor(host, ctx) {
     /* ctx: { card, key, who: {uid,name,role}, ink, sig (signature to start with), sigFrom ('own'|'card'|'saved'), scale,
@@ -481,7 +490,7 @@
     var canManual = s.markState === 'none' || s.markState === 'manual';
     var nextName = open.length ? (ctx.card.subjects[open[0]] || {}).subjectName : '';
     wrap.innerHTML =
-      '<div class="rc-mark-host">' + marksHtml(s) + '</div>' +
+      '<div data-restored></div><div class="rc-mark-host">' + marksHtml(s) + '</div>' +
       (canManual ? '<div class="rc-manual" data-manualbox><div class="t"><i class="fas fa-calculator"></i><div><b>No exam was set for ' + esc(first) + ' in ' + esc(s.subjectName) + '.</b><small>Type the score from your own assessment and the grade is worked out for you. Leave it empty to report without a mark.</small></div></div>' +
         '<div class="row"><label>Score<input type="number" inputmode="decimal" min="0" step="0.5" data-mscore value="' + (s.manualScore != null ? esc(s.manualScore) : '') + '" placeholder="e.g. 72"></label><span class="of">out of</span><label>Total<input type="number" inputmode="decimal" min="1" step="1" data-mmax value="' + esc(s.manualMax != null ? s.manualMax : 100) + '"></label>' +
         '<div class="res" data-mres></div></div><div class="rc-count" data-merr style="text-align:left"></div></div>' : '') +
@@ -551,13 +560,14 @@
     [].forEach.call(wrap.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { setMode(b.dataset.m); }; });
     wrap.querySelector('[data-cclear]').onclick = function () { cpad.clear(); };
     wrap.querySelector('[data-sclear]').onclick = function () { spad.clear(); sigNote(false); };
-    var ab = wrap.querySelector('[data-absent]'); if (ab) ab.onchange = function () { changed = true; };
+    var ab = wrap.querySelector('[data-absent]'); if (ab) ab.onchange = function () { changed = true; backup(); };
     var ge = wrap.querySelector('[data-goexams]'); if (ge) ge.onclick = function () { ctx.onOpenExams(ctx.card, s); };
 
     var pvTimer = null;
     function preview() {
       clearTimeout(pvTimer);
       pvTimer = setTimeout(function () {
+        backup();
         if (!ctx.onPreview) return;
         var v = manualVal(), d = { comment: ta.value.trim(), commentInk: cpad.data(), signature: spad.data() };
         if (v !== undefined && !manualCheck()) { if (v) { var pct = Math.round(v.score / v.max * 1000) / 10; d.marks = { score: v.score, max: v.max, pct: pct, grade: gradeFor(pct, ctx.scale), markState: 'manual', exams: [] }; } else d.marks = { score: null, max: null, pct: null, grade: '', markState: 'none', exams: [] }; }
@@ -565,6 +575,28 @@
       }, 250);
     }
 
+    var BK = bkKey(ctx.who.uid, ctx.card.id, ctx.key);
+    function backup() {
+      if (!changed) return;
+      bkSet(BK, { comment: ta.value, commentInk: cpad.data(), manualScore: ms ? ms.value : null, manualMax: mm ? mm.value : null, absent: ab ? ab.checked : null, mode: mode, at: Date.now() });
+    }
+    /* Bring back work this device kept that never reached the server. */
+    (function restore() {
+      var b = bkGet(BK); if (!b) return;
+      var differs = (b.comment || '').trim() !== (s.comment || '').trim() || (!!b.commentInk && !s.hasCommentInk) ||
+        (ms && String(b.manualScore || '') !== String(s.manualScore != null ? s.manualScore : '')) || (ab && b.absent != null && !!b.absent !== !!s.absent);
+      if (!differs) { bkDel(BK); return; }
+      ta.value = b.comment || ''; setCount();
+      if (b.commentInk) cpad.set(b.commentInk);
+      if (b.mode) setMode(b.mode);
+      if (ms && b.manualScore != null) { ms.value = b.manualScore; if (b.manualMax) mm.value = b.manualMax; showManual(); }
+      if (ab && b.absent != null) ab.checked = !!b.absent;
+      changed = true;
+      var box = wrap.querySelector('[data-restored]');
+      box.innerHTML = '<div class="rc-note warn"><i class="fas fa-clock-rotate-left"></i><div><b>Your unsaved work is back.</b> This device kept what you wrote ' + esc(fmtDate(new Date(b.at || Date.now()))) + ' before it reached the server. Press <b>Save</b> to keep it.<div style="margin-top:.4rem"><button type="button" class="rc-btn sm ghost" data-discard><i class="fas fa-trash-can"></i> Discard it</button></div></div></div>';
+      box.querySelector('[data-discard]').onclick = function () { bkDel(BK); changed = false; ta.value = s.comment || ''; setCount(); cpad.set(s.hasCommentInk && ink.commentInk ? ink.commentInk : null); if (ms) { ms.value = s.manualScore != null ? s.manualScore : ''; mm.value = s.manualMax != null ? s.manualMax : 100; showManual(); } if (ab) ab.checked = !!s.absent; box.innerHTML = ''; preview(); };
+      preview();
+    })();
     function gather() {
       var hand = cpad.data();
       var d = {
@@ -592,8 +624,9 @@
       }
       if (err) err.textContent = '';
       var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (action === 'submit' ? 'Submitting…' : 'Saving…');
-      call('saveSubject', Object.assign({ action: action }, d)).then(function (r) {
-        changed = false;
+      if (action === 'draft' || action === 'submit') { changed = true; backup(); }
+      call('saveSubject', Object.assign({ step: action }, d)).then(function (r) {
+        changed = false; bkDel(BK);
         if (action === 'submit') {
           var n = (r.submitted || []).length;
           toast(n > 1 ? n + ' subjects submitted for ' + first + '.' : s.subjectName + ' submitted for ' + first + '.');
@@ -623,11 +656,14 @@
     var sh = sheet({
       beforeClose: function () {
         var dirty = Object.keys(S.editors).some(function (k) { return S.editors[k] && S.editors[k].dirty(); });
-        if (dirty && !global.confirm('You have changes that are not saved. Close anyway?')) return false;
-        stop();
+        if (dirty && !global.confirm('You have changes that are not saved. Close anyway? (This device keeps a copy and offers it back next time.)')) return false;
+        stop(); global.removeEventListener('beforeunload', onUnload);
       }
     });
     sh.el.classList.add('rc');
+    /* Leaving the page with unsaved work: the browser asks first (and the device copy stays). */
+    function onUnload(e) { var dirty = Object.keys(S.editors).some(function (k) { return S.editors[k] && S.editors[k].dirty(); }); if (dirty) { e.preventDefault(); e.returnValue = ''; } }
+    global.addEventListener('beforeunload', onUnload);
     function stop() { if (S.unsub) { S.unsub(); S.unsub = null; } Object.keys(S.editors).forEach(function (k) { if (S.editors[k] && S.editors[k].destroy) S.editors[k].destroy(); }); S.editors = {}; }
     function go(i) {
       var dirty = Object.keys(S.editors).some(function (k) { return S.editors[k] && S.editors[k].dirty(); });
@@ -891,7 +927,7 @@
   function mountTutor(host, opts) {
     style();
     opts = opts || {};
-    var S = { cycles: [], cycleId: null, cards: [], loading: true, unsubC: null, unsubK: null, sig: null, lane: 'todo' };
+    var S = { cycles: [], cycleId: null, cards: [], loading: true, unsubC: null, unsubK: null, sig: null, lane: 'todo', view: 'students', sigPad: null };
     var F = {};
     host.innerHTML = '<div class="rc"><div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading report cards…</div></div>';
     var root = host.firstChild;
@@ -936,7 +972,11 @@
         '<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="rc-chip"><i class="fas fa-calendar-day"></i> ' + esc([cyc.term, cyc.academicYear].filter(Boolean).join(' · ') || 'Report period') + '</span>' +
         (cyc.examType && cyc.examType !== 'all' ? '<span class="rc-chip grey">' + esc(cyc.examType) + ' exams</span>' : '') + dl +
         (closed ? '<span class="rc-chip grey"><i class="fas fa-lock"></i> Closed</span>' : (cyc.status === 'released' ? '<span class="rc-chip blue"><i class="fas fa-paper-plane"></i> Released</span>' : '')) + '</div>';
-      if (S.loading) { root.innerHTML = h + '<div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading your students…</div>'; bindTop(); return; }
+      h += '<div class="rc-seg" data-tv><button type="button" data-v="students" class="' + (S.view === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> My students</button><button type="button" data-v="sig" class="' + (S.view === 'sig' ? 'on' : '') + '"><i class="fas fa-signature"></i> My signature' + (S.sig ? ' <i class="fas fa-circle-check" style="color:#2EB872"></i>' : '') + '</button></div>';
+      if (S.view === 'sig' && S.sigPad && !S.sigPad.empty() && document.body.contains(root) && root.querySelector('[data-mysig]')) return;   /* never wipe a signature being drawn */
+      if (S.sigPad) { S.sigPad.destroy(); S.sigPad = null; }
+      if (S.view === 'sig') { root.innerHTML = h + sigPanelHtml(closed); bindTop(); bindTv(); bindSig(closed); return; }
+      if (S.loading) { root.innerHTML = h + '<div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading your students…</div>'; bindTop(); bindTv(); return; }
       h += '<div class="rc-tiles">' +
         tile('fa-user-graduate', 'My students', all.length, 'on this report') +
         tile('fa-hourglass-half', 'To do', all.filter(todo).length, 'students waiting for you') +
@@ -977,7 +1017,38 @@
         '<div style="min-width:0"><div class="nm">' + esc(c.studentName) + '</div><div class="mt">' + esc([ksShort(c.keyStage), c.year != null ? 'Year ' + c.year : ''].filter(Boolean).join(' · ')) + '</div><div class="rc-chips">' + chips + '</div></div>' +
         '<div class="end">' + (done ? '<span class="rc-chip ok"><i class="fas fa-check"></i> Submitted</span><i class="fas fa-chevron-right chev"></i>' : '<span class="rc-go"><i class="fas fa-pen-to-square"></i> Open card</span>') + '</div></div>';
     }
-    function bindTop() { var s = root.querySelector('[data-cycle]'); if (s) s.onchange = function () { pick(s.value); }; }
+    function bindTop() { var s = root.querySelector('[data-cycle]'); if (s) s.onchange = function () { pick(s.value); }; bindTv(); }
+    function bindTv() { [].forEach.call(root.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { if (S.view === b.dataset.v) return; S.view = b.dataset.v; render(); }; }); }
+    /* My signature: sign once here; it goes on every subject you teach on every open report card. */
+    function sigPanelHtml(closed) {
+      var open = 0; S.cards.forEach(function (c) { if (!c.released) mine(c).forEach(function (s) { if (s.state !== 'submitted') open++; }); });
+      return '<div class="rc-panel rc-sigset"><h4><i class="fas fa-signature" style="color:#C9A23F"></i> My signature</h4>' +
+        '<div class="rc-note"><i class="fas fa-circle-info"></i><div>Sign once here and press <b>Save my signature</b>. It goes on <b>every subject you teach</b> on every report card that is still open' + (open ? ' (<b>' + open + '</b> subject' + (open === 1 ? '' : 's') + ' in this period)' : '') + ', and on new ones as you open them. Your comments and grades are not touched, and subjects you already submitted keep their signature.</div></div>' +
+        (S.sig ? '<div class="cur"><small>YOUR SAVED SIGNATURE</small><img src="' + S.sig + '" alt="Your saved signature"></div>' : '') +
+        '<b style="font-size:.84rem;color:#245F5A">' + (S.sig ? 'Sign again to change it' : 'Sign here') + '</b><div data-mysig></div>' +
+        '<div class="rc-pad-tools"><span class="grow" style="font-size:.74rem;color:#5A6E6A">Use your finger, a stylus or the mouse.</span><button type="button" class="rc-btn sm ghost" data-myclear><i class="fas fa-eraser"></i> Clear</button></div>' +
+        '<div class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;min-height:1em"></div>' +
+        '<div class="rc-acts">' + (S.sig ? '<button type="button" class="rc-btn" data-reapply><i class="fas fa-rotate"></i> Put my saved signature on all my subjects</button>' : '') + '<button type="button" class="rc-btn pri" data-mysave><i class="fas fa-floppy-disk"></i> Save my signature</button></div></div>';
+    }
+    function bindSig(closed) {
+      var box = root.querySelector('[data-mysig]'); if (!box) return;
+      S.sigPad = Pad(box, { height: 170, base: true, placeholder: 'Sign here with your finger, pen or mouse' });
+      var err = root.querySelector('.rc-sigset .rc-err');
+      root.querySelector('[data-myclear]').onclick = function () { S.sigPad.clear(); };
+      function send(btn, signature) {
+        err.textContent = '';
+        var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing your subjects…';
+        call('setSignature', { signature: signature }).then(function (r) {
+          S.sig = signature;
+          if (S.sigPad) { S.sigPad.destroy(); S.sigPad = null; }
+          toast(r.subjects ? 'Signature saved and added to ' + r.subjects + ' subject' + (r.subjects === 1 ? '' : 's') + ' on ' + r.cards + ' report card' + (r.cards === 1 ? '' : 's') + '.' : 'Signature saved. It goes on your subjects as report cards open.');
+          if (r.failed) alertBox(r.failed + ' report card' + (r.failed === 1 ? '' : 's') + ' could not be signed just now. Press the button again in a moment.', 'Almost done', 'info');
+          render();
+        }).catch(function (e) { err.textContent = errText(e); btn.disabled = false; btn.innerHTML = old; });
+      }
+      root.querySelector('[data-mysave]').onclick = function () { var d = S.sigPad.data(); if (!d) { err.textContent = 'Sign in the box first.'; return; } send(this, d); };
+      var ra = root.querySelector('[data-reapply]'); if (ra) ra.onclick = function () { send(this, S.sig); };
+    }
     return { destroy: function () { if (S.unsubC) S.unsubC(); if (S.unsubK) S.unsubK(); } };
   }
   function tile(ic, l, v, s) { return '<div class="rc-tile"><div class="l"><i class="fas ' + ic + '"></i> ' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="s">' + esc(s || '') + '</div></div>'; }

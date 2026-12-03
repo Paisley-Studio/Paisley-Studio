@@ -7,7 +7,11 @@
 - **Admin**: period cards in the work-card style (Open report cards, Edit details, More: update, close/reopen); status "In progress" instead of the old Open pill. **Edit details** changes everything, including exam type and dates (unsubmitted marks are recalculated) and the scale (grades re-lettered); comments, signatures and released cards are untouched. Delivery and closing moved to More.
 - Nothing already written is lost: new fields only (`manualScore`, `manualMax`), drafts and submitted subjects untouched.
 - Tests: report cards 18/18 (new: sign once, submit all, typed score, editing a period); functions at the 5 known failures; verify-project at its 9.
-- Versions: `report-cards.js?v=2` on admin, tutor, student, remote and parent. Deploy: functions, then hosting (no rules or index changes).
+- **Fix: every tutor button said "Unknown report card action", so no Save or Submit ever reached the server** (the page sent the subject step in the same `action` field that names the callable operation, overwriting `saveSubject`). The step now travels as `step`; the server also accepts the old shape. A test now drives the real callable. Work typed before this fix was never stored and cannot be recovered.
+- **Unsaved work stays on the device** (`pz-rc-unsaved:{uid}:{cardId}:{subject}` in localStorage: comment, handwriting, typed score, did-not-sit) until the server confirms the save, and is offered back with a Restore note after a reload; the browser asks before leaving with unsaved changes.
+- **My signature** tab for tutors: sign once, Save my signature; the `setSignature` action stores it (`reportSignatures`) and puts it on every not-yet-submitted subject the tutor teaches on every unreleased card of every open period (one transaction per card; comments, marks, submitted subjects, released cards and closed periods untouched).
+- **Logo**: transparent, straight on the dark band (no white panel). `img/paisley-logo-clear.png` / `functions/assets/paisley-logo-clear.png`: the white edge baked into the old file removed and the colours lifted slightly for the dark background.
+- Versions: `report-cards.js?v=4` on admin, tutor, student, remote and parent. Deploy: functions, then hosting (no rules or index changes).
 
 # Exam report cards: tutors comment and sign, the Principal signs and stamps, one release for everyone (2026-12-03)
 

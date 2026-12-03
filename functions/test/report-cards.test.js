@@ -167,6 +167,7 @@ function fakeDb(seed) {
         const ok = filters.every(([f, op, x]) => {
           const a = val(v[f]), b = val(x);
           if (op === "<=") return a != null && a <= b;
+          if (op === "array-contains") return Array.isArray(v[f]) && v[f].indexOf(x) !== -1;
           return a === b;
         });
         if (ok) docs.push({ id: k.split("/").pop(), ref: ref(k), data: () => store.get(k) });
@@ -373,4 +374,46 @@ test("the desk edits a period: details reach every unreleased card, a new scale 
   assert.equal(db.store.get("reportCards/rc_x__s2").cycleTitle, "Old", "a released card keeps what families received");
   await assert.rejects(X.saveSettings({ uid: "t1", role: "tutor" }, { cycleId: "rc_x", patch: {} }), /Studio Desk/);
   await assert.rejects(X.saveSettings({ uid: "a1", role: "admin" }, { cycleId: "rc_x", patch: { from: "2026-12-09", to: "2026-12-01" } }), /on or after/);
+});
+
+test("the callable: Save, Submit and Edit reach saveSubject (new pages send step, older pages sent the step as the action)", async () => {
+  const fn = require("../report-cards").examReportCards;
+  const run = (data) => fn.run({ auth: { uid: "t1" }, data });
+  const db = tutorWorld();
+  db.store.set("tutorAccounts/t1", { name: "Ms Wanjiru", status: "Active" });
+  const r1 = await run({ action: "saveSubject", step: "draft", cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  assert.equal(r1.state, "draft");
+  const r2 = await run({ action: "saveSubject", step: "submit", all: true, cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  assert.deepEqual(r2.submitted, ["mathematics"]);
+  const r3 = await run({ action: "saveSubject", step: "withdraw", cardId: "rc_x__s1", subjectKey: "mathematics" });
+  assert.equal(r3.state, "draft");
+  /* a page still running the old script */
+  const r4 = await run({ action: "submit", cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  assert.deepEqual(r4.submitted, ["mathematics"]);
+  await assert.rejects(run({ action: "nonsense" }), /Unknown report card action/);
+});
+
+test("My signature: saved once, it goes on every open subject the tutor teaches on every unreleased card, nothing else changes", async () => {
+  const db = tutorWorld();
+  const card = db.store.get("reportCards/rc_x__s1");
+  card.tutorIds = ["t1", "t2"];
+  card.subjects.mathematics.comment = "Kept exactly as written.";
+  db.store.set("reportCards/rc_x__s2", { cycleId: "rc_x", studentId: "s2", released: false, tutorIds: ["t1"], principal: {}, subjects: { mathematics: { subjectName: "Mathematics", tutorId: "t1", state: "pending", markState: "marked", pct: 70 } } });
+  db.store.set("reportCards/rc_x__s3", { cycleId: "rc_x", studentId: "s3", released: true, tutorIds: ["t1"], principal: {}, subjects: { mathematics: { subjectName: "Mathematics", tutorId: "t1", state: "submitted" } } });
+  db.store.set("reportCycles/rc_old", { ...CYCLE, status: "closed" });
+  db.store.set("reportCards/rc_old__s1", { cycleId: "rc_old", studentId: "s1", released: false, tutorIds: ["t1"], principal: {}, subjects: { mathematics: { tutorId: "t1", state: "pending" } } });
+  const r = await X.applySignature(T1, { signature: SIG });
+  assert.equal(r.cards, 2);
+  assert.equal(r.subjects, 4, "mathematics, physics, chemistry on s1 and mathematics on s2");
+  assert.equal(db.store.get("reportSignatures/t1").signature, SIG, "saved for next time");
+  const c1 = db.store.get("reportCards/rc_x__s1");
+  ["mathematics", "physics", "chemistry"].forEach((k) => { assert.equal(c1.subjects[k].hasSignature, true); assert.equal(db.store.get("reportCards/rc_x__s1/ink/" + k).signature, SIG); });
+  assert.equal(c1.subjects.mathematics.comment, "Kept exactly as written.");
+  assert.equal(c1.subjects.english.hasSignature, false, "another tutor's subject is untouched");
+  assert.equal(c1.subjects.biology.state, "submitted");
+  assert.equal(db.store.get("reportCards/rc_x__s1/ink/biology").signature, "data:image/png;base64,T0xE");
+  assert.equal(db.store.get("reportCards/rc_x__s2").subjects.mathematics.hasSignature, true);
+  assert.equal(db.store.get("reportCards/rc_x__s3/ink/mathematics"), undefined, "a released card is never changed");
+  assert.equal(db.store.get("reportCards/rc_old__s1/ink/mathematics"), undefined, "a closed period is never changed");
+  await assert.rejects(X.applySignature(T1, {}), /Sign in the box/);
 });
