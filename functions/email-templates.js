@@ -1111,6 +1111,75 @@ function examResultsReleased({ audience, student, parentName, exam, submission }
 }
 
 /* ---------------------------------------------------------
+   Report cards (functions/report-cards.js)
+--------------------------------------------------------- */
+function rcDate(d) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return '';
+  return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+/* Tutors: the desk has generated report cards; check grades, comment, sign, submit. */
+function reportCardTutors({ tutorName, cycle, students }) {
+  const c = cycle || {};
+  const n = Number(students || 0);
+  const by = rcDate(c.tutorDeadline);
+  return {
+    subject: `Report cards to complete: ${c.title || 'Exam report cards'}`,
+    html: render({
+      programme: 'staff',
+      preheader: `${n} report card${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} your comment and signature${by ? ' by ' + by : ''}.`,
+      heading: 'Report cards are ready for your comments',
+      intro: `Hi ${esc(firstName(tutorName))},`,
+      body: `
+        <p style="margin:0 0 14px;">${fa('fa-file-lines', BRAND.teal)}The Studio Desk has generated the <strong>${esc(c.title || 'report cards')}</strong>. ${n} of your student${n === 1 ? '' : 's'} ${n === 1 ? 'is' : 'are'} waiting for you.</p>
+        ${detailList([
+          c.term || c.academicYear ? ['fa-calendar-day', 'Term', [c.term, c.academicYear].filter(Boolean).join(', ')] : null,
+          ['fa-user-check', 'Your students', String(n)],
+          by ? ['fa-clock', 'Please submit by', by] : null
+        ])}
+        <p style="margin:0 0 6px;font-weight:800;color:${BRAND.deep};">For each student</p>
+        <p style="margin:0 0 14px;">Open <strong>Exam Management &gt; Report cards</strong>. Check the grade in each subject you teach (marks come straight from the exams you graded; a paper that is not graded yet must be graded in the Exams panel first), write your comment, sign, and press <strong>Submit for review</strong>.</p>`,
+      cta: { label: 'Open the Tutor Portal', url: PORTALS.tutor }
+    })
+  };
+}
+/* Students and parents: the report card is out, the PDF is attached. */
+function reportCardReleased({ audience, name, student, cycle, card, resent }) {
+  const c = cycle || {}, k = card || {};
+  const forParent = audience === 'parent';
+  const who = (student && student.name) || k.studentName || 'your child';
+  const ov = k.overall || {};
+  const subjects = Object.values(k.subjects || {}).sort((a, b) => String(a.subjectName).localeCompare(String(b.subjectName)));
+  const cell = 'padding:8px 10px;border-bottom:1px solid #E3EEEB;vertical-align:top;';
+  const head = `padding:8px 10px;font-size:11px;letter-spacing:.06em;color:${BRAND.deep};`;
+  const rows = subjects.map((s) => `<tr><td style="${cell}"><strong style="color:${BRAND.deep};">${esc(s.subjectName)}</strong></td>` +
+    `<td style="${cell}white-space:nowrap;">${s.absent ? 'Did not sit' : (s.pct != null ? Math.round(s.pct) + '%' : '&ndash;')}</td>` +
+    `<td style="${cell}white-space:nowrap;font-weight:800;color:${BRAND.deep};">${s.absent ? 'ABS' : esc(s.grade || '–')}</td></tr>`).join('');
+  const table = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #E3EEEB;margin:0 0 14px;font-size:14px;">` +
+    `<tr style="background:#F1F9F7;"><th align="left" style="${head}">SUBJECT</th><th align="left" style="${head}">MARK</th><th align="left" style="${head}">GRADE</th></tr>${rows}</table>`;
+  const title = c.title || 'Report card';
+  return {
+    subject: `${resent ? '[Resent] ' : ''}${forParent ? `${firstName(who)}'s report card` : 'Your report card'}: ${title}`,
+    html: render({
+      programme: programmeOf(student),
+      preheader: `${title}${ov.pct != null ? ': overall ' + Math.round(ov.pct) + '% (grade ' + ov.grade + ')' : ''}. The report card is attached as a PDF.`,
+      heading: forParent ? `${firstName(who)}'s report card` : 'Your report card',
+      intro: `Hi ${esc(firstName(forParent ? name : who))},`,
+      body: `
+        ${resentNote(resent)}
+        <p style="margin:0 0 14px;">${fa('fa-trophy', BRAND.gold)}The <strong>${esc(title)}</strong> for ${forParent ? `<strong>${esc(who)}</strong>` : 'you'} has been signed by the Principal and released. The full report card, with every tutor's comment, is attached as a PDF and is in the Exams tab of the ${forParent ? 'Parent Portal' : 'portal'}.</p>
+        ${detailList([
+          c.term || c.academicYear ? ['fa-calendar-day', 'Term', [c.term, c.academicYear].filter(Boolean).join(', ')] : null,
+          ov.pct != null ? ['fa-star', 'Overall', `${Math.round(ov.pct)}% (grade ${ov.grade})`] : null,
+          c.nextTermBegins ? ['fa-calendar-day', 'Next term begins', rcDate(c.nextTermBegins)] : null
+        ])}
+        ${subjects.length ? table : ''}
+        <p style="margin:0;font-size:13px;color:${BRAND.muted};">${forParent ? 'Talk it through together: celebrate what went well and agree one or two things to work on next term.' : 'Read your tutors’ comments: they say what went well and what to work on next.'}</p>`,
+      cta: { label: forParent ? 'Open the Parent Portal' : portalCta(student), url: forParent ? PORTALS.parent : studentPortal(student) }
+    })
+  };
+}
+
+/* ---------------------------------------------------------
    Newsletter to parents, in the Paisley colours. Email cannot play
    video, so a video becomes a "Watch the video" button.
 --------------------------------------------------------- */
@@ -1291,6 +1360,8 @@ module.exports = {
     examSubmittedTutor,
     examTimetableMail,
     examResultsReleased,
+    reportCardTutors,
+    reportCardReleased,
     attendanceNotice
   }
 };

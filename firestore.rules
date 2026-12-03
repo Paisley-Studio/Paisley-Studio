@@ -606,6 +606,36 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Exam report cards (functions/report-cards.js). Every write goes through the
+    // examReportCards callable; clients only read. Tutors read the cards that list them
+    // (query with tutorIds array-contains), students and linked parents only once released.
+    match /reportCycles/{id} {
+      allow read: if isAdmin() || isTutor();
+      allow write: if false;
+    }
+    match /reportCards/{id} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && request.auth.uid in resource.data.get('tutorIds', [])) ||
+        (resource.data.get('released', false) == true &&
+          (isOwner(resource.data.studentId) || isParentOf(resource.data.studentId)));
+      allow write: if false;
+      match /ink/{key} {
+        allow read: if isAdmin() ||
+          (isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/reportCards/$(id)).data.get('tutorIds', [])) ||
+          (get(/databases/$(database)/documents/reportCards/$(id)).data.get('released', false) == true &&
+            (isOwner(get(/databases/$(database)/documents/reportCards/$(id)).data.studentId) ||
+             isParentOf(get(/databases/$(database)/documents/reportCards/$(id)).data.studentId)));
+        allow write: if false;
+      }
+    }
+    match /reportSignatures/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+    match /reportCardDeliveries/{id} {
+      allow read, write: if false;
+    }
+
     match /timetableEntries/{id} {
       allow read: if isAdmin() ||
         tutorMaySeeEntry() ||

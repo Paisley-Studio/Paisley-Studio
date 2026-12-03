@@ -30,6 +30,10 @@
   }
   *{box-sizing:border-box;}
   body{margin:0; font-family:var(--font); background:var(--paper); color:var(--ink);}
+  .ex-tabs{display:inline-flex;gap:3px;padding:4px;background:#fff;border:1px solid var(--line,rgba(38,51,49,.12));border-radius:13px;margin-bottom:1rem;flex-wrap:wrap}
+  .ex-tabs button{font:inherit;font-size:.84rem;font-weight:700;border:0;background:transparent;color:var(--muted,#5A6E6A);padding:.5rem 1rem;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:.45rem}
+  .ex-tabs button.on{background:var(--brand-deep,#245F5A);color:#fff}
+  .ex-tabs button .fa-award{color:#C9A23F}.ex-tabs button.on .fa-award{color:#F5C842}
   #gate{position:fixed; inset:0; background:var(--paper); display:flex; align-items:center; justify-content:center; z-index:50; flex-direction:column; gap:1rem;}
   #gate .spin{width:38px; height:38px; border:3px solid var(--line); border-top-color:var(--brand); border-radius:50%; animation:spin .8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -241,7 +245,11 @@
       <section class="view" id="view-classroom"><div id="classroomHost"></div></section>
       <section class="view" id="view-resources"><div id="resourcesHost"></div></section>
       <section class="view" id="view-hwmgmt"><div id="hwHost"></div></section>
-      <section class="view" id="view-exmgmt"><div id="exHost"></div></section>
+      <section class="view" id="view-exmgmt">
+        <!-- Exams (marking) and Report cards (js/results/report-cards.js) -->
+        <div class="ex-tabs" id="exTabs" role="tablist"><button type="button" data-ex="exams" class="on" role="tab"><i class="fas fa-file-pen"></i> Exams</button><button type="button" data-ex="reports" role="tab"><i class="fas fa-award"></i> Report cards</button></div>
+        <div id="exHost"></div><div id="rcHost" hidden></div>
+      </section>
       <section class="view" id="view-granted">
         <div class="setup-note grant">
           <i class="fas fa-user-shield" aria-hidden="true"></i>
@@ -616,7 +624,28 @@ function watchMessageBubble(){
     b.textContent = n; b.style.display = n ? '' : 'none';
   });
 }
-document.querySelector('.nav-item[data-view="exmgmt"]').addEventListener('click', ()=> mountWorkManagement('exams','exHost'));
+/* Exam Management has two tabs: Exams (marking) and Report cards. Coming from a "mark this"
+   button (window.__wkFocus) always opens Exams. */
+let exTab = 'exams', rcView = null;
+function showExTab(t){
+  exTab = t;
+  document.querySelectorAll('#exTabs [data-ex]').forEach(b=>b.classList.toggle('on', b.dataset.ex===t));
+  document.getElementById('exHost').hidden = t !== 'exams';
+  document.getElementById('rcHost').hidden = t !== 'reports';
+  if(rcView){ rcView.destroy(); rcView = null; }
+  if(t === 'exams'){ mountWorkManagement('exams','exHost'); return; }
+  if(!tutor || !window.ReportCards) return;
+  rcView = ReportCards.mountTutor(document.getElementById('rcHost'), {
+    uid: tutor.id, name: tutor.name || '',
+    onOpenExams: (card, s)=>{
+      const ex = s && (s.exams || []).find(e=>e.score == null);
+      window.__wkFocus = s && s.cid ? { cid: s.cid, itemId: ex ? ex.eid : undefined } : null;
+      showExTab('exams');
+    }
+  });
+}
+document.querySelectorAll('#exTabs [data-ex]').forEach(b=>b.addEventListener('click', ()=> showExTab(b.dataset.ex)));
+document.querySelector('.nav-item[data-view="exmgmt"]').addEventListener('click', ()=> showExTab(window.__wkFocus ? 'exams' : exTab));
 let tutorBellMounted = false;
 function mountTutorBell(){
   if(tutorBellMounted || !tutor) return; tutorBellMounted = true;
@@ -628,6 +657,7 @@ function mountTutorBell(){
       const path = String((n && n.relatedEntityId) || '').split('/');
       if(path.length === 3 && (cat === 'homework' || cat === 'exams')) window.__wkFocus = { cid: path[0], itemId: path[2] };
       if(path.length === 3 && cat === 'classroom') window.__crFocus = path[0];
+      if(n && n.relatedEntity === 'reportCycle'){ window.__wkFocus = null; exTab = 'reports'; }
       const view = { homework:'hwmgmt', exams:'exmgmt', classroom:'classroom', tickets:'tickets' }[cat] || (n && n.relatedEntity === 'resource' ? 'resources' : null);
       const btn = view && document.querySelector('.nav-item[data-view="'+view+'"]'); if(btn) btn.click();
     }
@@ -1584,6 +1614,7 @@ firebase.auth().onAuthStateChanged(function (u) {
 });
 </script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
+<script src="/js/results/report-cards.js?v=1"></script>
 <script>
 /* My students > Exam performance. Exams only. Each student's exams are loaded once
    (PaisleyExamResults.load), a few at a time, and summarised for the subjects this tutor

@@ -117,6 +117,12 @@ const examTimetable = require("./exam-timetable");
 exports.publishExamTimetable          = examTimetable.publishExamTimetable;
 exports.examTimetablePdf              = examTimetable.examTimetablePdf;
 exports.publishScheduledExamTimetables = examTimetable.publishScheduledExamTimetables;
+const reportCards = require("./report-cards");
+exports.examReportCards               = reportCards.examReportCards;
+exports.examReportCardPdf             = reportCards.examReportCardPdf;
+exports.examReportCardSweep           = reportCards.examReportCardSweep;
+exports.onExamGradedForReportCard     = reportCards.onExamGradedForReportCard;
+
 exports.onResourcePosted              = publishing.onResourcePosted;
 exports.onResourceMessage             = publishing.onResourceMessage;
 exports.backfillAudiences             = publishing.backfillAudiences;

@@ -1,0 +1,1285 @@
+/* =========================================================
+   Exam report cards (Exam Management > Report cards, in the admin and tutor portals)
+   -----------------------------------------------------------
+   One report period (a "cycle") per exam series: the Studio Desk generates it, tutors
+   write their comments and sign, the Principal adds remarks, signs and stamps, then the
+   desk releases every finished card at once. Students and parents get a bell and an
+   email with the PDF, and the card stays in their Exams tab.
+
+   reportCycles/{cycleId}                         admin + tutors read; functions write
+     title, term, academicYear, examType ('Midterm' | 'End of Term' | 'all'),
+     from / to 'YYYY-MM-DD' (exam dates counted, Nairobi), keyStages [ks] ([] = all),
+     years [n] ([] = all), board ('' = all), scale 'letters' | 'numbers', tutorDeadline,
+     nextTermBegins, principalName, principalTitle, status 'open' | 'released' | 'closed',
+     counts { students, subjects, submitted, ready, released }, generatedAt/By, releasedAt
+
+   reportCards/{cycleId}__{studentId}             rules: admin, the card's tutors (tutorIds),
+     the student and linked parents once released == true; functions write
+     cycleId, cycleTitle, term, academicYear, studentId, studentName, studentType,
+     keyStage, year, tutorIds [uid], subjectKeys [key], released, status
+       'tutors' (waiting for tutors) | 'principal' (all subjects in) | 'ready' (signed and
+       stamped) | 'released',
+     subjects { key: { subjectId, subjectName, board, cid, tutorId, tutorName,
+       exams [{ eid, title, examType, score, max, pct }], score, max, pct, grade,
+       markState 'marked' | 'ungraded' | 'none', absent, comment, hasCommentInk, hasSignature,
+       state 'pending' | 'draft' | 'submitted', submittedAt, submittedBy, submittedByName, deskFilled } },
+     principal { remarks, signed, stamped, stampDate, signedAt, name, title },
+     overall { pct, grade, subjects }, counts { subjects, submitted }, releasedAt
+   reportCards/{id}/ink/{subjectKey | 'principal'}  { commentInk, signature } PNG data URLs
+     kept apart so lists stay light.
+   reportSignatures/{uid}                         a person's saved signature (owner reads)
+   reportCardDeliveries/{id}                      functions only: one row per student/parent
+     per released card; a row is 'sent' only once its email went out; failures retry
+     with backoff from examReportCardSweep. Bells go through bellOnce and emails through
+     sendEmail, so developer mode's freeze holds them (area "exams").
+
+   Marks are automatic: the desk exams (classrooms/{cid}/exams) of the subject's class
+   (subject, Key Stage, Year, board) dated inside the period and of the period's exam
+   type, graded for the student (submissions/{studentId}: status 'Graded', a grade).
+   Several papers add up (score / max). onExamGradedForReportCard keeps open cards in
+   step when a tutor grades later; a submitted subject keeps the marks it was signed with.
+
+   Nothing here is deleted: when a period is over the desk closes it and generates the
+   next one. Ids are deterministic, so generating or syncing again never doubles a card.
+========================================================= */
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const admin = require("firebase-admin");
+const fs = require("fs");
+const path = require("path");
+const W = require("./work-shared");
+const { templates } = require("./email-templates");
+
+if (!admin.apps.length) admin.initializeApp();
+
+const CYCLES = "reportCycles";
+const CARDS = "reportCards";
+const DELIV = "reportCardDeliveries";
+const SIGS = "reportSignatures";
+const STUDENT_TYPES = ["online", "remote"];
+const EXAM_TYPES = ["Midterm", "End of Term", "all"];
+const MIN_COMMENT = 15;
+const MAX_COMMENT = 1200;
+const MAX_INK = 220 * 1024;          /* one PNG data URL */
+const MAX_ATTEMPTS = 8;
+const BACKOFF_MIN = [2, 10, 30, 60, 120, 240, 480, 720];
+const LEASE_MS = 6 * 60 * 1000;
+const DEFAULT_PRINCIPAL = "Sir Anthony Ngari";
+
+let env = null;
+function E() {
+  return env || {
+    db: admin.firestore(),
+    now: () => Date.now(),
+    bell: W.bellOnce,
+    send: W.sendEmail,
+    parentsOf: W.parentsOfStudent
+  };
+}
+function _setEnv(e) { env = e; }
+function db() { return E().db; }
+function FV() { return admin.firestore.FieldValue; }
+function ts(ms) { return admin.firestore.Timestamp.fromMillis(ms); }
+function str(v, n) { return String(v == null ? "" : v).trim().slice(0, n || 200); }
+function okDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")); }
+function msOf(v) { const d = W.toDate(v); return d ? d.getTime() : 0; }
+function cardId(cycleId, studentId) { return cycleId + "__" + studentId; }
+function ksShort(ks) { const m = /Key Stage\s*(\d)/i.exec(String(ks || "")); return m ? "KS" + m[1] : String(ks || ""); }
+const BOARD_LABEL = { cambridge: "Cambridge", edexcel: "Pearson Edexcel", oxford_aqa: "Oxford AQA" };
+
+/* 'YYYY-MM-DD' at the start / end of that day in Nairobi (UTC+3, no daylight saving). */
+function dayStartMs(d) { return Date.parse(d + "T00:00:00+03:00"); }
+function dayEndMs(d) { return Date.parse(d + "T23:59:59.999+03:00"); }
+function todayNairobi(ms) {
+  return new Date((ms == null ? Date.now() : ms) + 3 * 3600000).toISOString().slice(0, 10);
+}
+
+/* ---------------------------------------------------------
+   Grades
+--------------------------------------------------------- */
+const SCALES = {
+  letters: [["A*", 90], ["A", 80], ["B", 70], ["C", 60], ["D", 50], ["E", 40], ["U", 0]],
+  numbers: [["9", 90], ["8", 80], ["7", 70], ["6", 60], ["5", 50], ["4", 40], ["3", 30], ["2", 20], ["1", 10], ["U", 0]]
+};
+function gradeOf(pct, scale) {
+  if (pct == null || !isFinite(pct)) return "";
+  const s = SCALES[scale] || SCALES.letters;
+  for (const [g, min] of s) if (pct >= min) return g;
+  return s[s.length - 1][0];
+}
+function descriptorOf(pct) {
+  if (pct == null || !isFinite(pct)) return "";
+  if (pct >= 80) return "Excellent";
+  if (pct >= 70) return "Very good";
+  if (pct >= 60) return "Good";
+  if (pct >= 50) return "Fair";
+  return "Needs support";
+}
+
+/* ---------------------------------------------------------
+   Cycle settings, cleaned
+--------------------------------------------------------- */
+function cleanCycle(x) {
+  x = x || {};
+  const examType = EXAM_TYPES.indexOf(x.examType) !== -1 ? x.examType : "all";
+  const out = {
+    title: str(x.title, 120),
+    term: str(x.term, 60),
+    academicYear: str(x.academicYear, 20),
+    examType,
+    from: okDate(x.from) ? x.from : "",
+    to: okDate(x.to) ? x.to : "",
+    keyStages: (Array.isArray(x.keyStages) ? x.keyStages : []).map((k) => str(k, 80)).filter(Boolean).slice(0, 10),
+    years: (Array.isArray(x.years) ? x.years : []).map(Number).filter((n) => isFinite(n) && n > 0 && n < 30).slice(0, 20),
+    board: x.board && BOARD_LABEL[x.board] ? x.board : "",
+    scale: SCALES[x.scale] ? x.scale : "letters",
+    tutorDeadline: okDate(x.tutorDeadline) ? x.tutorDeadline : "",
+    nextTermBegins: okDate(x.nextTermBegins) ? x.nextTermBegins : "",
+    principalName: str(x.principalName, 80) || DEFAULT_PRINCIPAL,
+    principalTitle: str(x.principalTitle, 60) || "Principal"
+  };
+  return out;
+}
+function checkCycle(c) {
+  if (!c.title) throw new HttpsError("invalid-argument", "Give the report period a title, for example \"End of Term 1 Report 2026\".");
+  if (!c.from || !c.to) throw new HttpsError("invalid-argument", "Choose the first and last exam dates the report covers.");
+  if (c.to < c.from) throw new HttpsError("invalid-argument", "The last exam date must be on or after the first.");
+}
+
+/* ---------------------------------------------------------
+   Marks for one subject of one student
+   exams: the class's exams in the period, each { id, data, subs: Map studentId -> submission }
+--------------------------------------------------------- */
+function examCounts(exam, cycle) {
+  const e = exam || {};
+  if (String(e.status || "") !== "Published") return false;
+  if (cycle.examType !== "all" && String(e.examType || "") !== cycle.examType) return false;
+  const at = msOf(e.examDate);
+  if (!at) return false;
+  return at >= dayStartMs(cycle.from) && at <= dayEndMs(cycle.to);
+}
+function studentInExam(student, exam) {
+  const e = exam || {};
+  if (Array.isArray(e.releasedTo) && e.releasedTo.indexOf(student.id) !== -1) return true;
+  if (Array.isArray(e.recipients) && e.recipients.length && e.recipients.indexOf(student.id) === -1) return false;
+  return W.studentMaySee(student, e);
+}
+function marksFor(student, exams, cycle) {
+  const rows = [];
+  let anyUngraded = false;
+  (exams || []).forEach((ex) => {
+    if (!examCounts(ex.data, cycle)) return;
+    const sub = ex.subs && ex.subs.get(student.id);
+    const mine = !!sub || studentInExam(student, ex.data);
+    if (!mine) return;
+    const g = sub && sub.status === "Graded" && sub.grade != null && sub.grade !== "" ? Number(sub.grade) : null;
+    let max = sub ? Number(sub.maxScore) : NaN;
+    if (g != null && isFinite(g)) {
+      if (!isFinite(max) || max <= 0) max = g <= 100 ? 100 : g;
+      rows.push({ eid: ex.id, title: str(ex.data.title, 120) || "Exam", examType: str(ex.data.examType, 30), score: g, max, pct: Math.round(Math.max(0, Math.min(100, (g / max) * 100)) * 10) / 10, at: msOf(ex.data.examDate) });
+    } else {
+      anyUngraded = true;
+      rows.push({ eid: ex.id, title: str(ex.data.title, 120) || "Exam", examType: str(ex.data.examType, 30), score: null, max: null, pct: null, at: msOf(ex.data.examDate) });
+    }
+  });
+  rows.sort((a, b) => a.at - b.at || a.title.localeCompare(b.title));
+  const graded = rows.filter((r) => r.score != null);
+  const score = graded.reduce((s, r) => s + r.score, 0);
+  const max = graded.reduce((s, r) => s + r.max, 0);
+  const pct = graded.length && max > 0 ? Math.round((score / max) * 1000) / 10 : null;
+  return {
+    exams: rows.map(({ at, ...r }) => r),
+    score: graded.length ? Math.round(score * 100) / 100 : null,
+    max: graded.length ? Math.round(max * 100) / 100 : null,
+    pct,
+    grade: pct == null ? "" : gradeOf(pct, cycle.scale),
+    markState: !rows.length ? "none" : (anyUngraded ? "ungraded" : "marked")
+  };
+}
+
+/* Overall: the mean of the subjects that have a mark (absent subjects do not count). */
+function overallOf(subjects, scale) {
+  const list = Object.values(subjects || {}).filter((s) => !s.absent && s.pct != null && isFinite(s.pct));
+  if (!list.length) return { pct: null, grade: "", subjects: 0 };
+  const pct = Math.round((list.reduce((a, s) => a + s.pct, 0) / list.length) * 10) / 10;
+  return { pct, grade: gradeOf(pct, scale), subjects: list.length };
+}
+
+/* Where a card stands. */
+function statusOf(card) {
+  if (card.released) return "released";
+  const subs = Object.values(card.subjects || {});
+  const allIn = subs.length > 0 && subs.every((s) => s.state === "submitted");
+  if (!allIn) return "tutors";
+  const p = card.principal || {};
+  return p.signed && p.stamped ? "ready" : "principal";
+}
+function countsOf(card) {
+  const subs = Object.values(card.subjects || {});
+  return { subjects: subs.length, submitted: subs.filter((s) => s.state === "submitted").length };
+}
+function tutorIdsOf(subjects) {
+  return Array.from(new Set(Object.values(subjects || {}).map((s) => s.tutorId).filter(Boolean)));
+}
+
+/* Can this subject be submitted? Returns '' or the reason in words. */
+function submitProblem(subject, studentName, input) {
+  const s = subject || {};
+  const absent = input && input.absent != null ? !!input.absent : !!s.absent;
+  const comment = input && input.comment != null ? str(input.comment, MAX_COMMENT) : (s.comment || "");
+  const hasInk = input && input.hasCommentInk != null ? !!input.hasCommentInk : !!s.hasCommentInk;
+  const hasSig = input && input.hasSignature != null ? !!input.hasSignature : !!s.hasSignature;
+  const first = String(studentName || "this student").split(" ")[0];
+  if (s.markState === "ungraded" && !absent) return `${s.subjectName || "This subject"} has an exam that is not graded yet. Grade ${first}'s paper in the Exams panel first (it appears here by itself), or tick "Did not sit the exam".`;
+  if (comment.length < MIN_COMMENT && !hasInk) return `Write your comment for ${first} (at least ${MIN_COMMENT} characters), or handwrite it.`;
+  if (!hasSig) return "Sign the report card in the signature box.";
+  return "";
+}
+
+function inkOk(v) {
+  if (v == null || v === "") return true;
+  return typeof v === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= MAX_INK;
+}
+
+/* ---------------------------------------------------------
+   Who is who
+--------------------------------------------------------- */
+async function whoIs(request) {
+  if (!request.auth) throw new HttpsError("unauthenticated", "You must be signed in.");
+  const uid = request.auth.uid;
+  const [a, t] = await Promise.all([db().collection("admins").doc(uid).get(), db().collection("tutorAccounts").doc(uid).get()]);
+  if (a.exists) return { uid, role: "admin", name: (a.data() || {}).name || "Studio Desk" };
+  if (t.exists) {
+    const d = t.data() || {};
+    if (["suspended", "pending"].indexOf(String(d.status || "").toLowerCase()) !== -1) throw new HttpsError("permission-denied", "Your tutor account is not active.");
+    return { uid, role: "tutor", name: d.name || "Tutor" };
+  }
+  throw new HttpsError("permission-denied", "Only the Studio Desk and tutors can work on report cards.");
+}
+function needAdmin(who) { if (who.role !== "admin") throw new HttpsError("permission-denied", "Only the Studio Desk can do this."); }
+
+/* ---------------------------------------------------------
+   Gathering students, classes, exams and tutors for a cycle
+--------------------------------------------------------- */
+function activeStudent(s) {
+  const st = String(s.status || "").toLowerCase();
+  if (st === "pending" || st === "suspended" || st === "inactive" || st === "archived") return false;
+  return STUDENT_TYPES.indexOf(W.studentAudience(s)) !== -1 && s.studentType !== "tech";
+}
+function inScope(s, cycle) {
+  if (!activeStudent(s)) return false;
+  if (cycle.keyStages.length && cycle.keyStages.indexOf(s.keyStage) === -1) return false;
+  if (cycle.years.length && (s.year == null || cycle.years.indexOf(Number(s.year)) === -1)) return false;
+  return true;
+}
+function subjectKeysOf(student) {
+  return Array.from(new Set((Array.isArray(student.subjects) ? student.subjects : []).map(W.subjectKey).filter(Boolean)));
+}
+
+async function studentsFor(cycle, onlyIds) {
+  const out = [];
+  if (onlyIds && onlyIds.length) {
+    for (const id of onlyIds) {
+      const d = await db().collection("students").doc(id).get();
+      if (d.exists) { const s = { id: d.id, ...d.data() }; if (inScope(s, cycle)) out.push(s); }
+    }
+    return out;
+  }
+  const kss = cycle.keyStages.length ? cycle.keyStages : null;
+  const snaps = kss ? await Promise.all(kss.map((k) => db().collection("students").where("keyStage", "==", k).get())) : [await db().collection("students").get()];
+  const seen = new Set();
+  snaps.forEach((snap) => snap.docs.forEach((d) => {
+    if (seen.has(d.id)) return; seen.add(d.id);
+    const s = { id: d.id, ...d.data() };
+    if (inScope(s, cycle) && !/^CBC/i.test(String(s.keyStage || ""))) out.push(s);
+  }));
+  out.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  return out;
+}
+
+/* Classes (by subject key | keyStage | year | board) with their exams in the period. */
+function classKey(subjectKey, keyStage, year, board) { return [subjectKey, keyStage, year == null ? "" : Number(year), board].join("|"); }
+async function classesFor(students, cycle) {
+  const kss = Array.from(new Set(students.map((s) => s.keyStage).filter(Boolean)));
+  const map = new Map();
+  for (const ks of kss) {
+    const snap = await db().collection("classrooms").where("keyStage", "==", ks).get();
+    snap.docs.forEach((d) => {
+      const c = { id: d.id, ...d.data() };
+      const k = classKey(W.subjectKey(c.subjectId), c.keyStage, c.year, W.boardOf(c));
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(c);
+    });
+  }
+  return map;
+}
+const examCache = new Map();
+async function examsOfClass(cid, cycle) {
+  const key = cid + "|" + cycle.from + "|" + cycle.to;
+  if (examCache.has(key)) return examCache.get(key);
+  const p = (async () => {
+    const snap = await db().collection("classrooms").doc(cid).collection("exams")
+      .where("examDate", ">=", ts(dayStartMs(cycle.from))).where("examDate", "<=", ts(dayEndMs(cycle.to))).get();
+    const out = [];
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      if (!examCounts(data, cycle)) continue;
+      const subsSnap = await d.ref.collection("submissions").get();
+      const subs = new Map();
+      subsSnap.docs.forEach((x) => subs.set(x.id, x.data() || {}));
+      out.push({ id: d.id, cid, data, subs });
+    }
+    return out;
+  })();
+  examCache.set(key, p);
+  return p;
+}
+function classOf(classes, student, key) {
+  const board = W.studentBoard(student, key);
+  const list = classes.get(classKey(key, student.keyStage, student.year, board)) ||
+    classes.get(classKey(key, student.keyStage, "", board)) || [];
+  return list[0] || null;
+}
+
+/* The tutor of one subject: students.subjectTutors[key], else a tutor of the student who teaches it. */
+function tutorFor(student, key, tutors) {
+  const st = student.subjectTutors || {};
+  const direct = st[key] || Object.keys(st).filter((k) => W.subjectKey(k) === key).map((k) => st[k])[0];
+  if (direct && direct.tutorId) {
+    const t = tutors.get(direct.tutorId);
+    return { tutorId: direct.tutorId, tutorName: (t && t.name) || direct.tutorName || "Tutor" };
+  }
+  const ids = Array.isArray(student.tutorIds) ? student.tutorIds : (student.tutorId ? [student.tutorId] : []);
+  for (const id of ids) {
+    const t = tutors.get(id);
+    if (t && (t.subjects || []).map(W.subjectKey).indexOf(key) !== -1) return { tutorId: id, tutorName: t.name || "Tutor" };
+  }
+  return { tutorId: "", tutorName: "" };
+}
+async function allTutors() {
+  const snap = await db().collection("tutorAccounts").get();
+  const m = new Map();
+  snap.docs.forEach((d) => m.set(d.id, { id: d.id, ...d.data() }));
+  return m;
+}
+function subjectNameOf(key, student, cls, exams) {
+  if (cls && cls.subjectName) return cls.subjectName;
+  const keys = Array.isArray(student.subjects) ? student.subjects : [];
+  const i = keys.map(W.subjectKey).indexOf(key);
+  if (i !== -1 && Array.isArray(student.subjectNames) && student.subjectNames[i]) return student.subjectNames[i];
+  const e = (exams || [])[0];
+  if (e && e.data.subjectName) return e.data.subjectName;
+  return key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/* What a student's screen needs of the period (students cannot read reportCycles). */
+function infoOf(c) {
+  return { title: c.title, term: c.term, academicYear: c.academicYear, examType: c.examType, from: c.from, to: c.to, scale: c.scale,
+    nextTermBegins: c.nextTermBegins || "", principalName: c.principalName, principalTitle: c.principalTitle };
+}
+
+/* Bring a card's marks up to date inside a transaction, so a comment or signature saved at the
+   same moment is never overwritten: only the mark fields of unsubmitted subjects change. */
+const MARK_FIELDS = ["subjectId", "subjectName", "board", "cid", "tutorId", "tutorName", "exams", "score", "max", "pct", "grade", "markState"];
+async function applyMarks(ref, fresh, cycle) {
+  return db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) { tx.set(ref, { ...fresh, createdAt: FV().serverTimestamp(), updatedAt: FV().serverTimestamp() }); return fresh; }
+    const cur = snap.data();
+    if (cur.released) return cur;
+    const subjects = {};
+    let added = false;
+    Object.keys(fresh.subjects).forEach((k) => {
+      const now = (cur.subjects || {})[k];
+      if (now && now.state === "submitted") { subjects[k] = now; return; }
+      if (!now) { added = true; subjects[k] = fresh.subjects[k]; return; }
+      const x = { ...now };
+      MARK_FIELDS.forEach((f) => { x[f] = fresh.subjects[k][f]; });
+      if (x.markState === "marked") x.absent = false;
+      subjects[k] = x;
+    });
+    Object.keys(cur.subjects || {}).forEach((k) => { if (!subjects[k] && cur.subjects[k].state === "submitted") subjects[k] = cur.subjects[k]; });
+    const card = { ...cur, subjects };
+    if (added && card.principal && card.principal.signed) card.principal = { ...card.principal, signed: false, stamped: false, stampDate: "" };
+    const patch = {
+      subjects, subjectKeys: Object.keys(subjects), tutorIds: tutorIdsOf(subjects),
+      boards: Array.from(new Set(Object.values(subjects).map((x) => x.board))).filter(Boolean),
+      principal: card.principal || fresh.principal, overall: overallOf(subjects, cycle.scale),
+      studentName: fresh.studentName, keyStage: fresh.keyStage, year: fresh.year,
+      cycleTitle: cycle.title, term: cycle.term, academicYear: cycle.academicYear, cycleInfo: infoOf(cycle),
+      updatedAt: FV().serverTimestamp()
+    };
+    patch.counts = countsOf({ subjects });
+    patch.status = statusOf({ ...card, ...patch });
+    tx.update(ref, patch);
+    return { ...cur, ...patch };
+  });
+}
+
+/* Build (or bring up to date) one student's card. Submitted subjects keep what was signed. */
+async function buildCard(cycleId, cycle, student, classes, tutors, existing) {
+  const old = existing || {};
+  const oldSubs = old.subjects || {};
+  const subjects = {};
+  for (const key of subjectKeysOf(student)) {
+    const cls = classOf(classes, student, key);
+    const exams = cls ? await examsOfClass(cls.id, cycle) : [];
+    const prev = oldSubs[key] || null;
+    if (prev && prev.state === "submitted") { subjects[key] = prev; continue; }
+    const m = marksFor(student, exams, cycle);
+    const t = tutorFor(student, key, tutors);
+    subjects[key] = {
+      subjectId: (cls && cls.subjectId) || key,
+      subjectName: subjectNameOf(key, student, cls, exams),
+      board: W.studentBoard(student, key),
+      cid: cls ? cls.id : "",
+      tutorId: t.tutorId, tutorName: t.tutorName,
+      ...m,
+      absent: !!(prev && prev.absent),
+      comment: (prev && prev.comment) || "",
+      hasCommentInk: !!(prev && prev.hasCommentInk),
+      hasSignature: !!(prev && prev.hasSignature),
+      state: (prev && prev.state) || "pending",
+      deskFilled: !!(prev && prev.deskFilled)
+    };
+  }
+  /* A subject the student no longer takes is dropped unless it was already submitted. */
+  Object.keys(oldSubs).forEach((k) => { if (!subjects[k] && oldSubs[k].state === "submitted") subjects[k] = oldSubs[k]; });
+  const card = {
+    cycleId, cycleTitle: cycle.title, term: cycle.term, academicYear: cycle.academicYear, cycleInfo: infoOf(cycle),
+    studentId: student.id, studentName: student.name || "Student", studentType: W.studentAudience(student),
+    keyStage: student.keyStage || "", year: student.year != null ? Number(student.year) : null,
+    boards: Array.from(new Set(Object.values(subjects).map((s) => s.board))).filter(Boolean),
+    subjects, subjectKeys: Object.keys(subjects), tutorIds: tutorIdsOf(subjects),
+    principal: old.principal || { remarks: "", signed: false, stamped: false, stampDate: "", name: cycle.principalName, title: cycle.principalTitle },
+    released: !!old.released
+  };
+  card.overall = overallOf(subjects, cycle.scale);
+  card.counts = countsOf(card);
+  card.status = statusOf(card);
+  return card;
+}
+
+async function writeCards(list) {
+  for (let i = 0; i < list.length; i += 400) {
+    const b = db().batch();
+    list.slice(i, i + 400).forEach(([ref, data]) => b.set(ref, data));
+    await b.commit();
+  }
+}
+
+async function cycleCounts(cycleId) {
+  const col = db().collection(CARDS).where("cycleId", "==", cycleId);
+  try {
+    const { AggregateField } = require("firebase-admin/firestore");
+    const n = async (st) => (await col.where("status", "==", st).count().get()).data().count;
+    const [agg, tutors, principal, ready, released] = await Promise.all([
+      col.aggregate({ students: AggregateField.count(), subjects: AggregateField.sum("counts.subjects"), submitted: AggregateField.sum("counts.submitted") }).get(),
+      n("tutors"), n("principal"), n("ready"), n("released")
+    ]);
+    const a = agg.data();
+    return { students: a.students || 0, subjects: a.subjects || 0, submitted: a.submitted || 0, waitingTutors: tutors, waitingPrincipal: principal, ready, released };
+  } catch (e) {
+    const snap = await col.get();
+    const c = { students: 0, subjects: 0, submitted: 0, waitingTutors: 0, waitingPrincipal: 0, ready: 0, released: 0 };
+    snap.docs.forEach((d) => {
+      const x = d.data() || {};
+      c.students++;
+      c.subjects += (x.counts && x.counts.subjects) || 0;
+      c.submitted += (x.counts && x.counts.submitted) || 0;
+      if (x.status === "tutors") c.waitingTutors++;
+      else if (x.status === "principal") c.waitingPrincipal++;
+      else if (x.status === "ready") c.ready++;
+      else if (x.status === "released") c.released++;
+    });
+    return c;
+  }
+}
+
+/* Generate a new period, or (cycleId given) add new students and bring marks up to date. */
+async function runGenerate(who, input, dryRun) {
+  examCache.clear();
+  let cycleId = str(input.cycleId, 80), cycle;
+  if (cycleId) {
+    const snap = await db().collection(CYCLES).doc(cycleId).get();
+    if (!snap.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+    cycle = cleanCycle(snap.data());
+    if (snap.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed. Generate a new one for the next exams.");
+  } else {
+    cycle = cleanCycle(input);
+    checkCycle(cycle);
+    cycleId = "rc_" + W.stableId(cycle.title.toLowerCase(), cycle.from, cycle.to).slice(0, 16);
+    const had = await db().collection(CYCLES).doc(cycleId).get();
+    if (had.exists && !dryRun) throw new HttpsError("already-exists", "A report period with this title and these dates already exists. Open it and use \"Update students and marks\".");
+  }
+  const students = await studentsFor(cycle);
+  const [classes, tutors] = await Promise.all([classesFor(students, cycle), allTutors()]);
+  const writes = [];
+  const tutorsTouched = new Map();
+  const out = { students: 0, subjects: 0, marked: 0, ungraded: 0, noExam: 0, noTutor: 0, tutors: 0 };
+  for (const s of students) {
+    const ref = db().collection(CARDS).doc(cardId(cycleId, s.id));
+    const old = cycleId && !dryRun ? await ref.get() : null;
+    if (old && old.exists && old.data().released) continue;
+    const card = await buildCard(cycleId, cycle, s, classes, tutors, old && old.exists ? old.data() : null);
+    if (!card.subjectKeys.length) continue;
+    out.students++;
+    Object.values(card.subjects).forEach((x) => {
+      out.subjects++;
+      if (x.markState === "marked") out.marked++; else if (x.markState === "ungraded") out.ungraded++; else out.noExam++;
+      if (!x.tutorId) out.noTutor++;
+      else {
+        if (!tutorsTouched.has(x.tutorId)) tutorsTouched.set(x.tutorId, new Set());
+        tutorsTouched.get(x.tutorId).add(s.id);
+      }
+    });
+    if (!old || !old.exists) { card.createdAt = FV().serverTimestamp(); card.updatedAt = FV().serverTimestamp(); writes.push([ref, card, "new"]); }
+    else writes.push([ref, card, "old"]);
+  }
+  out.tutors = tutorsTouched.size;
+  if (dryRun) return { dryRun: true, ...out, sample: students.slice(0, 12).map((s) => s.name || "Student") };
+  if (!out.students) throw new HttpsError("failed-precondition", "No active students match this report period. Check the Key Stages and Years.");
+
+  const cycleRef = db().collection(CYCLES).doc(cycleId);
+  const isNew = !(await cycleRef.get()).exists;
+  if (isNew) {
+    await cycleRef.set({
+      ...cycle, status: "open",
+      generatedAt: FV().serverTimestamp(), generatedBy: who.uid, generatedByName: who.name,
+      updatedAt: FV().serverTimestamp()
+    });
+  }
+  await writeCards(writes.filter((w) => w[2] === "new").map((w) => [w[0], w[1]]));
+  for (const w of writes.filter((x) => x[2] === "old")) {
+    try { await applyMarks(w[0], w[1], cycle); } catch (e) { console.warn("reportCards: sync failed for", w[0].id, e.message || e); }
+  }
+  const counts = await cycleCounts(cycleId);
+  await cycleRef.set({ counts, lastSync: { at: FV().serverTimestamp(), by: who.uid, ...out }, updatedAt: FV().serverTimestamp() }, { merge: true });
+
+  /* Tell each tutor once per period (a tutor added by a later sync is told then). */
+  let told = 0;
+  for (const [tid, set] of tutorsTouched) {
+    const t = tutors.get(tid);
+    if (!t || ["suspended", "pending"].indexOf(String(t.status || "").toLowerCase()) !== -1) continue;
+    try {
+      const n = set.size;
+      const ok = await W.notifyOnce("rc_" + W.stableId(cycleId, tid), tid, "tutor", {
+        type: "exam_report_cards", title: "Report cards are ready for your comments",
+        message: `${cycle.title}: ${n} student${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} your grade check, comment and signature. Open Exam Management > Report cards and submit each one for review${cycle.tutorDeadline ? " by " + niceDate(cycle.tutorDeadline) : ""}.`,
+        relatedEntity: "reportCycle", relatedEntityId: cycleId, emailSent: !!t.email
+      });
+      if (!ok) continue;
+      told++;
+      if (t.email) {
+        const m = templates.reportCardTutors({ tutorName: t.name, cycle, students: n });
+        await E().send(t.email, m.subject, m.html, undefined, undefined, { area: "exams" });
+      }
+    } catch (e) { console.warn("reportCards: tutor notice failed", tid, e.message || e); }
+  }
+  return { cycleId, created: isNew, ...out, tutorsTold: told, counts };
+}
+function niceDate(d) {
+  if (!okDate(d)) return d || "";
+  return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+/* Bring one card's unsubmitted marks up to date (a tutor opening it, or a grade landing). */
+async function refreshCard(id) {
+  examCache.clear();
+  const ref = db().collection(CARDS).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+  const card = snap.data();
+  if (card.released) return card;
+  const cs = await db().collection(CYCLES).doc(card.cycleId).get();
+  if (!cs.exists || cs.data().status === "closed") return card;
+  const cycle = cleanCycle(cs.data());
+  const st = await db().collection("students").doc(card.studentId).get();
+  if (!st.exists) return card;
+  const student = { id: st.id, ...st.data() };
+  const [classes, tutors] = await Promise.all([classesFor([student], cycle), allTutors()]);
+  const fresh = await buildCard(card.cycleId, cycle, student, classes, tutors, card);
+  return applyMarks(ref, fresh, cycle);
+}
+
+/* ---------------------------------------------------------
+   Saving a subject (tutor or desk) and the principal block
+--------------------------------------------------------- */
+async function saveSubject(who, input) {
+  const id = str(input.cardId, 200), key = str(input.subjectKey, 80);
+  if (!id || !key) throw new HttpsError("invalid-argument", "Which report card and subject?");
+  if (!inkOk(input.commentInk) || !inkOk(input.signature)) throw new HttpsError("invalid-argument", "That handwriting is too large. Clear it and write it again a little smaller.");
+  const ref = db().collection(CARDS).doc(id);
+  const inkRef = ref.collection("ink").doc(key);
+  const action = ["draft", "submit", "withdraw", "return"].indexOf(input.action) !== -1 ? input.action : "draft";
+
+  const result = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "That report card no longer exists.");
+    const card = snap.data();
+    const cs = await tx.get(db().collection(CYCLES).doc(card.cycleId));
+    if (!cs.exists || cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed.");
+    if (card.released) throw new HttpsError("failed-precondition", "This report card has been released and can no longer change.");
+    const s = (card.subjects || {})[key];
+    if (!s) throw new HttpsError("not-found", "That subject is not on this report card.");
+    if (who.role !== "admin" && s.tutorId !== who.uid) throw new HttpsError("permission-denied", "You can only complete the subjects you teach this student.");
+    const inkSnap = await tx.get(inkRef);
+    const ink = inkSnap.exists ? inkSnap.data() : {};
+    const p = card.principal || {};
+
+    if (action === "return") {
+      if (who.role !== "admin") throw new HttpsError("permission-denied", "Only the Studio Desk can send a subject back.");
+      s.state = "draft";
+      card.principal = { ...p, signed: false, stamped: false };
+    } else if (action === "withdraw") {
+      if (s.state !== "submitted") return { card, subject: s };
+      if (who.role !== "admin" && p.signed) throw new HttpsError("failed-precondition", "The Principal has already signed this report card. Ask the Studio Desk to send it back to you.");
+      s.state = "draft";
+      if (p.signed) card.principal = { ...p, signed: false, stamped: false };
+    } else {
+      if (s.state === "submitted") throw new HttpsError("failed-precondition", "This subject is already submitted. Press Edit first.");
+      const nextInk = { ...ink };
+      if (input.comment != null) s.comment = str(input.comment, MAX_COMMENT);
+      if (input.absent != null) s.absent = !!input.absent && s.markState !== "marked";
+      if (input.commentInk !== undefined) { nextInk.commentInk = input.commentInk || null; s.hasCommentInk = !!input.commentInk; }
+      if (input.signature !== undefined) { nextInk.signature = input.signature || null; s.hasSignature = !!input.signature; }
+      if (action === "submit") {
+        const why = submitProblem(s, card.studentName);
+        if (why) throw new HttpsError("failed-precondition", why);
+        s.state = "submitted";
+        s.submittedAt = admin.firestore.Timestamp.now();
+        s.submittedBy = who.uid; s.submittedByName = who.name;
+        s.deskFilled = who.role === "admin" && s.tutorId !== who.uid;
+      } else s.state = "draft";
+      tx.set(inkRef, { ...nextInk, by: who.uid, at: FV().serverTimestamp() });
+    }
+    card.subjects[key] = s;
+    const cycle = cleanCycle(cs.data());
+    card.overall = overallOf(card.subjects, cycle.scale);
+    card.counts = countsOf(card);
+    card.status = statusOf(card);
+    tx.update(ref, { subjects: card.subjects, principal: card.principal || p, overall: card.overall, counts: card.counts, status: card.status, updatedAt: FV().serverTimestamp() });
+    return { card, subject: s };
+  });
+  if (input.remember && input.signature) await rememberSignature(who.uid, input.signature);
+  await bumpCounts(result.card.cycleId);
+  return { ok: true, state: result.subject.state, status: result.card.status, counts: result.card.counts };
+}
+
+async function savePrincipal(who, input) {
+  needAdmin(who);
+  const id = str(input.cardId, 200);
+  if (!inkOk(input.signature)) throw new HttpsError("invalid-argument", "That signature is too large. Clear it and sign again.");
+  const ref = db().collection(CARDS).doc(id);
+  const inkRef = ref.collection("ink").doc("principal");
+  const res = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "That report card no longer exists.");
+    const card = snap.data();
+    if (card.released) throw new HttpsError("failed-precondition", "This report card has been released and can no longer change.");
+    const cs = await tx.get(db().collection(CYCLES).doc(card.cycleId));
+    if (!cs.exists || cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed.");
+    const cycle = cleanCycle(cs.data());
+    const inkSnap = await tx.get(inkRef);
+    const ink = inkSnap.exists ? inkSnap.data() : {};
+    const p = { remarks: "", signed: false, stamped: false, stampDate: "", ...(card.principal || {}) };
+    p.name = cycle.principalName; p.title = cycle.principalTitle;
+    if (input.remarks != null) p.remarks = str(input.remarks, MAX_COMMENT);
+    if (input.signature !== undefined) ink.signature = input.signature || null;
+    const hasSig = !!ink.signature;
+    if (input.sign === true) {
+      if (statusOf({ ...card, principal: { signed: false } }) === "tutors") throw new HttpsError("failed-precondition", "Every subject must be submitted by its tutor before the Principal signs.");
+      if (!hasSig) throw new HttpsError("failed-precondition", "Sign in the Principal's signature box first.");
+      p.signed = true; p.signedAt = admin.firestore.Timestamp.now(); p.signedBy = who.uid;
+    } else if (input.sign === false) { p.signed = false; }
+    if (input.stamp === true) {
+      if (!p.signed) throw new HttpsError("failed-precondition", "Sign the report card before stamping it.");
+      p.stamped = true; p.stampDate = todayNairobi(E().now());
+    } else if (input.stamp === false) { p.stamped = false; p.stampDate = ""; }
+    if (!p.signed) { p.stamped = false; p.stampDate = ""; }
+    card.principal = p;
+    card.status = statusOf(card);
+    tx.set(inkRef, { signature: ink.signature || null, by: who.uid, at: FV().serverTimestamp() });
+    tx.update(ref, { principal: p, status: card.status, updatedAt: FV().serverTimestamp() });
+    return card;
+  });
+  if (input.remember && input.signature) await rememberSignature(who.uid, input.signature);
+  await bumpCounts(res.cycleId);
+  return { ok: true, status: res.status, principal: res.principal };
+}
+
+/* Sign and stamp every card whose subjects are all in, with the saved signature. */
+async function signAll(who, input) {
+  needAdmin(who);
+  const cycleId = str(input.cycleId, 80);
+  const sig = await db().collection(SIGS).doc(who.uid).get();
+  const signature = sig.exists ? sig.data().signature : null;
+  if (!signature) throw new HttpsError("failed-precondition", "Save your signature first: sign one report card with \"Remember my signature\" ticked.");
+  const snap = await db().collection(CARDS).where("cycleId", "==", cycleId).where("status", "==", "principal").get();
+  let n = 0;
+  for (const d of snap.docs) {
+    try { await savePrincipal(who, { cardId: d.id, signature, sign: true, stamp: input.stamp !== false }); n++; }
+    catch (e) { console.warn("reportCards signAll", d.id, e.message); }
+  }
+  await bumpCounts(cycleId);
+  return { signed: n };
+}
+
+async function rememberSignature(uid, signature) {
+  try { await db().collection(SIGS).doc(uid).set({ signature, at: FV().serverTimestamp() }); }
+  catch (e) { console.warn("reportCards: could not save signature", e.message); }
+}
+async function bumpCounts(cycleId) {
+  try { await db().collection(CYCLES).doc(cycleId).set({ counts: await cycleCounts(cycleId), updatedAt: FV().serverTimestamp() }, { merge: true }); }
+  catch (e) { console.warn("reportCards: counts", e.message); }
+}
+
+/* ---------------------------------------------------------
+   Release: every finished card at once, then the delivery ledger
+--------------------------------------------------------- */
+async function runRelease(who, input) {
+  needAdmin(who);
+  const cycleId = str(input.cycleId, 80);
+  const cRef = db().collection(CYCLES).doc(cycleId);
+  const cs = await cRef.get();
+  if (!cs.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+  if (cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed.");
+  const cycle = cleanCycle(cs.data());
+  const snap = await db().collection(CARDS).where("cycleId", "==", cycleId).get();
+  const out = { released: 0, notReady: [], queued: 0, sent: 0 };
+  for (const d of snap.docs) {
+    const card = d.data();
+    if (card.released) continue;
+    const st = statusOf(card);
+    if (st !== "ready") {
+      out.notReady.push({ cardId: d.id, studentName: card.studentName, reason: st === "tutors" ? `${card.counts ? card.counts.subjects - card.counts.submitted : "Some"} subject(s) still with tutors` : "Waiting for the Principal's signature and stamp" });
+      continue;
+    }
+    const parents = await E().parentsOf(card.studentId);
+    const parentIds = parents.map((p) => p.id);
+    const overall = overallOf(card.subjects, cycle.scale);
+    await d.ref.set({ released: true, status: "released", parentIds, overall, cycleInfo: infoOf(cycle), cycleTitle: cycle.title, term: cycle.term, academicYear: cycle.academicYear, releasedAt: FV().serverTimestamp(), releasedBy: who.uid }, { merge: true });
+    out.released++;
+    const rows = [{ role: "student", recipientId: card.studentId }].concat(parentIds.map((pid) => ({ role: "parent", recipientId: pid })));
+    for (const r of rows) {
+      const rid = "rcd_" + W.stableId(d.id, r.role, r.recipientId);
+      try {
+        await db().collection(DELIV).doc(rid).create({
+          cardId: d.id, cycleId, studentId: card.studentId, role: r.role, recipientId: r.recipientId,
+          status: "pending", attempts: 0, nextAt: ts(E().now()), createdAt: FV().serverTimestamp()
+        });
+        out.queued++;
+      } catch (e) { if (!(e && (e.code === 6 || /ALREADY_EXISTS/i.test(String(e.message))))) throw e; }
+    }
+  }
+  const counts = await cycleCounts(cycleId);
+  const allOut = counts.students > 0 && counts.released === counts.students;
+  await cRef.set({ counts, status: allOut ? "released" : "open", ...(out.released ? { releasedAt: FV().serverTimestamp(), releasedBy: who.uid } : {}), updatedAt: FV().serverTimestamp() }, { merge: true });
+  const drained = await drain(cycleId, Date.now() + 380 * 1000);
+  out.sent = drained.sent;
+  out.counts = counts;
+  return out;
+}
+
+/* Send due rows (one cycle, or every cycle for the sweep) until the deadline. */
+async function drain(cycleId, deadline) {
+  const now = E().now();
+  let q = db().collection(DELIV).where("nextAt", "<=", ts(now)).limit(300);
+  const snap = await q.get();
+  const res = { tried: 0, sent: 0, failed: 0, held: 0 };
+  const pdfCache = new Map();
+  for (const d of snap.docs) {
+    if (Date.now() > deadline) break;
+    const row = d.data();
+    if (cycleId && row.cycleId !== cycleId) continue;
+    if (["pending", "failed", "sending"].indexOf(row.status) === -1) continue;
+    if (row.status === "sending" && msOf(row.leaseUntil) > now) continue;
+    /* Claim it so two runs never send the same email. */
+    const claimed = await db().runTransaction(async (tx) => {
+      const cur = await tx.get(d.ref);
+      const x = cur.data() || {};
+      if (["pending", "failed", "sending"].indexOf(x.status) === -1) return false;
+      if (x.status === "sending" && msOf(x.leaseUntil) > E().now()) return false;
+      tx.update(d.ref, { status: "sending", leaseUntil: ts(E().now() + LEASE_MS) });
+      return true;
+    });
+    if (!claimed) continue;
+    res.tried++;
+    try {
+      const r = await deliverOne(row, pdfCache);
+      if (r === "held") { res.held++; await d.ref.update({ status: "held", nextAt: null, leaseUntil: null }); }
+      else { res.sent++; await d.ref.update({ status: "sent", sentAt: FV().serverTimestamp(), nextAt: null, leaseUntil: null, lastError: null }); }
+    } catch (e) {
+      res.failed++;
+      const attempts = Number(row.attempts || 0) + 1;
+      const gaveUp = attempts >= MAX_ATTEMPTS;
+      const wait = BACKOFF_MIN[Math.min(attempts - 1, BACKOFF_MIN.length - 1)] * 60000;
+      console.warn("reportCards: delivery failed", d.id, e.message || e);
+      await d.ref.update({ status: gaveUp ? "gave_up" : "failed", attempts, lastError: String((e && e.message) || e).slice(0, 300), nextAt: gaveUp ? null : ts(E().now() + wait), leaseUntil: null });
+    }
+  }
+  return res;
+}
+
+async function deliverOne(row, pdfCache) {
+  const cs = await db().collection(CARDS).doc(row.cardId).get();
+  if (!cs.exists || !cs.data().released) return "sent";
+  const card = { id: cs.id, ...cs.data() };
+  const cyc = await db().collection(CYCLES).doc(card.cycleId).get();
+  const cycle = cleanCycle(cyc.exists ? cyc.data() : {});
+  const student = await db().collection("students").doc(card.studentId).get();
+  const sd = student.exists ? { id: student.id, ...student.data() } : { id: card.studentId, name: card.studentName };
+  let person = null;
+  if (row.role === "student") person = sd;
+  else {
+    const p = await db().collection("parentAccounts").doc(row.recipientId).get();
+    person = p.exists ? { id: p.id, ...p.data() } : null;
+  }
+  if (!person) return "sent";
+  const first = String(card.studentName || "").split(" ")[0] || "your child";
+  const bell = await E().bell("rcr_" + W.stableId(row.cardId, row.recipientId), row.recipientId, row.role, {
+    type: "exam_report_card", title: row.role === "parent" ? `${first}'s report card is ready` : "Your report card is ready",
+    message: `${cycle.title || "Report card"}${card.overall && card.overall.pct != null ? ": overall " + Math.round(card.overall.pct) + "% (" + card.overall.grade + ")" : ""}. Open Exams > Report cards to view and download it.`,
+    relatedEntity: "reportCard", relatedEntityId: row.cardId, emailSent: !!person.email, extra: { studentId: card.studentId }
+  });
+  if (bell === "held") return "held";
+  if (!person.email) return "sent";
+  if (!pdfCache.has(row.cardId)) pdfCache.set(row.cardId, await pdfOfCard(card, cycle));
+  const pdf = pdfCache.get(row.cardId);
+  const m = templates.reportCardReleased({ audience: row.role, name: person.name, student: sd, cycle, card, resent: Number(row.attempts || 0) > 0 });
+  const r = await E().send(person.email, m.subject, m.html, [{ filename: fileName(cycle, card), content: pdf, contentType: "application/pdf" }], undefined, { area: "exams" });
+  if (r && r.held) return "held";
+  if (!r || !r.sent) {
+    if (r && /not configured/i.test(String(r.reason))) return "sent";
+    throw new Error((r && r.reason) || "email not sent");
+  }
+  return "sent";
+}
+
+/* ---------------------------------------------------------
+   The PDF
+--------------------------------------------------------- */
+let fontCache = null;
+function fonts() {
+  if (!fontCache) fontCache = {
+    regular: fs.readFileSync(path.join(__dirname, "fonts", "Quicksand-Regular.ttf")),
+    bold: fs.readFileSync(path.join(__dirname, "fonts", "Quicksand-Bold.ttf")),
+    logo: (() => { try { return fs.readFileSync(path.join(__dirname, "assets", "paisley-logo.png")); } catch (e) { return null; } })()
+  };
+  return fontCache;
+}
+const C = {
+  teal: [0x55, 0xBF, 0xB3], deep: [0x24, 0x5F, 0x5A], sage: [0xE5, 0xF2, 0xEF], paper: [0xF1, 0xF9, 0xF7],
+  ink: [0x26, 0x33, 0x31], muted: [0x5A, 0x6E, 0x6A], line: [0xD5, 0xE4, 0xE0], amber: [0xF3, 0x9C, 0x12],
+  gold: [0xC9, 0xA2, 0x3F], stamp: [0x1F, 0x4E, 0x8C], hi: [0xFB, 0xFD, 0xFC]
+};
+
+async function loadInk(cardIdV) {
+  const snap = await db().collection(CARDS).doc(cardIdV).collection("ink").get();
+  const m = {};
+  snap.docs.forEach((d) => { m[d.id] = d.data() || {}; });
+  return m;
+}
+async function pdfOfCard(card, cycle) {
+  const ink = await loadInk(card.id);
+  return buildPdf({ card, cycle, ink, generatedAt: new Date(E().now()) });
+}
+function fileName(cycle, card) {
+  const base = [card.studentName || "Student", "Report card", cycle.title].filter(Boolean).join(" - ").replace(/[^\w\- ]+/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+  return (base || "Report card") + ".pdf";
+}
+function sortedSubjects(card) {
+  return Object.keys(card.subjects || {}).map((k) => ({ key: k, ...card.subjects[k] }))
+    .sort((a, b) => String(a.subjectName).localeCompare(String(b.subjectName)));
+}
+
+async function buildPdf({ card, cycle, ink, generatedAt }) {
+  const { PDFDocument, rgb, degrees } = require("pdf-lib");
+  const fontkit = require("@pdf-lib/fontkit");
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const f = fonts();
+  const R = await doc.embedFont(f.regular, { subset: true });
+  const B = await doc.embedFont(f.bold, { subset: true });
+  const col = (c) => rgb(c[0] / 255, c[1] / 255, c[2] / 255);
+  doc.setTitle(`${card.studentName || "Student"} - ${cycle.title || "Report card"} - Paisley Studio`);
+  doc.setAuthor("Paisley Studio");
+  ink = ink || {};
+  let logo = null;
+  if (f.logo) { try { logo = await doc.embedPng(f.logo); } catch (e) { logo = null; } }
+  const imgCache = {};
+  async function png(dataUrl) {
+    if (!dataUrl) return null;
+    if (imgCache[dataUrl]) return imgCache[dataUrl];
+    try { imgCache[dataUrl] = await doc.embedPng(dataUrl); } catch (e) { imgCache[dataUrl] = null; }
+    return imgCache[dataUrl];
+  }
+
+  const PW = 595.28, PH = 841.89, M = 38, CW = PW - 2 * M, FOOT = 58;
+  const fits = (font, t) => { try { font.widthOfTextAtSize(t, 10); return true; } catch (e) { return false; } };
+  const clean = (font, t) => {
+    t = String(t == null ? "" : t).replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+    return fits(font, t) ? t : t.split("").map((ch) => (fits(font, ch) ? ch : "")).join("");
+  };
+  const wrap = (font, txt, size, maxW) => {
+    const out = [];
+    String(txt == null ? "" : txt).split(/\n+/).forEach((para) => {
+      const words = clean(font, para).split(" "); let cur = "";
+      words.forEach((w) => {
+        const t = cur ? cur + " " + w : w;
+        if (font.widthOfTextAtSize(t, size) <= maxW) cur = t;
+        else { if (cur) out.push(cur); cur = w; }
+      });
+      if (cur) out.push(cur);
+    });
+    return out.length ? out : [""];
+  };
+  const text = (p, t, x, y, size, font, c, o) => p.drawText(clean(font, t), { x, y, size, font, color: col(c || C.ink), ...(o || {}) });
+  const right = (p, t, xr, y, size, font, c) => { const s = clean(font, t); p.drawText(s, { x: xr - font.widthOfTextAtSize(s, size), y, size, font, color: col(c || C.ink) }); };
+  const center = (p, t, xc, y, size, font, c) => { const s = clean(font, t); p.drawText(s, { x: xc - font.widthOfTextAtSize(s, size) / 2, y, size, font, color: col(c || C.ink) }); };
+
+  const pages = [];
+  let page, y;
+  function frame(p) {
+    /* thin double border, the way a printed certificate looks */
+    p.drawRectangle({ x: 16, y: 16, width: PW - 32, height: PH - 32, borderColor: col(C.teal), borderWidth: 1.2 });
+    p.drawRectangle({ x: 20, y: 20, width: PW - 40, height: PH - 40, borderColor: col(C.line), borderWidth: 0.5 });
+  }
+  function firstPage() {
+    page = doc.addPage([PW, PH]); pages.push(page); frame(page);
+    /* Header: logo, school, title */
+    const top = PH - 34;
+    if (logo) { const h = 58, w = (logo.width / logo.height) * h; page.drawImage(logo, { x: M - 4, y: top - h, width: w, height: h }); }
+    right(page, "STUDENT REPORT CARD", PW - M, top - 22, 19, B, C.deep);
+    right(page, cycle.title || "Exam report", PW - M, top - 40, 10.5, B, C.teal);
+    right(page, [cycle.term, cycle.academicYear].filter(Boolean).join("  |  ") || " ", PW - M, top - 54, 9, R, C.muted);
+    page.drawRectangle({ x: M, y: top - 72, width: CW, height: 2, color: col(C.teal) });
+    page.drawRectangle({ x: M, y: top - 76, width: CW * 0.35, height: 1, color: col(C.gold) });
+    y = top - 90;
+
+    /* Student panel */
+    const ph = 74;
+    page.drawRectangle({ x: M, y: y - ph, width: CW, height: ph, color: col(C.paper), borderColor: col(C.line), borderWidth: 0.8 });
+    page.drawRectangle({ x: M, y: y - ph, width: 4, height: ph, color: col(C.deep) });
+    text(page, "STUDENT", M + 16, y - 16, 7.5, B, C.muted);
+    text(page, card.studentName || "Student", M + 16, y - 36, 17, B, C.deep);
+    const facts = [
+      card.keyStage ? ksShort(card.keyStage) : "",
+      card.year != null ? "Year " + card.year : "",
+      (card.boards || []).map((b) => BOARD_LABEL[b] || b).join(" / ")
+    ].filter(Boolean).join("   |   ");
+    text(page, facts, M + 16, y - 52, 9, R, C.ink);
+    const span = cycle.from && cycle.to ? `Exams ${niceShort(cycle.from)} to ${niceShort(cycle.to)}` : "";
+    text(page, [span, cycle.examType && cycle.examType !== "all" ? cycle.examType + " exams" : ""].filter(Boolean).join("   |   "), M + 16, y - 65, 8, R, C.muted);
+    /* Overall badge */
+    const ov = card.overall || {};
+    const bx = PW - M - 118, bw = 104;
+    page.drawRectangle({ x: bx, y: y - ph + 10, width: bw, height: ph - 20, color: col(C.deep) });
+    center(page, "OVERALL", bx + bw / 2, y - 24, 7.5, B, C.sage);
+    center(page, ov.pct != null ? Math.round(ov.pct) + "%" : "-", bx + bw / 2, y - 46, 20, B, [255, 255, 255]);
+    center(page, ov.grade ? "Grade " + ov.grade + (descriptorOf(ov.pct) ? "  " + descriptorOf(ov.pct) : "") : "No marks", bx + bw / 2, y - 58, 7.5, R, C.sage);
+    y -= ph + 18;
+  }
+  function nextPage() {
+    page = doc.addPage([PW, PH]); pages.push(page); frame(page);
+    if (logo) { const h = 26, w = (logo.width / logo.height) * h; page.drawImage(logo, { x: M, y: PH - 30 - h, width: w, height: h }); }
+    right(page, (card.studentName || "") + "  |  " + (cycle.title || "Report card"), PW - M, PH - 46, 9, B, C.deep);
+    page.drawRectangle({ x: M, y: PH - 62, width: CW, height: 1.2, color: col(C.teal) });
+    y = PH - 78;
+  }
+  function need(h) { if (y - h < FOOT + 10) { nextPage(); return true; } return false; }
+  function section(title) {
+    need(30);
+    text(page, title, M, y - 12, 10, B, C.deep);
+    page.drawRectangle({ x: M, y: y - 18, width: 26, height: 2, color: col(C.teal) });
+    y -= 28;
+  }
+
+  firstPage();
+  section("SUBJECT RESULTS AND TUTOR COMMENTS");
+
+  for (const s of sortedSubjects(card)) {
+    const sInk = ink[s.key] || {};
+    const commentImg = s.hasCommentInk ? await png(sInk.commentInk) : null;
+    const sigImg = s.hasSignature ? await png(sInk.signature) : null;
+    const commentW = CW - 150 - 24;
+    const lines = s.comment ? wrap(R, s.comment, 9, commentW) : [];
+    let inkH = 0;
+    if (commentImg) inkH = Math.min(90, (commentImg.height / commentImg.width) * Math.min(commentW, commentImg.width));
+    const exLines = (s.exams || []).map((e) => `${e.title}: ${e.score != null ? fmtNum(e.score) + " / " + fmtNum(e.max) : "not graded"}`);
+    const headH = 40;
+    const bodyH = Math.max(14 + lines.length * 12 + (inkH ? inkH + 6 : 0) + (s.absent ? 12 : 0), 62) + 10;
+    const blockH = headH + bodyH;
+    need(blockH + 10);
+    const top = y;
+    page.drawRectangle({ x: M, y: top - blockH, width: CW, height: blockH, color: col([255, 255, 255]), borderColor: col(C.line), borderWidth: 0.8 });
+    page.drawRectangle({ x: M, y: top - headH, width: CW, height: headH, color: col(C.sage) });
+    page.drawRectangle({ x: M, y: top - headH, width: 4, height: headH, color: col(C.teal) });
+    text(page, s.subjectName || s.key, M + 14, top - 17, 11.5, B, C.deep);
+    const sub = [BOARD_LABEL[s.board] || "", s.tutorName ? "Tutor: " + s.tutorName : ""].filter(Boolean).join("   |   ");
+    text(page, sub, M + 14, top - 31, 7.8, R, C.muted);
+    /* papers in the middle */
+    const midX = M + 230;
+    exLines.slice(0, 3).forEach((l, i) => text(page, l.length > 52 ? l.slice(0, 50) + "..." : l, midX, top - 14 - i * 10, 7.5, R, C.ink));
+    if (!exLines.length) text(page, "No exam in this period", midX, top - 17, 7.8, R, C.muted);
+    if (exLines.length > 3) text(page, `and ${exLines.length - 3} more`, midX, top - 44, 7, R, C.muted);
+    /* score, %, grade on the right */
+    const gx = PW - M - 52;
+    page.drawRectangle({ x: gx, y: top - headH + 6, width: 44, height: headH - 12, color: col(s.absent ? C.muted : C.deep) });
+    center(page, s.absent ? "ABS" : (s.grade || "-"), gx + 22, top - 25, s.absent ? 10 : 15, B, [255, 255, 255]);
+    right(page, s.absent ? "Did not sit" : (s.pct != null ? fmtNum(s.pct) + "%" : "-"), gx - 10, top - 18, 12, B, C.deep);
+    right(page, s.absent ? "" : (s.score != null ? fmtNum(s.score) + " / " + fmtNum(s.max) : (s.markState === "none" ? "No exam" : "")), gx - 10, top - 31, 7.8, R, C.muted);
+
+    /* comment + signature */
+    let cy = top - headH - 14;
+    text(page, "TUTOR'S COMMENT", M + 14, cy, 6.8, B, C.muted); cy -= 12;
+    if (s.absent) { text(page, "Did not sit this exam.", M + 14, cy, 8.5, B, C.amber); cy -= 12; }
+    lines.forEach((l) => { text(page, l, M + 14, cy, 9, R, C.ink); cy -= 12; });
+    if (commentImg) {
+      const h = inkH;
+      page.drawImage(commentImg, { x: M + 12, y: cy - h + 8, width: (commentImg.width / commentImg.height) * h, height: h });
+    }
+    const sx = PW - M - 150;
+    page.drawLine({ start: { x: sx, y: top - blockH + 22 }, end: { x: PW - M - 12, y: top - blockH + 22 }, thickness: 0.6, color: col(C.muted) });
+    if (sigImg) {
+      const w = Math.min(130, (sigImg.width / sigImg.height) * 34);
+      page.drawImage(sigImg, { x: sx + 4, y: top - blockH + 23, width: w, height: (sigImg.height / sigImg.width) * w });
+    }
+    text(page, (s.submittedByName || s.tutorName || "Tutor") + (s.submittedAt ? "  " + niceShort(isoOf(s.submittedAt)) : ""), sx, top - blockH + 12, 7, R, C.muted);
+    y = top - blockH - 10;
+  }
+
+  /* Overall + grade key */
+  const scale = SCALES[cycle.scale] || SCALES.letters;
+  need(54);
+  section("GRADING KEY");
+  const kw = CW / scale.length;
+  scale.forEach(([g, min], i) => {
+    const x = M + i * kw;
+    page.drawRectangle({ x: x + 1, y: y - 26, width: kw - 2, height: 26, color: col(i % 2 ? C.paper : C.sage) });
+    center(page, g, x + kw / 2, y - 12, 9.5, B, C.deep);
+    const hi = i === 0 ? 100 : scale[i - 1][1] - 1;
+    center(page, min === 0 ? `below ${scale[i - 1] ? scale[i - 1][1] : 0}%` : `${min}-${hi}%`, x + kw / 2, y - 22, 6.5, R, C.muted);
+  });
+  y -= 40;
+
+  /* Principal */
+  const p = card.principal || {};
+  const pInk = ink.principal || {};
+  const pSig = p.signed ? await png(pInk.signature) : null;
+  const rLines = p.remarks ? wrap(R, p.remarks, 9.5, CW - 190) : [];
+  const pH = Math.max(120, 44 + rLines.length * 13 + 40);
+  need(pH + 34);
+  section("PRINCIPAL'S REMARKS");
+  const pt = y;
+  page.drawRectangle({ x: M, y: pt - pH, width: CW, height: pH, color: col(C.hi), borderColor: col(C.line), borderWidth: 0.8 });
+  page.drawRectangle({ x: M, y: pt - pH, width: 4, height: pH, color: col(C.gold) });
+  let ry = pt - 20;
+  if (rLines.length) rLines.forEach((l) => { text(page, l, M + 16, ry, 9.5, R, C.ink); ry -= 13; });
+  else text(page, " ", M + 16, ry, 9.5, R, C.muted);
+  /* signature line */
+  const lx = M + 16, ly = pt - pH + 26;
+  page.drawLine({ start: { x: lx, y: ly }, end: { x: lx + 190, y: ly }, thickness: 0.7, color: col(C.ink) });
+  if (pSig) { const w = Math.min(180, (pSig.width / pSig.height) * 40); page.drawImage(pSig, { x: lx + 4, y: ly + 1, width: w, height: (pSig.height / pSig.width) * w }); }
+  text(page, `${p.name || cycle.principalName || DEFAULT_PRINCIPAL}, ${p.title || cycle.principalTitle || "Principal"}`, lx, ly - 12, 8.5, B, C.deep);
+  if (p.signedAt) text(page, "Signed " + niceShort(isoOf(p.signedAt)), lx + 200, ly - 12, 7.5, R, C.muted);
+  /* stamp */
+  if (p.stamped) drawStamp(page, { cx: PW - M - 84, cy: pt - pH / 2 - 2, r: 54, date: p.stampDate || todayNairobi(), B, R, col, degrees, clean });
+  y = pt - pH - 14;
+
+  if (cycle.nextTermBegins) {
+    need(24);
+    text(page, "Next term begins: " + niceDate(cycle.nextTermBegins), M, y - 10, 9, B, C.deep);
+    y -= 24;
+  }
+
+  const made = "Issued " + generatedAt.toLocaleString("en-GB", { dateStyle: "long", timeZone: W.TIME_ZONE });
+  pages.forEach((pg, i) => {
+    pg.drawLine({ start: { x: M, y: 44 }, end: { x: PW - M, y: 44 }, thickness: 0.6, color: col(C.line) });
+    pg.drawText(clean(R, "Paisley Studio  |  paisleystudio.online  |  " + made), { x: M, y: 31, size: 7.5, font: R, color: col(C.muted) });
+    const t = `Page ${i + 1} of ${pages.length}`;
+    pg.drawText(t, { x: PW - M - R.widthOfTextAtSize(t, 7.5), y: 31, size: 7.5, font: R, color: col(C.muted) });
+  });
+  return Buffer.from(await doc.save());
+}
+
+/* A round rubber stamp: two rings, the school's name around the top, the office around the
+   bottom, APPROVED and the date in the middle, tilted a little like a real one. */
+function drawStamp(page, { cx, cy, r, date, B, R, col, degrees, clean }) {
+  const ink = col(C.stamp);
+  const tilt = -10;
+  const rad = (d) => (d * Math.PI) / 180;
+  const rot = (x, y) => { const a = rad(tilt); return { x: cx + x * Math.cos(a) - y * Math.sin(a), y: cy + x * Math.sin(a) + y * Math.cos(a) }; };
+  page.drawCircle({ x: cx, y: cy, size: r, borderColor: ink, borderWidth: 2.6, borderOpacity: 0.88 });
+  page.drawCircle({ x: cx, y: cy, size: r - 4.5, borderColor: ink, borderWidth: 0.8, borderOpacity: 0.88 });
+  page.drawCircle({ x: cx, y: cy, size: r - 22, borderColor: ink, borderWidth: 0.9, borderOpacity: 0.88 });
+  /* Text on a circle, spaced by each letter's width. top: reads clockwise over the top, letters outward;
+     else: reads anticlockwise under the bottom, letters upright. */
+  const arc = (txt, radius, size, font, top, track) => {
+    const s = clean(font, txt);
+    const ws = s.split("").map((ch) => font.widthOfTextAtSize(ch, size) + (track || 0));
+    const span = ws.reduce((a, w) => a + w, 0) / radius;          /* radians */
+    let ang = top ? Math.PI / 2 + span / 2 : (3 * Math.PI) / 2 - span / 2;
+    s.split("").forEach((ch, i) => {
+      const half = ws[i] / 2 / radius;
+      ang += top ? -half : half;
+      const a = ang + rad(tilt);
+      const rotDeg = (a * 180) / Math.PI + (top ? -90 : 90);
+      const ra = rad(rotDeg), w = font.widthOfTextAtSize(ch, size);
+      const px = cx + radius * Math.cos(a), py = cy + radius * Math.sin(a);
+      page.drawText(ch, { x: px - (w / 2) * Math.cos(ra), y: py - (w / 2) * Math.sin(ra), size, font, color: ink, rotate: degrees(rotDeg), opacity: 0.9 });
+      ang += top ? -half : half;
+    });
+  };
+  arc("PAISLEY STUDIO", r - 15.5, 9.5, B, true, 1.2);
+  arc("OFFICE OF THE PRINCIPAL", r - 10.5, 6, B, false, 0.6);
+  [-1, 1].forEach((sgn) => { const p = rot(sgn * (r - 13), 0); page.drawCircle({ x: p.x, y: p.y, size: 1.7, color: ink, opacity: 0.88 }); });
+  const d = String(date || "");
+  const pretty = okDate(d) ? new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "2-digit", month: "short", year: "numeric" }).toUpperCase() : d;
+  const line = (t, size, font, dy) => {
+    const s = clean(font, t), w = font.widthOfTextAtSize(s, size);
+    const p = rot(-w / 2, dy);
+    page.drawText(s, { x: p.x, y: p.y, size, font, color: ink, rotate: degrees(tilt), opacity: 0.92 });
+  };
+  line("APPROVED", 9, B, 4);
+  const a1 = rot(-24, 0), a2 = rot(24, 0);
+  page.drawLine({ start: a1, end: a2, thickness: 0.7, color: ink, opacity: 0.88 });
+  line(pretty, 7.6, B, -10);
+}
+function fmtNum(n) { if (n == null || !isFinite(n)) return "-"; return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10); }
+function isoOf(t) { const d = W.toDate(t); return d ? todayNairobi(d.getTime()) : ""; }
+function niceShort(d) {
+  if (!okDate(d)) return d || "";
+  return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+}
+
+/* ---------------------------------------------------------
+   Who may download which PDF
+--------------------------------------------------------- */
+async function mayRead(uid, card) {
+  if ((await db().collection("admins").doc(uid).get()).exists) return true;
+  if ((card.tutorIds || []).indexOf(uid) !== -1) return true;
+  if (!card.released) return false;
+  if (card.studentId === uid) return true;
+  return (await db().collection("parentStudentLinks").doc(uid + "_" + card.studentId).get()).exists;
+}
+
+/* ---------------------------------------------------------
+   Exported functions
+--------------------------------------------------------- */
+exports.examReportCards = onCall(
+  { cors: true, region: W.LOCATION, secrets: W.SMTP_SECRETS, timeoutSeconds: 540, memory: "1GiB" },
+  async (request) => {
+    const who = await whoIs(request);
+    const d = request.data || {};
+    switch (d.action) {
+      case "generate": needAdmin(who); return runGenerate(who, d, !!d.dryRun);
+      case "sync": needAdmin(who); return runGenerate(who, { cycleId: d.cycleId }, false);
+      case "refresh": {
+        const ids = (Array.isArray(d.cardIds) ? d.cardIds : [d.cardId]).map((x) => str(x, 200)).filter(Boolean).slice(0, 60);
+        let n = 0;
+        for (const id of ids) {
+          const s = await db().collection(CARDS).doc(id).get();
+          if (!s.exists) continue;
+          if (who.role !== "admin" && (s.data().tutorIds || []).indexOf(who.uid) === -1) continue;
+          await refreshCard(id); n++;
+        }
+        if (ids.length) { const s = await db().collection(CARDS).doc(ids[0]).get(); if (s.exists) await bumpCounts(s.data().cycleId); }
+        return { refreshed: n };
+      }
+      case "saveSubject": return saveSubject(who, d);
+      case "savePrincipal": return savePrincipal(who, d);
+      case "signAll": return signAll(who, d);
+      case "release": return runRelease(who, d);
+      case "close": {
+        needAdmin(who);
+        const id = str(d.cycleId, 80);
+        await db().collection(CYCLES).doc(id).set({ status: d.reopen ? "open" : "closed", closedAt: d.reopen ? null : FV().serverTimestamp(), closedBy: who.uid, updatedAt: FV().serverTimestamp() }, { merge: true });
+        return { ok: true };
+      }
+      case "settings": {
+        needAdmin(who);
+        const id = str(d.cycleId, 80);
+        const ref = db().collection(CYCLES).doc(id);
+        const cur = await ref.get();
+        if (!cur.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+        const next = cleanCycle({ ...cur.data(), ...(d.patch || {}) });
+        const allow = ["title", "term", "academicYear", "tutorDeadline", "nextTermBegins", "principalName", "principalTitle", "scale"];
+        const patch = {}; allow.forEach((k) => { patch[k] = next[k]; });
+        if (!patch.title) throw new HttpsError("invalid-argument", "The title cannot be empty.");
+        await ref.set({ ...patch, updatedAt: FV().serverTimestamp() }, { merge: true });
+        const cards = await db().collection(CARDS).where("cycleId", "==", id).get();
+        const info = infoOf(cleanCycle({ ...cur.data(), ...patch }));
+        const upd = cards.docs.filter((x) => !x.data().released).map((x) => [x.ref, { cycleInfo: info, cycleTitle: info.title, term: info.term, academicYear: info.academicYear }]);
+        for (let i = 0; i < upd.length; i += 400) { const b = db().batch(); upd.slice(i, i + 400).forEach(([r, p]) => b.set(r, p, { merge: true })); await b.commit(); }
+        return { ok: true };
+      }
+      case "deliveries": {
+        needAdmin(who);
+        const snap = await db().collection(DELIV).where("cycleId", "==", str(d.cycleId, 80)).get();
+        const c = { sent: 0, pending: 0, failed: 0, held: 0, gave_up: 0 };
+        snap.docs.forEach((x) => { const s = x.data().status; if (s === "sending") c.pending++; else if (c[s] != null) c[s]++; });
+        return c;
+      }
+      case "retry": {
+        needAdmin(who);
+        const snap = await db().collection(DELIV).where("cycleId", "==", str(d.cycleId, 80)).get();
+        let n = 0;
+        for (const x of snap.docs) {
+          if (["failed", "gave_up"].indexOf(x.data().status) === -1) continue;
+          await x.ref.update({ status: "pending", attempts: 0, nextAt: ts(E().now()) }); n++;
+        }
+        const r = await drain(str(d.cycleId, 80), Date.now() + 300 * 1000);
+        return { requeued: n, ...r };
+      }
+      default: throw new HttpsError("invalid-argument", "Unknown report card action.");
+    }
+  }
+);
+
+exports.examReportCardPdf = onCall(
+  { cors: true, region: W.LOCATION, timeoutSeconds: 60, memory: "512MiB" },
+  async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "You must be signed in.");
+    const id = str(request.data && request.data.cardId, 200);
+    const snap = await db().collection(CARDS).doc(id).get();
+    if (!snap.exists) throw new HttpsError("not-found", "That report card no longer exists.");
+    const card = { id: snap.id, ...snap.data() };
+    if (!(await mayRead(request.auth.uid, card))) throw new HttpsError("permission-denied", "This report card is not yours to open.");
+    const cs = await db().collection(CYCLES).doc(card.cycleId).get();
+    const cycle = cleanCycle(cs.exists ? cs.data() : {});
+    const pdf = await pdfOfCard(card, cycle);
+    return { fileName: fileName(cycle, card), base64: pdf.toString("base64") };
+  }
+);
+
+exports.examReportCardSweep = onSchedule(
+  { schedule: "every 5 minutes", timeZone: W.TIME_ZONE, region: W.LOCATION, secrets: W.SMTP_SECRETS, timeoutSeconds: 540, memory: "1GiB" },
+  async () => {
+    const r = await drain("", Date.now() + 480 * 1000);
+    if (r.tried) console.log("reportCards sweep", JSON.stringify(r));
+  }
+);
+
+/* A tutor grades (or changes) an exam paper: the open report cards of that student follow. */
+exports.onExamGradedForReportCard = onDocumentWritten(
+  { document: "classrooms/{cid}/exams/{eid}/submissions/{sid}", region: W.LOCATION },
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : {};
+    const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : {};
+    const sig = (x) => [x.status, x.grade, x.maxScore].join("|");
+    if (sig(before) === sig(after)) return;
+    const sid = event.params.sid;
+    const snap = await db().collection(CARDS).where("studentId", "==", sid).where("released", "==", false).get();
+    for (const d of snap.docs) {
+      try { await refreshCard(d.id); await bumpCounts(d.data().cycleId); }
+      catch (e) { console.warn("reportCards: refresh after grading failed", d.id, e.message || e); }
+    }
+  }
+);
+
+exports._internals = {
+  infoOf, applyMarks, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
+  inkOk, buildPdf, fileName, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
+};

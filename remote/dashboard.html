@@ -435,7 +435,7 @@
     <div class="content">
       <section class="view active" id="view-classroom"><div id="classroomHost"></div></section>
       <section class="view" id="view-homework"><div id="workHwHost"></div></section>
-      <section class="view" id="view-exams"><div class="panel" style="margin-bottom:1rem"><div id="examTtHost"></div></div><div class="panel" style="margin-bottom:1rem"><div id="examAnalyticsHost"></div></div><div id="workExHost"></div></section>
+      <section class="view" id="view-exams"><div class="panel" style="margin-bottom:1rem"><div id="reportCardHost"></div></div><div class="panel" style="margin-bottom:1rem"><div id="examTtHost"></div></div><div class="panel" style="margin-bottom:1rem"><div id="examAnalyticsHost"></div></div><div id="workExHost"></div></section>
 
       <section class="view" id="view-messages"><div id="messagesHost"></div></section>
       <section class="view" id="view-tickets">
@@ -725,6 +725,15 @@ firebase.auth().onAuthStateChanged(function (u) {
   var h = document.getElementById('examAnalyticsHost'); if (!h) return;
   window.__examAnalytics = PaisleyExamResults.mount(h, { loading: true, title: 'My exam results' });
   PaisleyExamResults.load(u.uid).then(function (r) { window.__examAnalytics.update(r.items, { error: r.error }); });
+});
+</script>
+<script src="/js/results/report-cards.js?v=1"></script>
+<script>
+/* Released report cards (js/results/report-cards.js): view and download the PDF. */
+firebase.auth().onAuthStateChanged(function (u) {
+  if (!u || window.__reportCards || !window.ReportCards) return;
+  var h = document.getElementById('reportCardHost'); if (!h) return;
+  window.__reportCards = ReportCards.mountViewer(h, { role: 'student', uid: u.uid });
 });
 </script>
 <script src="/js/ui/site-status.js?v=2" defer></script>

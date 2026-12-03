@@ -1,0 +1,1211 @@
+/* =========================================================
+   EXAM REPORT CARDS — Paisley Studio
+   -----------------------------------------------------------
+   ReportCards.mountTutor(host, { uid, name, onOpenExams })
+     Exam Management > Report cards (tutor): the students they teach in the chosen report
+     period, filtered by Year, Key Stage, subject and state. Opening a student shows the
+     whole report card with the tutor's subjects highlighted; for each one the marks come
+     straight from the graded exams, and the tutor writes (types or handwrites) the
+     comment, signs and presses Submit for review. Submitted cards move to "Done".
+   ReportCards.mountAdmin(host, { uid, name, onOpenExams })
+     Exam Management > Report cards (Studio Desk): Generate report cards for an exam
+     series, follow which tutors have signed, add the Principal's remarks, signature and
+     stamp card by card (or sign and stamp all at once), then Release them all at once.
+     Past periods are closed, never deleted, and the next exams get a new period.
+   ReportCards.mountViewer(host, { role: 'student' | 'parent', uid, childId })
+     Released report cards: view on screen and download the PDF (the same PDF as the email).
+     childId: a string or a function (the parent portal's current child).
+   ReportCards.refreshAll()   re-renders every viewer (the parent portal calls it on a child change).
+
+   Data and every write: functions/report-cards.js (callables examReportCards and
+   examReportCardPdf). The browser only reads reportCycles / reportCards (+ ink).
+   Needs firebase compat (firestore, auth, functions) and lms-helpers.js (KEY_STAGES,
+   LMZ_KEY_STAGE_YEARS, LMZ_SUBJECTS). PaisleyUI is used when present.
+========================================================= */
+(function (global) {
+  'use strict';
+
+  var LOGO = 'https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png';
+  var FS = function () { return global.db || firebase.firestore(); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toDate(ts) { if (!ts) return null; if (ts.toDate) return ts.toDate(); if (ts.seconds != null) return new Date(ts.seconds * 1000); var d = new Date(ts); return isNaN(d.getTime()) ? null : d; }
+  function fmtDate(d) { return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  function dayStr(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return ''; return new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function longDay(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return ''; return new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function ksNum(ks) { var m = /Key Stage\s*(\d)/i.exec(String(ks || '')); return m ? Number(m[1]) : null; }
+  function ksShort(ks) { var n = ksNum(ks); return n ? 'KS' + n : String(ks || ''); }
+  function keyStages() { return (global.KEY_STAGES || ['Key Stage 2 (Years 3-6)', 'Key Stage 3 (Years 7-9)', 'Key Stage 4 (Years 10-11) — IGCSE', 'Key Stage 5 (Years 12-13) — A-Level']).filter(function (k) { return ksNum(k); }); }
+  function yearsOf(ks) { var n = ksNum(ks), Y = global.LMZ_KEY_STAGE_YEARS || { 2: [3, 4, 5, 6], 3: [7, 8, 9], 4: [10, 11], 5: [12, 13] }; return (n && Y[n]) || []; }
+  var BOARDS = { cambridge: 'Cambridge', edexcel: 'Pearson Edexcel', oxford_aqa: 'Oxford AQA' };
+  var SCALES = {
+    letters: [['A*', 90], ['A', 80], ['B', 70], ['C', 60], ['D', 50], ['E', 40], ['U', 0]],
+    numbers: [['9', 90], ['8', 80], ['7', 70], ['6', 60], ['5', 50], ['4', 40], ['3', 30], ['2', 20], ['1', 10], ['U', 0]]
+  };
+  function descriptor(p) { if (p == null) return ''; return p >= 80 ? 'Excellent' : p >= 70 ? 'Very good' : p >= 60 ? 'Good' : p >= 50 ? 'Fair' : 'Needs support'; }
+  function num(n) { if (n == null || !isFinite(n)) return '–'; return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10); }
+  function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
+  function call(action, data) { return firebase.functions().httpsCallable('examReportCards')(Object.assign({ action: action }, data || {})).then(function (r) { return r.data; }); }
+  function errText(e) { var m = (e && (e.message || e.code)) || 'Something went wrong. Please try again.'; return String(m).replace(/^.*?:\s*(?=[A-Z])/, ''); }
+  function ui() { return global.PaisleyUI || null; }
+  function toast(msg, type) { if (ui()) ui().toast(msg, type || 'success'); }
+  function alertBox(msg, title, type) { if (ui()) return ui().alert(msg, { title: title, type: type || 'info' }); global.alert(msg); return Promise.resolve(); }
+  function confirmBox(msg, o) { if (ui()) return ui().confirm(msg, o || {}); return Promise.resolve(global.confirm(msg)); }
+  function subjectsOf(card) {
+    var s = card.subjects || {};
+    return Object.keys(s).map(function (k) { return Object.assign({ key: k }, s[k]); }).sort(function (a, b) { return String(a.subjectName).localeCompare(String(b.subjectName)); });
+  }
+  function downloadB64(b64, name) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var a = document.createElement('a'); a.href = url; a.download = name || 'Report card.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function downloadPdf(cardId, btn) {
+    var old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing PDF…'; }
+    return firebase.functions().httpsCallable('examReportCardPdf')({ cardId: cardId })
+      .then(function (r) { downloadB64(r.data.base64, r.data.fileName); })
+      .catch(function (e) { alertBox('The PDF could not be prepared: ' + errText(e), 'Report card', 'error'); })
+      .then(function () { if (btn) { btn.disabled = false; btn.innerHTML = old; } });
+  }
+  function loadInk(cardId) {
+    return FS().collection('reportCards').doc(cardId).collection('ink').get().then(function (snap) {
+      var m = {}; snap.docs.forEach(function (d) { m[d.id] = d.data() || {}; }); return m;
+    }).catch(function () { return {}; });
+  }
+
+  /* ---------------------------------------------------------- styles */
+  function style() {
+    if (document.getElementById('rc-style')) return;
+    if (!document.querySelector('link[href*="family=Quicksand"]')) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap'; document.head.appendChild(l);
+    }
+    var st = document.createElement('style'); st.id = 'rc-style';
+    st.textContent = [
+      '.rc{--rc-deep:#245F5A;--rc-teal:#55BFB3;--rc-sage:#E5F2EF;--rc-paper:#F1F9F7;--rc-line:rgba(38,51,49,.12);--rc-muted:#5A6E6A;--rc-ink:#263331;--rc-gold:#C9A23F;--rc-amber:#B7791F;--rc-stamp:#1F4E8C;font-family:Quicksand,var(--font,Arial),sans-serif;display:grid;gap:1rem;min-width:0;color:var(--rc-ink)}',
+      '.rc *{box-sizing:border-box}',
+      '.rc-bar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}',
+      '.rc-bar h3{margin:0;font-size:1.08rem;color:var(--rc-deep);display:flex;align-items:center;gap:.45rem}.rc-bar .sub{font-size:.8rem;color:var(--rc-muted);margin-top:.15rem;max-width:60ch}',
+      '.rc-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font:inherit;font-size:.8rem;font-weight:700;padding:.52rem .95rem;border-radius:10px;border:1.5px solid var(--rc-line);background:#fff;color:var(--rc-ink);cursor:pointer;white-space:nowrap;transition:border-color .2s,background .2s,color .2s,transform .1s}',
+      '.rc-btn:hover{border-color:var(--rc-teal);color:var(--rc-deep)}.rc-btn:active{transform:translateY(1px)}',
+      '.rc-btn.pri{background:var(--rc-deep);border-color:var(--rc-deep);color:#fff}.rc-btn.pri:hover{background:#1b4a46;color:#fff}',
+      '.rc-btn.gold{background:#8a6d1f;border-color:#8a6d1f;color:#fff}.rc-btn.gold:hover{background:#735a19;color:#fff}',
+      '.rc-btn.stamp{background:var(--rc-stamp);border-color:var(--rc-stamp);color:#fff}.rc-btn.stamp:hover{background:#173d6f;color:#fff}',
+      '.rc-btn.sm{padding:.36rem .68rem;font-size:.75rem}.rc-btn.ghost{border-color:transparent;background:transparent}.rc-btn.ghost:hover{background:var(--rc-sage)}',
+      '.rc-btn.danger{color:#C0392B}.rc-btn.danger:hover{border-color:#E74C3C}',
+      '.rc-btn[disabled]{opacity:.5;cursor:not-allowed}',
+      '.rc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem}',
+      '.rc-tile{background:#fff;border:1px solid var(--rc-line);border-radius:14px;padding:.75rem .85rem;min-width:0}',
+      '.rc-tile .l{font-size:.66rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--rc-muted);display:flex;align-items:center;gap:.35rem}',
+      '.rc-tile .v{font-size:1.45rem;font-weight:800;color:var(--rc-deep);line-height:1.2;margin-top:.15rem}.rc-tile .s{font-size:.74rem;color:var(--rc-muted)}',
+      '.rc-prog{height:8px;border-radius:99px;background:var(--rc-sage);overflow:hidden}.rc-prog>span{display:block;height:100%;background:linear-gradient(90deg,var(--rc-teal),var(--rc-deep));border-radius:99px;transition:width .4s}',
+      '.rc-filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem;background:var(--rc-paper);border:1px solid var(--rc-line);border-radius:12px}',
+      '.rc-filters select,.rc-filters input{font:inherit;font-size:.82rem;padding:.42rem .6rem;border:1.5px solid var(--rc-line);border-radius:9px;background:#fff;color:var(--rc-ink);min-width:0}',
+      '.rc-filters input{flex:1 1 180px}.rc-filters label{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--rc-muted)}',
+      '.rc-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:#fff;border:1px solid var(--rc-line);border-radius:11px}',
+      '.rc-seg button{font:inherit;font-size:.77rem;font-weight:700;border:0;background:transparent;color:var(--rc-muted);padding:.36rem .75rem;border-radius:8px;cursor:pointer;display:inline-flex;gap:.35rem;align-items:center}',
+      '.rc-seg button.on{background:var(--rc-deep);color:#fff}.rc-seg button .n{font-size:.68rem;background:rgba(0,0,0,.08);padding:.05rem .4rem;border-radius:99px}.rc-seg button.on .n{background:rgba(255,255,255,.22)}',
+      '.rc-list{display:grid;gap:.55rem}',
+      '.rc-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.8rem;align-items:center;background:#fff;border:1px solid var(--rc-line);border-radius:14px;padding:.7rem .85rem;cursor:pointer;transition:border-color .2s,box-shadow .2s}',
+      '.rc-row:hover{border-color:var(--rc-teal);box-shadow:0 6px 18px -12px rgba(36,95,90,.45)}',
+      '.rc-av{width:40px;height:40px;border-radius:12px;background:var(--rc-sage);color:var(--rc-deep);display:grid;place-items:center;font-weight:800;font-size:.85rem}',
+      '.rc-row .nm{font-weight:800;color:var(--rc-deep);font-size:.92rem;overflow-wrap:anywhere}.rc-row .mt{font-size:.74rem;color:var(--rc-muted);margin-top:.1rem}',
+      '.rc-chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}',
+      '.rc-chip{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:800;padding:.2rem .55rem;border-radius:99px;background:var(--rc-sage);color:var(--rc-deep);white-space:nowrap}',
+      '.rc-chip.warn{background:#FFF1D6;color:#8a5a00}.rc-chip.ok{background:rgba(46,184,114,.14);color:#1d7a4b}.rc-chip.grey{background:rgba(90,110,106,.12);color:var(--rc-muted)}',
+      '.rc-chip.blue{background:rgba(31,78,140,.12);color:var(--rc-stamp)}.rc-chip.red{background:rgba(220,60,61,.12);color:#a82a2b}.rc-chip.gold{background:rgba(201,162,63,.18);color:#7a5c12}',
+      '.rc-dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:.4rem}.rc-dot{width:10px;height:10px;border-radius:3px;background:#d7e2df}.rc-dot.submitted{background:#2EB872}.rc-dot.draft{background:#F5C842}.rc-dot.ungraded{background:#E67E22}',
+      '.rc-pad-done{border:1px dashed var(--rc-line);border-radius:14px;background:var(--rc-paper);padding:.2rem .8rem .6rem}',
+      '.rc-pad-done>summary{cursor:pointer;font-weight:800;color:var(--rc-deep);font-size:.86rem;padding:.55rem 0;display:flex;align-items:center;gap:.45rem}',
+      '.rc-empty{padding:1.4rem;text-align:center;color:var(--rc-muted);font-size:.86rem;background:var(--rc-paper);border:1px dashed var(--rc-line);border-radius:14px}',
+      '.rc-empty i{display:block;font-size:1.4rem;color:var(--rc-teal);margin-bottom:.45rem}',
+      '.rc-cycle{background:#fff;border:1px solid var(--rc-line);border-radius:16px;padding:1rem;display:grid;gap:.6rem;cursor:pointer;transition:border-color .2s,box-shadow .2s;border-left:5px solid var(--rc-teal)}',
+      '.rc-cycle:hover{border-color:var(--rc-teal);box-shadow:0 8px 22px -14px rgba(36,95,90,.5)}.rc-cycle.closed{border-left-color:#b9c7c4;opacity:.85}.rc-cycle.released{border-left-color:var(--rc-gold)}',
+      '.rc-cycle b{font-size:1rem;color:var(--rc-deep)}.rc-cycle small{color:var(--rc-muted);font-size:.78rem}',
+      '.rc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}@media(max-width:700px){.rc-grid2{grid-template-columns:1fr}}',
+      '.rc-f{display:grid;gap:.3rem}.rc-f>label{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--rc-muted)}',
+      '.rc-f input,.rc-f select,.rc-f textarea{font:inherit;font-size:.88rem;padding:.55rem .7rem;border:1.5px solid var(--rc-line);border-radius:10px;background:#fff;color:var(--rc-ink);width:100%}',
+      '.rc-f input:focus,.rc-f select:focus,.rc-f textarea:focus{outline:none;border-color:var(--rc-teal);box-shadow:0 0 0 3px rgba(85,191,179,.18)}',
+      '.rc-f .hint{font-size:.74rem;color:var(--rc-muted)}',
+      '.rc-pick{display:flex;flex-wrap:wrap;gap:.35rem}.rc-pick label{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:700;padding:.35rem .65rem;border:1.5px solid var(--rc-line);border-radius:99px;cursor:pointer;background:#fff}',
+      '.rc-f .rc-pick input,.rc-pick input{accent-color:var(--rc-deep);width:auto;padding:0;margin:0;box-shadow:none}.rc-pick label{white-space:nowrap}.rc-pick label:has(input:checked){border-color:var(--rc-deep);background:var(--rc-sage);color:var(--rc-deep)}',
+      '.rc-note{font-size:.8rem;padding:.6rem .75rem;border-radius:10px;background:var(--rc-paper);border:1px solid var(--rc-line);color:var(--rc-ink);display:flex;gap:.5rem;align-items:flex-start;line-height:1.45}',
+      '.rc-note>i{margin-top:.15rem;color:var(--rc-teal)}.rc-note.warn{background:#FFF8E8;border-color:#F3D9A4}.rc-note.warn>i{color:#B7791F}.rc-note.ok{background:#EEF9F2;border-color:#BFE6CE}.rc-note.ok>i{color:#2EB872}',
+      '.rc-table{width:100%;border-collapse:collapse;font-size:.82rem}.rc-table th{text-align:left;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--rc-muted);padding:.5rem .55rem;border-bottom:1px solid var(--rc-line);white-space:nowrap}',
+      '.rc-table td{padding:.6rem .55rem;border-bottom:1px solid rgba(38,51,49,.06);vertical-align:middle}.rc-table tr.click{cursor:pointer}.rc-table tr.click:hover td{background:var(--rc-paper)}',
+      '.rc-scroll{overflow-x:auto}',
+      /* sheet (full-screen editor) */
+      '.rc-ov{position:fixed;inset:0;z-index:2100;background:rgba(17,36,34,.55);display:flex;align-items:stretch;justify-content:center;padding:2vh 1.2vw;backdrop-filter:blur(2px)}',
+      '.rc-sheet{background:#F4F8F7;border-radius:18px;width:min(1380px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);font-family:Quicksand,Arial,sans-serif;color:#263331}',
+      '.rc-sheet-h{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;background:#fff;border-bottom:1px solid rgba(38,51,49,.1);flex-wrap:wrap}',
+      '.rc-sheet-h .t{flex:1 1 220px;min-width:0}.rc-sheet-h .t b{display:block;color:#245F5A;font-size:1rem;overflow-wrap:anywhere}.rc-sheet-h .t small{color:#5A6E6A;font-size:.76rem}',
+      '.rc-sheet-b{flex:1;overflow:auto;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,.85fr);gap:1rem;padding:1rem;align-items:start}',
+      '.rc-sheet-b.one{grid-template-columns:minmax(0,1fr)}',
+      '@media(max-width:980px){.rc-sheet-b{grid-template-columns:1fr}.rc-ov{padding:0}.rc-sheet{border-radius:0}}',
+      '.rc-side{display:grid;gap:.8rem;position:sticky;top:0}',
+      '.rc-panel{background:#fff;border:1px solid rgba(38,51,49,.1);border-radius:16px;padding:.95rem;display:grid;gap:.7rem}',
+      '.rc-panel h4{margin:0;font-size:.95rem;color:#245F5A;display:flex;align-items:center;gap:.45rem}.rc-panel h4 .r{margin-left:auto}',
+      '.rc-tabs{display:flex;gap:.35rem;flex-wrap:wrap}',
+      '.rc-mark{display:flex;align-items:center;gap:.8rem;padding:.7rem .8rem;border-radius:12px;background:#F1F9F7;border:1px solid rgba(38,51,49,.08)}',
+      '.rc-mark .g{width:52px;height:52px;border-radius:12px;background:#245F5A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.25rem;flex:none}',
+      '.rc-mark .g.na{background:#cbd6d3;color:#5A6E6A;font-size:.8rem}',
+      '.rc-mark b{color:#245F5A;font-size:1.05rem}.rc-mark small{display:block;color:#5A6E6A;font-size:.74rem}',
+      '.rc-papers{font-size:.76rem;color:#5A6E6A;display:grid;gap:.15rem;margin-top:.2rem}',
+      '.rc-check{display:flex;gap:.5rem;align-items:center;font-size:.82rem;font-weight:700;cursor:pointer}.rc-check input{width:17px;height:17px;accent-color:#245F5A}',
+      '.rc-ta{font:inherit;font-size:.9rem;line-height:1.5;padding:.65rem .75rem;border:1.5px solid rgba(38,51,49,.14);border-radius:12px;width:100%;min-height:120px;resize:vertical;color:#263331;background:#fff}',
+      '.rc-ta:focus{outline:none;border-color:#55BFB3;box-shadow:0 0 0 3px rgba(85,191,179,.18)}',
+      '.rc-count{font-size:.72rem;color:#5A6E6A;text-align:right}.rc-count.bad{color:#B7791F}',
+      /* signature / handwriting pads */
+      '.rc-pad{position:relative;border:1.5px dashed rgba(36,95,90,.35);border-radius:12px;background:#fff;overflow:hidden;touch-action:none}',
+      '.rc-pad.lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(85,191,179,.25) 35px,rgba(85,191,179,.25) 36px)}',
+      '.rc-pad canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}',
+      '.rc-pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.4rem;color:#9fb1ad;font-size:.82rem;pointer-events:none;font-weight:700}',
+      '.rc-pad .base{position:absolute;left:8%;right:8%;bottom:26%;border-bottom:1px solid rgba(38,51,49,.25);pointer-events:none}',
+      '.rc-pad.has .ph{display:none}',
+      '.rc-pad-tools{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}.rc-pad-tools .grow{flex:1}',
+      '.rc-done-box{display:flex;gap:.6rem;align-items:center;padding:.7rem .8rem;border-radius:12px;background:#EEF9F2;border:1px solid #BFE6CE;font-size:.84rem}',
+      '.rc-done-box i{color:#2EB872;font-size:1.2rem}',
+      /* the report card itself */
+      '.rc-paperwrap{background:#fff;border-radius:6px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);padding:10px;min-width:0}',
+      '.rc-card{position:relative;border:1.5px solid #55BFB3;outline:1px solid rgba(38,51,49,.12);outline-offset:-6px;padding:26px 28px 22px;font-family:Quicksand,Arial,sans-serif;color:#263331;background:#fff;container-type:inline-size}',
+      '.rc-card .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}',
+      '.rc-card .hd img{height:64px;width:auto;display:block}',
+      '.rc-card .hd .ti{text-align:right}.rc-card .hd .ti h2{margin:0;font-size:1.45rem;letter-spacing:.02em;color:#245F5A}.rc-card .hd .ti .c{color:#55BFB3;font-weight:800;font-size:.92rem}.rc-card .hd .ti .d{color:#5A6E6A;font-size:.78rem}',
+      '.rc-card .rule{height:2px;background:#55BFB3;margin:12px 0 2px}.rc-card .rule2{height:1px;width:35%;background:#C9A23F;margin-bottom:14px}',
+      '.rc-card .who{display:flex;gap:1rem;align-items:stretch;justify-content:space-between;background:#F1F9F7;border:1px solid #D5E4E0;border-left:4px solid #245F5A;padding:12px 14px;flex-wrap:wrap}',
+      '.rc-card .who .l small{font-size:.64rem;font-weight:800;letter-spacing:.08em;color:#5A6E6A}.rc-card .who .l h3{margin:.1rem 0 .2rem;font-size:1.35rem;color:#245F5A}',
+      '.rc-card .who .l div{font-size:.8rem}.rc-card .who .l .m{font-size:.72rem;color:#5A6E6A;margin-top:.15rem}',
+      '.rc-card .ovr{background:#245F5A;color:#fff;min-width:118px;padding:8px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center}',
+      '.rc-card .ovr small{font-size:.62rem;letter-spacing:.08em;font-weight:800;color:#E5F2EF}.rc-card .ovr b{font-size:1.7rem;line-height:1.1}.rc-card .ovr span{font-size:.68rem;color:#E5F2EF}',
+      '.rc-card .sec{margin:18px 0 8px;font-weight:800;color:#245F5A;font-size:.84rem;letter-spacing:.03em}.rc-card .sec:after{content:"";display:block;width:26px;height:2px;background:#55BFB3;margin-top:4px}',
+      '.rc-card .sb{border:1px solid #D5E4E0;margin-bottom:10px;position:relative;transition:box-shadow .25s}',
+      '.rc-card .sb.mine{border-color:#55BFB3;box-shadow:0 0 0 3px rgba(85,191,179,.28)}',
+      '.rc-card .sb.focus{box-shadow:0 0 0 4px rgba(36,95,90,.45)}',
+      '.rc-card .sb .ribbon{position:absolute;top:-9px;right:10px;background:#245F5A;color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:99px}',
+      '.rc-card .sb .h{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto;gap:.8rem;align-items:center;background:#E5F2EF;border-left:4px solid #55BFB3;padding:8px 10px}',
+      '.rc-card .sb .h .n b{display:block;color:#245F5A;font-size:.98rem}.rc-card .sb .h .n small{color:#5A6E6A;font-size:.68rem}',
+      '.rc-card .sb .h .p{font-size:.66rem;color:#263331;line-height:1.45}',
+      '.rc-card .sb .h .pc{text-align:right}.rc-card .sb .h .pc b{display:block;color:#245F5A;font-size:1rem}.rc-card .sb .h .pc small{color:#5A6E6A;font-size:.66rem}',
+      '.rc-card .sb .h .gd{width:44px;height:36px;background:#245F5A;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem}.rc-card .sb .h .gd.abs{background:#5A6E6A;font-size:.72rem}.rc-card .sb .h .gd.na{background:#c8d5d2;color:#5A6E6A;font-size:.72rem}',
+      '.rc-card .sb .bd{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:.8rem;padding:9px 12px 10px;align-items:end}',
+      '.rc-card .sb .bd .cm small{display:block;font-size:.58rem;font-weight:800;letter-spacing:.08em;color:#5A6E6A;margin-bottom:.15rem}',
+      '.rc-card .sb .bd .cm p{margin:0;font-size:.8rem;line-height:1.5;white-space:pre-wrap}.rc-card .sb .bd .cm img{max-width:100%;max-height:110px;display:block}',
+      '.rc-card .sb .bd .cm .wait{color:#9aa9a6;font-style:italic;font-size:.78rem}.rc-card .sb .bd .cm .abs{color:#B7791F;font-weight:800;font-size:.78rem}',
+      '.rc-card .sg{border-bottom:1px solid #8a9a97;min-height:40px;display:flex;align-items:flex-end}.rc-card .sg img{max-height:38px;max-width:160px;display:block}',
+      '.rc-card .sgn{font-size:.62rem;color:#5A6E6A;margin-top:.2rem}',
+      '.rc-card .key{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:2px}.rc-card .key div{background:#E5F2EF;text-align:center;padding:4px 2px}.rc-card .key div:nth-child(even){background:#F1F9F7}',
+      '.rc-card .key b{display:block;color:#245F5A;font-size:.82rem}.rc-card .key small{font-size:.58rem;color:#5A6E6A}',
+      '.rc-card .pr{position:relative;border:1px solid #D5E4E0;border-left:4px solid #C9A23F;background:#FBFDFC;padding:14px 16px 12px;min-height:150px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:1rem;align-items:center}',
+      '.rc-card .pr p{margin:0 0 .6rem;font-size:.84rem;line-height:1.55;white-space:pre-wrap}.rc-card .pr .wait{color:#9aa9a6;font-style:italic}',
+      '.rc-card .pr .ln{border-bottom:1px solid #263331;width:min(240px,100%);min-height:44px;display:flex;align-items:flex-end}.rc-card .pr .ln img{max-height:44px;max-width:220px}',
+      '.rc-card .pr .nm{font-weight:800;color:#245F5A;font-size:.8rem;margin-top:.2rem}.rc-card .pr .dt{font-size:.68rem;color:#5A6E6A}',
+      '.rc-card .nt{margin-top:12px;font-weight:800;color:#245F5A;font-size:.82rem}',
+      '.rc-card .ft{margin-top:16px;border-top:1px solid #D5E4E0;padding-top:6px;font-size:.66rem;color:#5A6E6A;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}',
+      '@container (max-width:560px){.rc-card .sb .h{grid-template-columns:minmax(0,1fr) auto auto}.rc-card .sb .h .p{grid-column:1/-1;order:5}.rc-card .sb .bd{grid-template-columns:1fr}.rc-card .pr{grid-template-columns:1fr}.rc-card .hd .ti{text-align:left}}',
+      '.rc-stamp{width:150px;height:150px;display:block;margin:auto}',
+      '.rc-stamp.engrave{animation:rcEngrave .7s cubic-bezier(.2,1.6,.4,1) both}',
+      '@keyframes rcEngrave{0%{transform:scale(1.9) rotate(-25deg);opacity:0;filter:blur(2px)}55%{transform:scale(.92) rotate(2deg);opacity:1;filter:none}75%{transform:scale(1.04)}100%{transform:scale(1)}}',
+      '.rc-stamp-slot{display:grid;place-items:center;min-height:150px}.rc-stamp-slot .wait{width:130px;height:130px;border-radius:50%;border:2px dashed #c6d3d0;display:grid;place-items:center;text-align:center;color:#9fb1ad;font-size:.7rem;font-weight:800;padding:10px}',
+      '.rc-viewer{display:grid;gap:.7rem}',
+      '.rc-vc{display:flex;gap:.9rem;align-items:center;background:#fff;border:1px solid var(--rc-line);border-left:5px solid var(--rc-gold);border-radius:14px;padding:.85rem 1rem;flex-wrap:wrap}',
+      '.rc-vc .ic{width:48px;height:48px;border-radius:14px;background:var(--rc-deep);color:#fff;display:grid;place-items:center;font-size:1.2rem;flex:none}',
+      '.rc-vc .t{flex:1 1 200px;min-width:0}.rc-vc .t b{display:block;color:var(--rc-deep);font-size:.98rem}.rc-vc .t small{color:var(--rc-muted);font-size:.76rem}',
+      '.rc-vc .ov{text-align:center;min-width:70px}.rc-vc .ov b{display:block;font-size:1.3rem;color:var(--rc-deep)}.rc-vc .ov small{font-size:.7rem;color:var(--rc-muted)}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------------------------------------------------------- the stamp (SVG) */
+  var stampN = 0;
+  function stampSvg(date, engrave) {
+    var id = 'rcs' + (++stampN);
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? new Date(date + 'T12:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() : esc(date || '');
+    return '<svg class="rc-stamp' + (engrave ? ' engrave' : '') + '" viewBox="0 0 120 120" role="img" aria-label="Paisley Studio stamp, approved ' + esc(d) + '">' +
+      '<defs><path id="' + id + 't" d="M 19.5,60 A 40.5,40.5 0 0,1 100.5,60"/><path id="' + id + 'b" d="M 11,60 A 49,49 0 0,0 109,60"/>' +
+      '<filter id="' + id + 'f"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="' + (stampN % 9) + '"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.1"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>' +
+      '<g transform="rotate(-10 60 60)" fill="#1F4E8C" stroke="#1F4E8C" filter="url(#' + id + 'f)" opacity=".92">' +
+      '<circle cx="60" cy="60" r="56" fill="none" stroke-width="2.6"/><circle cx="60" cy="60" r="51.5" fill="none" stroke-width=".8"/><circle cx="60" cy="60" r="34" fill="none" stroke-width=".9"/>' +
+      '<text stroke="none" font-family="Quicksand,Arial,sans-serif" font-weight="700" font-size="9.5" letter-spacing="1.2"><textPath href="#' + id + 't" startOffset="50%" text-anchor="middle">PAISLEY STUDIO</textPath></text>' +
+      '<text stroke="none" font-family="Quicksand,Arial,sans-serif" font-weight="700" font-size="6" letter-spacing=".6"><textPath href="#' + id + 'b" startOffset="50%" text-anchor="middle">OFFICE OF THE PRINCIPAL</textPath></text>' +
+      '<circle cx="13" cy="60" r="1.7" stroke="none"/><circle cx="107" cy="60" r="1.7" stroke="none"/>' +
+      '<text x="60" y="57" stroke="none" text-anchor="middle" font-family="Quicksand,Arial,sans-serif" font-weight="700" font-size="9">APPROVED</text>' +
+      '<line x1="36" y1="61" x2="84" y2="61" stroke-width=".7"/>' +
+      '<text x="60" y="71" stroke="none" text-anchor="middle" font-family="Quicksand,Arial,sans-serif" font-weight="700" font-size="7.6">' + d + '</text>' +
+      '</g></svg>';
+  }
+
+  /* ---------------------------------------------------------- the report card (screen) */
+  function cardHtml(card, cycle, ink, o) {
+    o = o || {};
+    ink = ink || {};
+    cycle = cycle || {};
+    var ov = card.overall || {};
+    var scale = SCALES[cycle.scale] || SCALES.letters;
+    var span = cycle.from && cycle.to ? 'Exams ' + dayStr(cycle.from) + ' to ' + dayStr(cycle.to) : '';
+    var facts = [card.keyStage ? ksShort(card.keyStage) : '', card.year != null ? 'Year ' + card.year : '', (card.boards || []).map(function (b) { return BOARDS[b] || b; }).join(' / ')].filter(Boolean).join('  |  ');
+    var h = '<div class="rc-card">' +
+      '<div class="hd"><img src="' + LOGO + '" alt="Paisley Studio"><div class="ti"><h2>STUDENT REPORT CARD</h2><div class="c">' + esc(card.cycleTitle || cycle.title || 'Report card') + '</div><div class="d">' + esc([card.term || cycle.term, card.academicYear || cycle.academicYear].filter(Boolean).join('  |  ')) + '</div></div></div>' +
+      '<div class="rule"></div><div class="rule2"></div>' +
+      '<div class="who"><div class="l"><small>STUDENT</small><h3>' + esc(card.studentName || 'Student') + '</h3><div>' + esc(facts) + '</div><div class="m">' + esc([span, cycle.examType && cycle.examType !== 'all' ? cycle.examType + ' exams' : ''].filter(Boolean).join('  |  ')) + '</div></div>' +
+      '<div class="ovr"><small>OVERALL</small><b>' + (ov.pct != null ? Math.round(ov.pct) + '%' : '–') + '</b><span>' + (ov.grade ? 'Grade ' + esc(ov.grade) + ' · ' + descriptor(ov.pct) : 'No marks yet') + '</span></div></div>' +
+      '<div class="sec">SUBJECT RESULTS AND TUTOR COMMENTS</div>';
+    subjectsOf(card).forEach(function (s) {
+      var mine = o.mine && o.mine.indexOf(s.key) !== -1;
+      var si = ink[s.key] || {};
+      var papers = (s.exams || []).map(function (e) { return esc(e.title) + ': ' + (e.score != null ? num(e.score) + ' / ' + num(e.max) : '<span style="color:#B7791F;font-weight:700">not graded</span>'); }).join('<br>') || '<span style="color:#5A6E6A">No exam in this period</span>';
+      var gd = s.absent ? '<div class="gd abs">ABS</div>' : (s.grade ? '<div class="gd">' + esc(s.grade) + '</div>' : '<div class="gd na">' + (s.markState === 'ungraded' ? 'TBC' : '–') + '</div>');
+      var pc = s.absent ? '<b>Did not sit</b>' : '<b>' + (s.pct != null ? num(s.pct) + '%' : '–') + '</b><small>' + (s.score != null ? num(s.score) + ' / ' + num(s.max) : (s.markState === 'none' ? 'No exam' : 'Awaiting grade')) + '</small>';
+      var submitted = s.state === 'submitted';
+      var showText = submitted || mine || o.showDrafts;
+      var cm = s.absent && showText ? '<div class="abs">Did not sit this exam.</div>' : '';
+      if (showText && s.comment) cm += '<p>' + esc(s.comment) + '</p>';
+      if (showText && s.hasCommentInk && si.commentInk) cm += '<img src="' + si.commentInk + '" alt="Handwritten comment">';
+      if (!cm) cm = '<div class="wait">' + (s.tutorName ? 'Waiting for ' + esc(s.tutorName) + '’s comment' : 'Waiting for the tutor’s comment') + '</div>';
+      var sig = (showText && s.hasSignature && si.signature) ? '<img src="' + si.signature + '" alt="Signature">' : '';
+      h += '<div class="sb' + (mine ? ' mine' : '') + '" data-sk="' + esc(s.key) + '">' + (mine ? '<span class="ribbon">YOUR SUBJECT</span>' : '') +
+        '<div class="h"><div class="n"><b>' + esc(s.subjectName) + '</b><small>' + esc([BOARDS[s.board] || '', s.tutorName ? 'Tutor: ' + s.tutorName : 'No tutor assigned'].filter(Boolean).join('  |  ')) + '</small></div>' +
+        '<div class="p">' + papers + '</div><div class="pc">' + pc + '</div>' + gd + '</div>' +
+        '<div class="bd"><div class="cm"><small>TUTOR’S COMMENT</small>' + cm + '</div><div><div class="sg">' + sig + '</div><div class="sgn">' + esc(submitted ? (s.submittedByName || s.tutorName || '') + (s.submittedAt ? ' · ' + fmtDate(toDate(s.submittedAt)) : '') : (s.state === 'draft' ? 'Draft, not submitted' : 'Not signed yet')) + '</div></div></div></div>';
+    });
+    h += '<div class="sec">GRADING KEY</div><div class="key">' + scale.map(function (g, i) {
+      var hi = i === 0 ? 100 : scale[i - 1][1] - 1;
+      return '<div><b>' + esc(g[0]) + '</b><small>' + (g[1] === 0 ? 'below ' + scale[i - 1][1] + '%' : g[1] + '–' + hi + '%') + '</small></div>';
+    }).join('') + '</div>';
+    var p = card.principal || {};
+    var pi = ink.principal || {};
+    var pSig = o.principalSig !== undefined ? o.principalSig : (p.signed ? pi.signature : null);
+    h += '<div class="sec">PRINCIPAL’S REMARKS</div><div class="pr"><div>' +
+      (p.remarks ? '<p>' + esc(p.remarks) + '</p>' : '<p class="wait">' + (o.principalEdit ? 'The Principal’s remarks appear here.' : '') + '</p>') +
+      '<div class="ln">' + (pSig ? '<img src="' + pSig + '" alt="Principal’s signature">' : '') + '</div>' +
+      '<div class="nm">' + esc((p.name || cycle.principalName || 'Sir Anthony Ngari') + ', ' + (p.title || cycle.principalTitle || 'Principal')) + '</div>' +
+      (p.signedAt ? '<div class="dt">Signed ' + esc(fmtDate(toDate(p.signedAt))) + '</div>' : '') + '</div>' +
+      '<div class="rc-stamp-slot" data-stamp>' + (p.stamped ? stampSvg(p.stampDate || todayStr(), o.engrave) : '<div class="wait">SCHOOL STAMP</div>') + '</div></div>' +
+      (cycle.nextTermBegins ? '<div class="nt">Next term begins: ' + esc(longDay(cycle.nextTermBegins)) + '</div>' : '') +
+      '<div class="ft"><span>Paisley Studio · paisleystudio.online</span><span>' + (card.releasedAt ? 'Issued ' + esc(fmtDate(toDate(card.releasedAt))) : (card.released ? '' : 'Preview: not released yet')) + '</span></div></div>';
+    return h;
+  }
+
+  /* ---------------------------------------------------------- signature / handwriting pad */
+  function Pad(box, o) {
+    o = o || {};
+    box.classList.add('rc-pad'); if (o.lined) box.classList.add('lined');
+    box.style.height = (o.height || 150) + 'px';
+    box.innerHTML = '<canvas></canvas>' + (o.base ? '<div class="base"></div>' : '') + '<div class="ph"><i class="fas fa-' + (o.icon || 'signature') + '"></i> ' + esc(o.placeholder || 'Sign here with your finger, pen or mouse') + '</div>';
+    var cv = box.querySelector('canvas'), ctx = null, ratio = 1, drawing = false, pts = [], dirty = false, w = 0, h = 0;
+    function setup() {
+      var r = box.getBoundingClientRect();
+      if (!r.width) return;
+      var keep = dirty ? cv.toDataURL('image/png') : null;
+      ratio = Math.max(1, Math.min(2.5, global.devicePixelRatio || 1));
+      w = r.width; h = r.height;
+      cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio);
+      ctx = cv.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = o.color || '#17264a'; ctx.fillStyle = o.color || '#17264a';
+      if (keep) draw(keep, true);
+    }
+    function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: Date.now(), p: e.pressure && e.pointerType === 'pen' ? e.pressure : 0.5 }; }
+    function widthFor(a, b) {
+      var d = Math.hypot(b.x - a.x, b.y - a.y), dt = Math.max(1, b.t - a.t), v = d / dt;
+      var base = (o.width || 2.6) * (0.6 + b.p * 0.8);
+      return Math.max(1.1, Math.min(base * 1.4, base - v * 0.9));
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      if (!ctx) setup(); if (!ctx) return;
+      e.preventDefault(); cv.setPointerCapture(e.pointerId);
+      drawing = true; pts = [pos(e)];
+      ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, (o.width || 2.6) / 2, 0, Math.PI * 2); ctx.fill();
+      mark();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      e.preventDefault();
+      var p = pos(e); pts.push(p);
+      if (pts.length < 3) return;
+      var a = pts[pts.length - 3], b = pts[pts.length - 2], c = pts[pts.length - 1];
+      var m1 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, m2 = { x: (b.x + c.x) / 2, y: (b.y + c.y) / 2 };
+      ctx.lineWidth = widthFor(b, c);
+      ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.quadraticCurveTo(b.x, b.y, m2.x, m2.y); ctx.stroke();
+    });
+    function end() { if (!drawing) return; drawing = false; pts = []; if (o.onChange) o.onChange(); }
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') end(); });
+    function mark() { dirty = true; box.classList.add('has'); }
+    function draw(url, raw) {
+      return new Promise(function (res) {
+        var img = new Image();
+        img.onload = function () {
+          if (!ctx) setup(); if (!ctx) return res();
+          if (raw) { ctx.drawImage(img, 0, 0, w, h); }
+          else {
+            var s = Math.min((w - 16) / img.width, (h - 12) / img.height, 1.6);
+            var dw = img.width * s, dh = img.height * s;
+            ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          }
+          mark(); res();
+        };
+        img.onerror = function () { res(); };
+        img.src = url;
+      });
+    }
+    /* Trimmed to the ink and kept small: at most 640 x 220 for a signature, 900 x 320 for a comment. */
+    function data() {
+      if (!dirty || !ctx) return null;
+      var W0 = cv.width, H0 = cv.height, px = ctx.getImageData(0, 0, W0, H0).data;
+      var x0 = W0, y0 = H0, x1 = -1, y1 = -1;
+      for (var y = 0; y < H0; y += 2) for (var x = 0; x < W0; x += 2) {
+        if (px[(y * W0 + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) return null;
+      var pad = Math.round(6 * ratio);
+      x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W0, x1 + pad); y1 = Math.min(H0, y1 + pad);
+      var cw = x1 - x0, ch = y1 - y0;
+      var maxW = o.maxW || 640, maxH = o.maxH || 220, s = Math.min(1, maxW / cw, maxH / ch);
+      var out = document.createElement('canvas'); out.width = Math.max(1, Math.round(cw * s)); out.height = Math.max(1, Math.round(ch * s));
+      out.getContext('2d').drawImage(cv, x0, y0, cw, ch, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    }
+    function wipe() { if (ctx) ctx.clearRect(0, 0, w, h); dirty = false; box.classList.remove('has'); }
+    function clear() { wipe(); if (o.onChange) o.onChange(); }
+    var ro = global.ResizeObserver ? new ResizeObserver(function () { setup(); }) : null;
+    if (ro) ro.observe(box); else setTimeout(setup, 50);
+    setTimeout(setup, 30);
+    return { data: data, clear: clear, set: function (url) { wipe(); return url ? draw(url) : Promise.resolve(); }, empty: function () { return !dirty; }, destroy: function () { if (ro) ro.disconnect(); } };
+  }
+
+  /* ---------------------------------------------------------- sheet (full-screen) */
+  function sheet(o) {
+    style();
+    var ov = document.createElement('div'); ov.className = 'rc-ov';
+    ov.innerHTML = '<div class="rc-sheet" role="dialog" aria-modal="true"><div class="rc-sheet-h"><div class="t"></div><div class="tools" style="display:flex;gap:.4rem;flex-wrap:wrap"></div><button type="button" class="rc-btn sm ghost" data-x="close" aria-label="Close"><i class="fas fa-xmark"></i> Close</button></div><div class="rc-sheet-b"></div></div>';
+    document.body.appendChild(ov);
+    var prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    var api = {
+      el: ov, head: ov.querySelector('.t'), tools: ov.querySelector('.tools'), body: ov.querySelector('.rc-sheet-b'),
+      close: function () { if (o && o.beforeClose && o.beforeClose() === false) return; ov.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey); if (o && o.onClose) o.onClose(); }
+    };
+    function onKey(e) { if (e.key === 'Escape') api.close(); }
+    document.addEventListener('keydown', onKey);
+    ov.querySelector('[data-x="close"]').onclick = function () { api.close(); };
+    return api;
+  }
+  /* A small modal for forms. */
+  function modal(title, bodyHtml, footHtml, wide) {
+    style();
+    var ov = document.createElement('div'); ov.className = 'rc-ov'; ov.style.alignItems = 'flex-start'; ov.style.padding = '4vh 1rem'; ov.style.overflow = 'auto';
+    ov.innerHTML = '<div class="rc-sheet rc" style="width:min(' + (wide ? 860 : 620) + 'px,100%);display:block;gap:0"><div class="rc-sheet-h"><div class="t"><b>' + esc(title) + '</b></div><button type="button" class="rc-btn sm ghost" data-x="close"><i class="fas fa-xmark"></i></button></div>' +
+      '<div class="mb" style="padding:1rem;display:grid;gap:.8rem">' + bodyHtml + '</div><div class="mf" style="padding:.8rem 1rem;border-top:1px solid rgba(38,51,49,.1);display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;background:#fff;align-items:center">' + (footHtml || '') + '</div></div>';
+    document.body.appendChild(ov);
+    var api = { el: ov, body: ov.querySelector('.mb'), foot: ov.querySelector('.mf'), close: function () { ov.remove(); } };
+    ov.querySelector('[data-x="close"]').onclick = api.close;
+    return api;
+  }
+
+  /* ---------------------------------------------------------- subject editor (tutor, or desk for a tutor) */
+  function subjectEditor(host, ctx) {
+    /* ctx: { card, key, who: {uid,name,role}, ink, savedSig, onOpenExams, onSaved(next), onPreview(key, draft) } */
+    var s = ctx.card.subjects[ctx.key];
+    var first = String(ctx.card.studentName || 'this student').split(' ')[0];
+    var principalSigned = !!(ctx.card.principal && ctx.card.principal.signed);
+    var deskFor = ctx.who.role === 'admin' && s.tutorId !== ctx.who.uid;
+    var mode = s.hasCommentInk && !s.comment ? 'hand' : 'type';
+    host.innerHTML = '';
+    var wrap = document.createElement('div'); wrap.style.display = 'grid'; wrap.style.gap = '.7rem'; host.appendChild(wrap);
+
+    function marksHtml(x) {
+      var g = x.absent ? '<div class="g">ABS</div>' : (x.grade ? '<div class="g">' + esc(x.grade) + '</div>' : '<div class="g na">' + (x.markState === 'ungraded' ? 'TBC' : 'N/A') + '</div>');
+      var line = x.absent ? '<b>Did not sit the exam</b>' : (x.pct != null ? '<b>' + num(x.pct) + '%</b> <small>' + num(x.score) + ' / ' + num(x.max) + ' · ' + descriptor(x.pct) + '</small>' : '<b>' + (x.markState === 'none' ? 'No exam in this period' : 'Not graded yet') + '</b>');
+      var papers = (x.exams || []).map(function (e) { return '<div><i class="fas fa-file-lines" style="color:#55BFB3;margin-right:.3rem"></i>' + esc(e.title) + ': ' + (e.score != null ? num(e.score) + ' / ' + num(e.max) : '<b style="color:#B7791F">not graded</b>') + '</div>'; }).join('');
+      var warn = '';
+      if (x.markState === 'ungraded' && !x.absent) {
+        warn = '<div class="rc-note warn"><i class="fas fa-triangle-exclamation"></i><div><b>Grade ' + esc(first) + '’s paper first.</b> ' +
+          (deskFor ? 'The tutor has not graded this paper yet.' : 'Open the Exams panel, mark ' + esc(first) + '’s paper and save the grade: it appears here by itself.') +
+          (ctx.onOpenExams ? '<div style="margin-top:.45rem"><button type="button" class="rc-btn sm" data-goexams><i class="fas fa-file-pen"></i> Go to the Exams panel</button></div>' : '') + '</div></div>';
+      } else if (x.markState === 'none') {
+        warn = '<div class="rc-note"><i class="fas fa-circle-info"></i><div>No ' + esc((ctx.cycleExamType && ctx.cycleExamType !== 'all') ? ctx.cycleExamType.toLowerCase() + ' ' : '') + 'exam in ' + esc(x.subjectName) + ' was set for ' + esc(first) + ' in this period. You can still comment and sign.</div></div>';
+      } else if (x.markState === 'marked') {
+        warn = '<div class="rc-note ok"><i class="fas fa-circle-check"></i><div>' + (ctx.who.role === 'admin' ? 'Marks taken from the graded exams. A grade changed in the Exams panel updates here.' : 'Marks taken from the exams you graded. Change a grade in the Exams panel and it updates here.') + '</div></div>';
+      }
+      return '<div class="rc-mark">' + g + '<div style="min-width:0">' + line + '<div class="rc-papers">' + papers + '</div></div></div>' + warn;
+    }
+
+    if (s.state === 'submitted') {
+      wrap.innerHTML = '<div class="rc-mark-host">' + marksHtml(s) + '</div>' +
+        '<div class="rc-done-box"><i class="fas fa-circle-check"></i><div><b>Submitted for review</b><div style="font-size:.76rem;color:#5A6E6A">' + esc((s.submittedByName || '') + (s.submittedAt ? ' · ' + fmtDate(toDate(s.submittedAt)) : '')) + (s.deskFilled ? ' · completed by the Studio Desk' : '') + '</div></div></div>' +
+        (principalSigned && ctx.who.role !== 'admin' ? '<div class="rc-note"><i class="fas fa-lock"></i><div>The Principal has signed this report card. Ask the Studio Desk if something must change.</div></div>' :
+          '<div style="display:flex;gap:.4rem;flex-wrap:wrap">' + (ctx.who.role === 'admin' ? '<button type="button" class="rc-btn sm" data-return><i class="fas fa-rotate-left"></i> Send back to the tutor</button>' : '<button type="button" class="rc-btn sm" data-withdraw><i class="fas fa-pen"></i> Edit my comment</button>') + '</div>');
+      var wd = wrap.querySelector('[data-withdraw]'), rt = wrap.querySelector('[data-return]');
+      if (wd) wd.onclick = function () { act('withdraw', wd); };
+      if (rt) rt.onclick = function () { confirmBox('Send ' + s.subjectName + ' back to ' + (s.tutorName || 'the tutor') + ' to change? The Principal’s signature on this card is removed until it is submitted again.', { confirmLabel: 'Send back' }).then(function (ok) { if (ok) act('return', rt); }); };
+      return { refresh: function (next) { var m = wrap.querySelector('.rc-mark-host'); if (m) m.innerHTML = marksHtml(next); }, dirty: function () { return false; } };
+    }
+
+    wrap.innerHTML =
+      '<div class="rc-mark-host">' + marksHtml(s) + '</div>' +
+      (s.markState !== 'marked' ? '<label class="rc-check"><input type="checkbox" data-absent' + (s.absent ? ' checked' : '') + '> ' + esc(first) + ' did not sit the exam</label>' : '') +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><b style="font-size:.84rem;color:#245F5A">Your comment <span style="color:#C0392B">*</span></b>' +
+      '<div class="rc-seg" data-mode><button type="button" data-m="type"><i class="fas fa-keyboard"></i> Type</button><button type="button" data-m="hand"><i class="fas fa-pen-nib"></i> Handwrite</button></div></div>' +
+      '<div data-type><textarea class="rc-ta" maxlength="1200" placeholder="How has ' + esc(first) + ' done in ' + esc(s.subjectName) + ' this term? What went well, and what should ' + esc(first) + ' work on next?">' + esc(s.comment || '') + '</textarea><div class="rc-count"></div></div>' +
+      '<div data-hand hidden><div data-cpad></div><div class="rc-pad-tools" style="margin-top:.35rem"><span class="grow" style="font-size:.74rem;color:#5A6E6A">Write with a stylus or finger. It prints on the report card as you write it.</span><button type="button" class="rc-btn sm ghost" data-cclear><i class="fas fa-eraser"></i> Clear</button></div></div>' +
+      '<b style="font-size:.84rem;color:#245F5A">Your signature <span style="color:#C0392B">*</span></b>' +
+      '<div data-spad></div>' +
+      '<div class="rc-pad-tools">' + (ctx.savedSig ? '<button type="button" class="rc-btn sm" data-usesig><i class="fas fa-signature"></i> Use my saved signature</button>' : '') +
+      '<label class="rc-check" style="font-size:.76rem"><input type="checkbox" data-remember checked> Remember my signature</label><span class="grow"></span><button type="button" class="rc-btn sm ghost" data-sclear><i class="fas fa-eraser"></i> Clear</button></div>' +
+      '<div class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;min-height:1em" aria-live="polite"></div>' +
+      '<div style="display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="rc-btn" data-draft><i class="fas fa-floppy-disk"></i> Save draft</button><button type="button" class="rc-btn pri" data-submit><i class="fas fa-paper-plane"></i> Submit for review</button></div>';
+
+    var ta = wrap.querySelector('textarea'), count = wrap.querySelector('.rc-count'), err = wrap.querySelector('.rc-err');
+    var changed = false;
+    function setCount() { var n = ta.value.trim().length; count.textContent = n < 15 ? (15 - n) + ' more characters needed' : n + ' / 1200'; count.className = 'rc-count' + (n < 15 ? ' bad' : ''); }
+    ta.oninput = function () { changed = true; setCount(); preview(); };
+    setCount();
+    var cpad = Pad(wrap.querySelector('[data-cpad]'), { height: 190, lined: true, icon: 'pen-nib', placeholder: 'Handwrite your comment here', maxW: 900, maxH: 320, width: 2.2, onChange: function () { changed = true; preview(); } });
+    var spad = Pad(wrap.querySelector('[data-spad]'), { height: 130, base: true, placeholder: 'Sign here with your finger, pen or mouse', onChange: function () { changed = true; preview(); } });
+    var ink = ctx.ink || {};
+    if (s.hasCommentInk && ink.commentInk) cpad.set(ink.commentInk);
+    if (s.hasSignature && ink.signature) spad.set(ink.signature);
+    function setMode(m) {
+      mode = m;
+      [].forEach.call(wrap.querySelectorAll('[data-m]'), function (b) { b.classList.toggle('on', b.dataset.m === m); });
+      wrap.querySelector('[data-type]').hidden = m !== 'type';
+      wrap.querySelector('[data-hand]').hidden = m !== 'hand';
+    }
+    setMode(mode);
+    [].forEach.call(wrap.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { setMode(b.dataset.m); }; });
+    wrap.querySelector('[data-cclear]').onclick = function () { cpad.clear(); };
+    wrap.querySelector('[data-sclear]').onclick = function () { spad.clear(); };
+    var us = wrap.querySelector('[data-usesig]'); if (us) us.onclick = function () { spad.set(ctx.savedSig).then(preview); changed = true; };
+    var ab = wrap.querySelector('[data-absent]'); if (ab) ab.onchange = function () { changed = true; };
+    var ge = wrap.querySelector('[data-goexams]'); if (ge) ge.onclick = function () { ctx.onOpenExams(ctx.card, s); };
+
+    var pvTimer = null;
+    function preview() {
+      clearTimeout(pvTimer);
+      pvTimer = setTimeout(function () { if (ctx.onPreview) ctx.onPreview(ctx.key, { comment: ta.value.trim(), commentInk: cpad.data(), signature: spad.data() }); }, 250);
+    }
+
+    function gather() {
+      var hand = cpad.data();
+      return {
+        cardId: ctx.card.id, subjectKey: ctx.key,
+        comment: ta.value.trim(), commentInk: hand || null, signature: spad.data() || null,
+        absent: ab ? ab.checked : false, remember: wrap.querySelector('[data-remember]').checked
+      };
+    }
+    function act(action, btn) {
+      var d = action === 'draft' || action === 'submit' ? gather() : { cardId: ctx.card.id, subjectKey: ctx.key };
+      if (action === 'submit') {
+        var local = '';
+        if (s.markState === 'ungraded' && !d.absent) local = 'Grade ' + first + '’s ' + s.subjectName + ' paper in the Exams panel first, or tick "did not sit".';
+        else if (d.comment.length < 15 && !d.commentInk) local = 'Write your comment for ' + first + ' (at least 15 characters), or handwrite it.';
+        else if (!d.signature) local = 'Sign in the signature box.';
+        if (local) { if (err) err.textContent = local; return; }
+      }
+      if (err) err.textContent = '';
+      var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (action === 'submit' ? 'Submitting…' : 'Saving…');
+      call('saveSubject', Object.assign({ action: action }, d)).then(function (r) {
+        changed = false;
+        if (action === 'submit') toast(s.subjectName + ' submitted for ' + first + '.');
+        else if (action === 'draft') toast('Draft saved.');
+        if (ctx.onSaved) ctx.onSaved(action, r);
+      }).catch(function (e) {
+        if (err) err.textContent = errText(e); else alertBox(errText(e), 'Report card', 'error');
+      }).then(function () { if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = old; } });
+    }
+    wrap.querySelector('[data-draft]').onclick = function () { act('draft', this); };
+    wrap.querySelector('[data-submit]').onclick = function () { act('submit', this); };
+    return {
+      refresh: function (next) { s = next; var m = wrap.querySelector('.rc-mark-host'); if (m) { m.innerHTML = marksHtml(next); var g2 = m.querySelector('[data-goexams]'); if (g2) g2.onclick = function () { ctx.onOpenExams(ctx.card, next); }; } },
+      dirty: function () { return changed; },
+      destroy: function () { cpad.destroy(); spad.destroy(); }
+    };
+  }
+
+  /* ---------------------------------------------------------- open one card (tutor or desk) */
+  function openCard(o) {
+    /* o: { list: [card], index, who, cycle, savedSig(), onOpenExams, mineOf(card) } */
+    var S = { i: o.index, card: null, ink: {}, editors: {}, unsub: null, tab: null, drafts: {}, engrave: false };
+    var sh = sheet({
+      beforeClose: function () {
+        var dirty = Object.keys(S.editors).some(function (k) { return S.editors[k] && S.editors[k].dirty(); });
+        if (dirty && !global.confirm('You have changes that are not saved. Close anyway?')) return false;
+        stop();
+      }
+    });
+    sh.el.classList.add('rc');
+    function stop() { if (S.unsub) { S.unsub(); S.unsub = null; } Object.keys(S.editors).forEach(function (k) { if (S.editors[k] && S.editors[k].destroy) S.editors[k].destroy(); }); S.editors = {}; }
+    function go(i) {
+      var dirty = Object.keys(S.editors).some(function (k) { return S.editors[k] && S.editors[k].dirty(); });
+      if (dirty && !global.confirm('You have changes that are not saved. Move on anyway?')) return;
+      stop(); S.i = i; S.tab = null; S.drafts = {}; S.engrave = false; load();
+    }
+    function load() {
+      var base = o.list[S.i];
+      sh.head.innerHTML = '<b>' + esc(base.studentName) + '</b><small>' + esc([ksShort(base.keyStage), base.year != null ? 'Year ' + base.year : '', (S.i + 1) + ' of ' + o.list.length].filter(Boolean).join(' · ')) + '</small>';
+      sh.tools.innerHTML = '<button type="button" class="rc-btn sm" data-prev' + (S.i ? '' : ' disabled') + '><i class="fas fa-chevron-left"></i> Previous</button><button type="button" class="rc-btn sm" data-next' + (S.i < o.list.length - 1 ? '' : ' disabled') + '>Next <i class="fas fa-chevron-right"></i></button><button type="button" class="rc-btn sm" data-pdf><i class="fas fa-file-pdf"></i> PDF preview</button>';
+      sh.tools.querySelector('[data-prev]').onclick = function () { if (S.i) go(S.i - 1); };
+      sh.tools.querySelector('[data-next]').onclick = function () { if (S.i < o.list.length - 1) go(S.i + 1); };
+      sh.tools.querySelector('[data-pdf]').onclick = function () { downloadPdf(base.id, this); };
+      sh.body.innerHTML = '<div class="rc-paperwrap"><div class="rc-empty" style="border:0"><i class="fas fa-spinner fa-spin"></i>Opening the report card…</div></div><div class="rc-side"></div>';
+      /* Pull the latest marks first (quietly); the live listener shows the result. */
+      call('refresh', { cardId: base.id }).catch(function () {});
+      loadInk(base.id).then(function (ink) {
+        S.ink = ink;
+        S.unsub = FS().collection('reportCards').doc(base.id).onSnapshot(function (d) {
+          if (!d.exists) return;
+          var first = !S.card;
+          S.card = Object.assign({ id: d.id }, d.data());
+          o.list[S.i] = S.card;
+          if (first) renderSide(); else updateSide();
+          renderPaper();
+        }, function (e) { sh.body.innerHTML = '<div class="rc-empty"><i class="fas fa-lock"></i>' + esc(errText(e)) + '</div>'; });
+      });
+    }
+    function renderPaper() {
+      var mine = (o.highlightOf || o.mineOf)(S.card);
+      var ink = {}; Object.keys(S.ink || {}).forEach(function (k) { ink[k] = Object.assign({}, S.ink[k]); });
+      var card = Object.assign({}, S.card, { subjects: {}, principal: Object.assign({}, S.card.principal || {}) });
+      Object.keys(S.card.subjects || {}).forEach(function (k) { card.subjects[k] = Object.assign({}, S.card.subjects[k]); });
+      Object.keys(S.drafts).forEach(function (k) {
+        var dft = S.drafts[k]; if (!card.subjects[k] || card.subjects[k].state === 'submitted') return;
+        card.subjects[k].comment = dft.comment; card.subjects[k].hasCommentInk = !!dft.commentInk; card.subjects[k].hasSignature = !!dft.signature;
+        ink[k] = { commentInk: dft.commentInk, signature: dft.signature };
+      });
+      var pdraft = S.drafts.principal;
+      if (pdraft) { card.principal = Object.assign({}, card.principal, { remarks: pdraft.remarks }); }
+      var host = sh.body.querySelector('.rc-paperwrap');
+      var top = sh.body.scrollTop;
+      host.innerHTML = cardHtml(card, o.cycle, ink, { mine: mine, showDrafts: o.who.role === 'admin', principalEdit: o.who.role === 'admin', principalSig: pdraft ? pdraft.signature : undefined, engrave: S.engrave });
+      S.engrave = false;
+      sh.body.scrollTop = top;
+      if (S.tab) { var f = host.querySelector('[data-sk="' + S.tab + '"]'); if (f) f.classList.add('focus'); }
+    }
+    function sideSubjects() {
+      var mine = o.mineOf(S.card);
+      return subjectsOf(S.card).filter(function (x) { return mine.indexOf(x.key) !== -1; });
+    }
+    function renderSide() {
+      var side = sh.body.querySelector('.rc-side');
+      var subs = sideSubjects();
+      var h = '';
+      if (o.who.role === 'admin') h += '<div class="rc-panel" data-principal></div>';
+      if (subs.length) {
+        if (!S.tab) { var open = subs.filter(function (x) { return x.state !== 'submitted'; })[0]; S.tab = (open || subs[0]).key; }
+        h += '<div class="rc-panel"><h4><i class="fas fa-pen-to-square" style="color:#55BFB3"></i> ' + (o.who.role === 'admin' ? 'Subjects (send back, or complete for a tutor)' : 'Your part') + '<span class="r" data-progress></span></h4>' +
+          (subs.length > 1 ? '<div class="rc-tabs" data-tabs></div>' : '') + '<div data-editor></div></div>';
+      }
+      side.innerHTML = h || '<div class="rc-empty"><i class="fas fa-circle-info"></i>None of the subjects on this card are yours.</div>';
+      if (subs.length) mountEditor();
+      if (o.who.role === 'admin') principalPanel(side.querySelector('[data-principal]'));
+      updateSide();
+    }
+    function tabsHtml() {
+      return sideSubjects().map(function (x) {
+        var ic = x.state === 'submitted' ? 'circle-check' : (x.markState === 'ungraded' && !x.absent ? 'triangle-exclamation' : (x.state === 'draft' ? 'pen' : 'circle'));
+        var col = x.state === 'submitted' ? '#2EB872' : (x.markState === 'ungraded' && !x.absent ? '#E67E22' : '#9fb1ad');
+        return '<button type="button" class="rc-btn sm' + (x.key === S.tab ? ' pri' : '') + '" data-tab="' + esc(x.key) + '"><i class="fas fa-' + ic + '" style="color:' + (x.key === S.tab ? '#fff' : col) + '"></i> ' + esc(x.subjectName) + '</button>';
+      }).join('');
+    }
+    function updateSide() {
+      var tabs = sh.body.querySelector('[data-tabs]');
+      if (tabs) {
+        tabs.innerHTML = tabsHtml();
+        [].forEach.call(tabs.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () {
+          if (S.editors[S.tab] && S.editors[S.tab].dirty() && !global.confirm('Your changes to this subject are not saved. Switch anyway?')) return;
+          S.tab = b.dataset.tab; mountEditor(); updateSide(); renderPaper();
+          var f = sh.body.querySelector('.rc-paperwrap [data-sk="' + S.tab + '"]'); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }; });
+      }
+      var prog = sh.body.querySelector('[data-progress]');
+      var subs = sideSubjects();
+      if (prog) prog.innerHTML = '<span class="rc-chip ' + (subs.every(function (x) { return x.state === 'submitted'; }) ? 'ok' : 'grey') + '">' + subs.filter(function (x) { return x.state === 'submitted'; }).length + ' of ' + subs.length + ' done</span>';
+      var ed = S.editors[S.tab], cur = S.card.subjects[S.tab];
+      if (ed && cur) {
+        if (ed.state !== cur.state) mountEditor(); else ed.refresh(cur);
+      }
+      var pp = sh.body.querySelector('[data-principal]');
+      if (pp && pp._refresh) pp._refresh();
+    }
+    function mountEditor() {
+      var host = sh.body.querySelector('[data-editor]'); if (!host || !S.tab) return;
+      Object.keys(S.editors).forEach(function (k) { if (S.editors[k] && S.editors[k].destroy) S.editors[k].destroy(); });
+      S.editors = {};
+      delete S.drafts[S.tab];
+      var ed = subjectEditor(host, {
+        card: S.card, key: S.tab, who: o.who, ink: S.ink[S.tab] || {}, savedSig: o.savedSig(), cycleExamType: o.cycle && o.cycle.examType,
+        onOpenExams: o.onOpenExams ? function (card, s) { sh.close(); o.onOpenExams(card, s); } : null,
+        onPreview: function (k, d) { S.drafts[k] = d; renderPaper(); },
+        onSaved: function (action) {
+          loadInk(S.card.id).then(function (ink) {
+            S.ink = ink; delete S.drafts[S.tab];
+            if (action === 'submit') {
+              /* next subject of mine on this card that is still open, else the next student with work for me */
+              var next = sideSubjects().filter(function (x) { return x.key !== S.tab && S.card.subjects[x.key].state !== 'submitted'; })[0];
+              if (next) { S.tab = next.key; }
+              else if (o.autoNext) {
+                var j = o.list.findIndex(function (c, idx) { return idx > S.i && o.isTodo(c); });
+                if (j !== -1) { setTimeout(function () { go(j); }, 450); return; }
+              }
+            }
+            mountEditor(); updateSide(); renderPaper();
+          });
+        }
+      });
+      ed.state = S.card.subjects[S.tab].state;
+      S.editors[S.tab] = ed;
+    }
+
+    /* The Principal's part (desk only): remarks, signature, stamp. */
+    function principalPanel(box) {
+      var p = S.card.principal || {};
+      var allIn = subjectsOf(S.card).every(function (x) { return x.state === 'submitted'; });
+      var sig = null, ta = null, err = null, changed = false;
+      function draw() {
+        p = S.card.principal || {};
+        allIn = subjectsOf(S.card).every(function (x) { return x.state === 'submitted'; });
+        var left = subjectsOf(S.card).filter(function (x) { return x.state !== 'submitted'; });
+        box.innerHTML = '<h4><i class="fas fa-user-tie" style="color:#C9A23F"></i> Principal · ' + esc((o.cycle && o.cycle.principalName) || 'Sir Anthony Ngari') + '<span class="r">' + (p.signed && p.stamped ? '<span class="rc-chip blue"><i class="fas fa-stamp"></i> Signed and stamped</span>' : (p.signed ? '<span class="rc-chip gold">Signed</span>' : '')) + '</span></h4>' +
+          (allIn ? '' : '<div class="rc-note warn"><i class="fas fa-hourglass-half"></i><div>Waiting for ' + left.length + ' subject' + (left.length === 1 ? '' : 's') + ': ' + esc(left.map(function (x) { return x.subjectName + (x.tutorName ? ' (' + x.tutorName + ')' : ' (no tutor)'); }).join(', ')) + '. You can write remarks now; signing opens once every tutor has submitted.</div></div>') +
+          '<div class="rc-f"><label for="rcRem">Remarks</label><textarea id="rcRem" class="rc-ta" maxlength="1200" placeholder="A short personal remark for ' + esc(String(S.card.studentName || '').split(' ')[0]) + '">' + esc(p.remarks || '') + '</textarea></div>' +
+          '<b style="font-size:.84rem;color:#245F5A">Signature</b><div data-ppad></div>' +
+          '<div class="rc-pad-tools">' + (o.savedSig() ? '<button type="button" class="rc-btn sm" data-usesig><i class="fas fa-signature"></i> Use my saved signature</button>' : '') + '<label class="rc-check" style="font-size:.76rem"><input type="checkbox" data-remember checked> Remember my signature</label><span class="grow"></span><button type="button" class="rc-btn sm ghost" data-clear><i class="fas fa-eraser"></i> Clear</button></div>' +
+          '<div class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;min-height:1em"></div>' +
+          '<div style="display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end">' +
+          '<button type="button" class="rc-btn" data-save><i class="fas fa-floppy-disk"></i> Save remarks</button>' +
+          (p.signed && p.stamped ? '<button type="button" class="rc-btn danger" data-unsign><i class="fas fa-eraser"></i> Remove signature and stamp</button>' :
+            '<button type="button" class="rc-btn stamp" data-signstamp' + (allIn ? '' : ' disabled') + '><i class="fas fa-stamp"></i> Sign and engrave stamp</button>') +
+          '</div>' +
+          (p.signed && p.stamped ? '<button type="button" class="rc-btn pri" data-nextp><i class="fas fa-forward"></i> Next card waiting for the Principal</button>' : '');
+        ta = box.querySelector('textarea'); err = box.querySelector('.rc-err');
+        sig = Pad(box.querySelector('[data-ppad]'), { height: 130, base: true, placeholder: 'Principal’s signature', onChange: function () { changed = true; pv(); } });
+        var pi = S.ink.principal || {};
+        if (pi.signature) sig.set(pi.signature);
+        ta.oninput = function () { changed = true; pv(); };
+        box.querySelector('[data-clear]').onclick = function () { sig.clear(); };
+        var us = box.querySelector('[data-usesig]'); if (us) us.onclick = function () { sig.set(o.savedSig()).then(pv); changed = true; };
+        box.querySelector('[data-save]').onclick = function () { save(this, {}); };
+        var ss = box.querySelector('[data-signstamp]'); if (ss) ss.onclick = function () {
+          if (sig.empty()) { err.textContent = 'Sign in the signature box first.'; return; }
+          save(this, { sign: true, stamp: true }, true);
+        };
+        var un = box.querySelector('[data-unsign]'); if (un) un.onclick = function () { save(this, { sign: false, stamp: false }); };
+        var nx = box.querySelector('[data-nextp]'); if (nx) nx.onclick = function () {
+          var j = o.list.findIndex(function (c, idx) { return idx !== S.i && c.status === 'principal'; });
+          if (j === -1) alertBox('Every card that is ready has been signed and stamped. You can release them now.', 'All signed', 'success'); else go(j);
+        };
+        changed = false;
+      }
+      var t = null;
+      function pv() { clearTimeout(t); t = setTimeout(function () { S.drafts.principal = { remarks: ta.value.trim(), signature: sig.data() }; renderPaper(); }, 250); }
+      function save(btn, extra, engrave) {
+        err.textContent = '';
+        var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+        var payload = Object.assign({ cardId: S.card.id, remarks: ta.value.trim(), signature: sig.data() || null, remember: box.querySelector('[data-remember]').checked }, extra);
+        call('savePrincipal', payload).then(function () {
+          if (payload.remember && payload.signature && o.setSavedSig) o.setSavedSig(payload.signature);
+          return loadInk(S.card.id);
+        }).then(function (ink) {
+          S.ink = ink; delete S.drafts.principal; changed = false;
+          if (engrave) { S.engrave = true; toast('Signed and stamped.'); } else toast('Saved.');
+          if (sig) sig.destroy();
+          draw(); renderPaper();
+        }).catch(function (e) { err.textContent = errText(e); btn.disabled = false; btn.innerHTML = old; });
+      }
+      box._refresh = function () {
+        var p2 = S.card.principal || {};
+        var allIn2 = subjectsOf(S.card).every(function (x) { return x.state === 'submitted'; });
+        if (!changed && (p2.signed !== p.signed || p2.stamped !== p.stamped || allIn2 !== allIn || (p2.remarks || '') !== (p.remarks || ''))) { if (sig) sig.destroy(); draw(); }
+      };
+      draw();
+    }
+    load();
+    return sh;
+  }
+
+  /* ---------------------------------------------------------- shared list pieces */
+  function cyclePicker(cycles, cur) {
+    var open = cycles.filter(function (c) { return c.status !== 'closed'; }), past = cycles.filter(function (c) { return c.status === 'closed'; });
+    function opt(c) { return '<option value="' + esc(c.id) + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.title + (c.status === 'released' ? ' (released)' : '')) + '</option>'; }
+    return '<select data-cycle style="font:inherit;font-size:.85rem;font-weight:700;padding:.45rem .7rem;border:1.5px solid rgba(38,51,49,.14);border-radius:10px;background:#fff;color:#245F5A;max-width:100%">' +
+      (open.length ? '<optgroup label="Current">' + open.map(opt).join('') + '</optgroup>' : '') + (past.length ? '<optgroup label="Past report periods">' + past.map(opt).join('') + '</optgroup>' : '') + '</select>';
+  }
+  function filterBar(F, cards, opts) {
+    var ks = {}, yrs = {}, subs = {}, tutors = {};
+    cards.forEach(function (c) {
+      if (c.keyStage) ks[c.keyStage] = 1;
+      if (c.year != null) yrs[c.year] = 1;
+      subjectsOf(c).forEach(function (s) { if (!opts.mineOnly || s.tutorId === opts.uid) subs[s.key] = s.subjectName; if (s.tutorId) tutors[s.tutorId] = s.tutorName || 'Tutor'; });
+    });
+    function sel(name, label, map, val, fmt) {
+      var keys = Object.keys(map).sort(function (a, b) { return fmt ? (Number(a) - Number(b)) : String(map[a]).localeCompare(String(map[b])); });
+      return '<select data-f="' + name + '" aria-label="' + label + '"><option value="">' + label + '</option>' + keys.map(function (k) { return '<option value="' + esc(k) + '"' + (String(val) === String(k) ? ' selected' : '') + '>' + esc(fmt ? fmt(k) : map[k]) + '</option>'; }).join('') + '</select>';
+    }
+    return '<div class="rc-filters"><input type="search" data-f="q" placeholder="Search a student" value="' + esc(F.q || '') + '">' +
+      sel('ks', 'All Key Stages', ks, F.ks, function (k) { return ksShort(k); }) +
+      sel('year', 'All Years', yrs, F.year, function (k) { return 'Year ' + k; }) +
+      sel('subject', opts.mineOnly ? 'All my subjects' : 'All subjects', subs, F.subject) +
+      (opts.tutorFilter ? sel('tutor', 'All tutors', tutors, F.tutor) : '') + '</div>';
+  }
+  function bindFilters(root, F, render) {
+    [].forEach.call(root.querySelectorAll('[data-f]'), function (el) {
+      var ev = el.tagName === 'INPUT' ? 'input' : 'change';
+      el.addEventListener(ev, function () {
+        F[el.dataset.f] = el.value;
+        if (el.tagName === 'INPUT') { clearTimeout(F._t); F._t = setTimeout(function () { render(true); }, 180); } else render();
+      });
+    });
+  }
+  function passes(c, F, uid) {
+    if (F.q && String(c.studentName || '').toLowerCase().indexOf(F.q.toLowerCase().trim()) === -1) return false;
+    if (F.ks && c.keyStage !== F.ks) return false;
+    if (F.year && String(c.year) !== String(F.year)) return false;
+    if (F.subject && !(c.subjects || {})[F.subject]) return false;
+    if (F.subject && uid && c.subjects[F.subject].tutorId !== uid) return false;
+    if (F.tutor && (c.tutorIds || []).indexOf(F.tutor) === -1) return false;
+    return true;
+  }
+  function savedSignature(uid) {
+    return FS().collection('reportSignatures').doc(uid).get().then(function (d) { return d.exists ? d.data().signature || null : null; }).catch(function () { return null; });
+  }
+
+  /* ---------------------------------------------------------- tutor */
+  function mountTutor(host, opts) {
+    style();
+    opts = opts || {};
+    var S = { cycles: [], cycleId: null, cards: [], loading: true, unsubC: null, unsubK: null, sig: null, lane: 'todo' };
+    var F = {};
+    host.innerHTML = '<div class="rc"><div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading report cards…</div></div>';
+    var root = host.firstChild;
+    savedSignature(opts.uid).then(function (s) { S.sig = s; });
+
+    S.unsubC = FS().collection('reportCycles').orderBy('generatedAt', 'desc').limit(30).onSnapshot(function (snap) {
+      S.cycles = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      if (!S.cycleId || !S.cycles.some(function (c) { return c.id === S.cycleId; })) {
+        var cur = S.cycles.filter(function (c) { return c.status === 'open'; })[0] || S.cycles.filter(function (c) { return c.status !== 'closed'; })[0] || S.cycles[0];
+        pick(cur ? cur.id : null);
+      } else render();
+    }, function (e) { root.innerHTML = '<div class="rc-empty"><i class="fas fa-lock"></i>Report cards could not load: ' + esc(errText(e)) + '</div>'; });
+
+    function pick(id) {
+      S.cycleId = id; S.cards = []; S.loading = !!id;
+      if (S.unsubK) { S.unsubK(); S.unsubK = null; }
+      if (!id) { S.loading = false; render(); return; }
+      render();
+      S.unsubK = FS().collection('reportCards').where('tutorIds', 'array-contains', opts.uid).where('cycleId', '==', id).onSnapshot(function (snap) {
+        S.cards = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return String(a.studentName).localeCompare(String(b.studentName)); });
+        S.loading = false; render();
+      }, function (e) { S.loading = false; root.innerHTML = '<div class="rc-empty"><i class="fas fa-triangle-exclamation"></i>' + esc(errText(e)) + '</div>'; });
+    }
+    function mine(c) { return subjectsOf(c).filter(function (s) { return s.tutorId === opts.uid; }); }
+    function todo(c) { return !c.released && mine(c).some(function (s) { return s.state !== 'submitted'; }); }
+    function render(keepFocus) {
+      var cyc = S.cycles.filter(function (c) { return c.id === S.cycleId; })[0];
+      if (!S.cycles.length || !cyc) {
+        root.innerHTML = '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3><div class="sub">When the Studio Desk generates report cards for an exam series, your students appear here for your grade check, comment and signature.</div></div></div><div class="rc-empty"><i class="fas fa-award"></i>No report cards yet.</div>';
+        return;
+      }
+      var closed = cyc.status === 'closed';
+      var all = S.cards;
+      var mineSubs = 0, doneSubs = 0, needGrade = 0;
+      all.forEach(function (c) { mine(c).forEach(function (s) { mineSubs++; if (s.state === 'submitted') doneSubs++; else if (s.markState === 'ungraded' && !s.absent) needGrade++; }); });
+      var list = all.filter(function (c) { return passes(c, F, opts.uid); });
+      var todoL = list.filter(todo), doneL = list.filter(function (c) { return !todo(c); });
+      var pct = mineSubs ? Math.round(doneSubs / mineSubs * 100) : 0;
+      var dl = cyc.tutorDeadline ? '<span class="rc-chip ' + (cyc.tutorDeadline < todayStr() && doneSubs < mineSubs ? 'red' : 'gold') + '"><i class="fas fa-clock"></i> Submit by ' + esc(dayStr(cyc.tutorDeadline)) + '</span>' : '';
+      var h = '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3><div class="sub">Check each grade, write your comment, sign and submit for review. Marks come straight from the exams you graded.</div></div>' +
+        '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">' + cyclePicker(S.cycles, S.cycleId) + '</div></div>' +
+        '<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><span class="rc-chip"><i class="fas fa-calendar-day"></i> ' + esc([cyc.term, cyc.academicYear].filter(Boolean).join(' · ') || 'Report period') + '</span>' +
+        (cyc.examType && cyc.examType !== 'all' ? '<span class="rc-chip grey">' + esc(cyc.examType) + ' exams</span>' : '') + dl +
+        (closed ? '<span class="rc-chip grey"><i class="fas fa-lock"></i> Closed</span>' : (cyc.status === 'released' ? '<span class="rc-chip blue"><i class="fas fa-paper-plane"></i> Released</span>' : '')) + '</div>';
+      if (S.loading) { root.innerHTML = h + '<div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading your students…</div>'; bindTop(); return; }
+      h += '<div class="rc-tiles">' +
+        tile('fa-user-graduate', 'My students', all.length, 'on this report') +
+        tile('fa-hourglass-half', 'To do', all.filter(todo).length, 'students waiting for you') +
+        tile('fa-triangle-exclamation', 'Need a grade', needGrade, needGrade ? 'grade them in the Exams panel' : 'every paper is graded') +
+        '<div class="rc-tile"><div class="l"><i class="fas fa-circle-check"></i> Done</div><div class="v">' + pct + '%</div><div class="rc-prog" style="margin-top:.35rem"><span style="width:' + pct + '%"></span></div><div class="s" style="margin-top:.25rem">' + doneSubs + ' of ' + mineSubs + ' subjects submitted</div></div></div>';
+      if (!all.length) { root.innerHTML = h + '<div class="rc-empty"><i class="fas fa-user-graduate"></i>None of your students are on this report.</div>'; bindTop(); return; }
+      h += filterBar(F, all, { mineOnly: true, uid: opts.uid });
+      h += '<div class="rc-list">' + (todoL.length ? todoL.map(row).join('') : '<div class="rc-empty"><i class="fas fa-champagne-glasses"></i>' + (all.filter(todo).length ? 'Nobody matches these filters.' : 'All done! Every report card of yours is submitted for review.') + '</div>') + '</div>';
+      h += '<details class="rc-pad-done"' + (S.doneOpen ? ' open' : '') + '><summary><i class="fas fa-folder-closed" style="color:#2EB872"></i> Done report cards <span class="rc-chip ok">' + doneL.length + '</span></summary><div class="rc-list">' + (doneL.length ? doneL.map(row).join('') : '<div class="rc-empty" style="border:0">Submitted report cards move here.</div>') + '</div></details>';
+      var focusEl = keepFocus && document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+      root.innerHTML = h;
+      bindTop();
+      bindFilters(root, F, render);
+      if (focusEl) { var el = root.querySelector('[data-f="' + focusEl + '"]'); if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } }
+      root.querySelector('.rc-pad-done').ontoggle = function () { S.doneOpen = this.open; };
+      [].forEach.call(root.querySelectorAll('[data-card]'), function (r) {
+        r.onclick = function () {
+          if (closed) { alertBox('This report period is closed.', 'Report cards'); return; }
+          var ordered = todoL.concat(doneL);
+          var idx = ordered.findIndex(function (c) { return c.id === r.dataset.card; });
+          openCard({ list: ordered, index: idx, who: { uid: opts.uid, name: opts.name, role: 'tutor' }, cycle: cyc, autoNext: true, isTodo: todo,
+            mineOf: function (c) { return mine(c).map(function (s) { return s.key; }); },
+            savedSig: function () { return S.sig; }, setSavedSig: function (x) { S.sig = x; },
+            onOpenExams: opts.onOpenExams || null });
+        };
+      });
+    }
+    function row(c) {
+      var my = mine(c);
+      var chips = my.map(function (s) {
+        if (s.state === 'submitted') return '<span class="rc-chip ok"><i class="fas fa-circle-check"></i> ' + esc(s.subjectName) + (s.grade ? ' · ' + esc(s.grade) : '') + '</span>';
+        if (s.markState === 'ungraded' && !s.absent) return '<span class="rc-chip warn"><i class="fas fa-triangle-exclamation"></i> ' + esc(s.subjectName) + ' · not graded</span>';
+        if (s.markState === 'none') return '<span class="rc-chip grey">' + esc(s.subjectName) + ' · no exam</span>';
+        return '<span class="rc-chip">' + esc(s.subjectName) + (s.pct != null ? ' · ' + num(s.pct) + '% ' + esc(s.grade) : '') + (s.state === 'draft' ? ' · draft' : '') + '</span>';
+      }).join('');
+      var done = !todo(c);
+      return '<div class="rc-row" data-card="' + esc(c.id) + '" role="button" tabindex="0"><div class="rc-av">' + esc(initials(c.studentName)) + '</div>' +
+        '<div style="min-width:0"><div class="nm">' + esc(c.studentName) + '</div><div class="mt">' + esc([ksShort(c.keyStage), c.year != null ? 'Year ' + c.year : ''].filter(Boolean).join(' · ')) + '</div><div class="rc-chips">' + chips + '</div></div>' +
+        '<div>' + (done ? '<span class="rc-chip ok"><i class="fas fa-check"></i> Submitted</span>' : '<span class="rc-btn sm pri"><i class="fas fa-pen-to-square"></i> Open</span>') + '</div></div>';
+    }
+    function bindTop() { var s = root.querySelector('[data-cycle]'); if (s) s.onchange = function () { pick(s.value); }; }
+    return { destroy: function () { if (S.unsubC) S.unsubC(); if (S.unsubK) S.unsubK(); } };
+  }
+  function tile(ic, l, v, s) { return '<div class="rc-tile"><div class="l"><i class="fas ' + ic + '"></i> ' + esc(l) + '</div><div class="v">' + esc(v) + '</div><div class="s">' + esc(s || '') + '</div></div>'; }
+
+  /* ---------------------------------------------------------- admin */
+  var STATUS = {
+    tutors: { label: 'Waiting for tutors', chip: 'warn', icon: 'hourglass-half' },
+    principal: { label: 'Ready for the Principal', chip: 'gold', icon: 'user-tie' },
+    ready: { label: 'Signed and stamped', chip: 'blue', icon: 'stamp' },
+    released: { label: 'Released', chip: 'ok', icon: 'paper-plane' }
+  };
+  function mountAdmin(host, opts) {
+    style();
+    opts = opts || {};
+    var S = { cycles: [], cycleId: null, cards: [], unsubC: null, unsubK: null, sig: null, lane: 'all', tab: 'students' };
+    var F = {};
+    host.innerHTML = '<div class="rc"><div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading report cards…</div></div>';
+    var root = host.firstChild;
+    savedSignature(opts.uid).then(function (s) { S.sig = s; if (S.cycleId) render(); });
+    S.unsubC = FS().collection('reportCycles').orderBy('generatedAt', 'desc').limit(60).onSnapshot(function (snap) {
+      S.cycles = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      render();
+    }, function (e) { root.innerHTML = '<div class="rc-empty"><i class="fas fa-lock"></i>' + esc(errText(e)) + '</div>'; });
+
+    function open(id) {
+      S.cycleId = id; S.cards = []; S.loading = true; S.lane = 'all'; S.tab = 'students';
+      if (S.unsubK) { S.unsubK(); S.unsubK = null; }
+      if (!id) { render(); return; }
+      render();
+      S.unsubK = FS().collection('reportCards').where('cycleId', '==', id).onSnapshot(function (snap) {
+        S.cards = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return String(a.studentName).localeCompare(String(b.studentName)); });
+        S.loading = false; render();
+      }, function (e) { S.loading = false; alertBox(errText(e), 'Report cards', 'error'); });
+    }
+    function render(keepFocus) { if (!S.cycleId) listView(); else cycleView(keepFocus); }
+
+    function listView() {
+      var cur = S.cycles.filter(function (c) { return c.status !== 'closed'; }), past = S.cycles.filter(function (c) { return c.status === 'closed'; });
+      var h = '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3><div class="sub">Generate the report cards for an exam series. Tutors check grades, comment and sign; the Principal adds remarks, signs and stamps; then release them all at once to students and parents.</div></div>' +
+        '<button type="button" class="rc-btn pri" data-gen><i class="fas fa-wand-magic-sparkles"></i> Generate report cards</button></div>';
+      h += cur.length ? '<div class="rc-list">' + cur.map(cycleCard).join('') + '</div>' : '<div class="rc-empty"><i class="fas fa-award"></i>No report period is open. Press <b>Generate report cards</b> when an exam series has been marked.</div>';
+      if (past.length) h += '<details class="rc-pad-done"><summary><i class="fas fa-box-archive" style="color:#5A6E6A"></i> Past report periods <span class="rc-chip grey">' + past.length + '</span></summary><div class="rc-list">' + past.map(cycleCard).join('') + '</div></details>';
+      root.innerHTML = h;
+      root.querySelector('[data-gen]').onclick = generateDialog;
+      [].forEach.call(root.querySelectorAll('[data-cyc]'), function (el) { el.onclick = function () { open(el.dataset.cyc); }; });
+    }
+    function cycleCard(c) {
+      var k = c.counts || {};
+      var subPct = k.subjects ? Math.round((k.submitted || 0) / k.subjects * 100) : 0;
+      var chip = c.status === 'closed' ? '<span class="rc-chip grey"><i class="fas fa-lock"></i> Closed</span>' : (c.status === 'released' ? '<span class="rc-chip blue"><i class="fas fa-paper-plane"></i> Released</span>' : '<span class="rc-chip ok"><i class="fas fa-circle-dot"></i> Open</span>');
+      return '<div class="rc-cycle ' + esc(c.status || '') + '" data-cyc="' + esc(c.id) + '" role="button" tabindex="0">' +
+        '<div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap"><div><b>' + esc(c.title) + '</b><br><small>' + esc([c.term, c.academicYear, c.examType && c.examType !== 'all' ? c.examType + ' exams' : 'All exams', c.from && c.to ? dayStr(c.from) + ' to ' + dayStr(c.to) : ''].filter(Boolean).join(' · ')) + '</small></div><div class="rc-chips" style="margin:0">' + chip + '</div></div>' +
+        '<div class="rc-prog"><span style="width:' + subPct + '%"></span></div>' +
+        '<div class="rc-chips" style="margin:0"><span class="rc-chip">' + (k.students || 0) + ' students</span><span class="rc-chip ' + (subPct === 100 ? 'ok' : 'grey') + '">' + (k.submitted || 0) + ' / ' + (k.subjects || 0) + ' subjects in</span>' +
+        (k.waitingPrincipal ? '<span class="rc-chip gold">' + k.waitingPrincipal + ' for the Principal</span>' : '') + (k.ready ? '<span class="rc-chip blue">' + k.ready + ' ready to release</span>' : '') + (k.released ? '<span class="rc-chip ok">' + k.released + ' released</span>' : '') + '</div></div>';
+    }
+
+    function cycleView(keepFocus) {
+      var c = S.cycles.filter(function (x) { return x.id === S.cycleId; })[0];
+      if (!c) { S.cycleId = null; return listView(); }
+      var closed = c.status === 'closed';
+      var cards = S.cards;
+      var by = { tutors: [], principal: [], ready: [], released: [] };
+      cards.forEach(function (x) { (by[x.status] || by.tutors).push(x); });
+      var subjTotal = 0, subjIn = 0;
+      cards.forEach(function (x) { var k = x.counts || {}; subjTotal += k.subjects || 0; subjIn += k.submitted || 0; });
+      var pct = subjTotal ? Math.round(subjIn / subjTotal * 100) : 0;
+      var h = '<div class="rc-bar"><div><button type="button" class="rc-btn sm ghost" data-back><i class="fas fa-arrow-left"></i> All report periods</button>' +
+        '<h3 style="margin-top:.35rem"><i class="fas fa-award" style="color:#C9A23F"></i> ' + esc(c.title) + '</h3><div class="sub">' + esc([c.term, c.academicYear, c.examType && c.examType !== 'all' ? c.examType + ' exams' : 'All exams', c.from && c.to ? dayStr(c.from) + ' to ' + dayStr(c.to) : '', c.tutorDeadline ? 'tutors by ' + dayStr(c.tutorDeadline) : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<div style="display:flex;gap:.4rem;flex-wrap:wrap">' +
+        (closed ? '<button type="button" class="rc-btn" data-reopen><i class="fas fa-lock-open"></i> Reopen</button>' :
+          '<button type="button" class="rc-btn" data-sync title="Adds students who joined since and brings marks up to date. Nothing submitted is changed."><i class="fas fa-rotate"></i> Update students and marks</button>' +
+          '<button type="button" class="rc-btn stamp" data-signall' + (by.principal.length ? '' : ' disabled') + '><i class="fas fa-stamp"></i> Sign and stamp all ready (' + by.principal.length + ')</button>' +
+          '<button type="button" class="rc-btn pri" data-release' + (by.ready.length ? '' : ' disabled') + '><i class="fas fa-paper-plane"></i> Release report cards (' + by.ready.length + ')</button>') +
+        '<button type="button" class="rc-btn sm ghost" data-more title="More"><i class="fas fa-ellipsis"></i></button></div></div>';
+      if (S.loading) { root.innerHTML = h + '<div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading report cards…</div>'; bindHead(c); return; }
+      h += '<div class="rc-tiles">' +
+        tile('fa-user-graduate', 'Students', cards.length, 'report cards') +
+        '<div class="rc-tile"><div class="l"><i class="fas fa-chalkboard-user"></i> Tutors</div><div class="v">' + pct + '%</div><div class="rc-prog" style="margin-top:.35rem"><span style="width:' + pct + '%"></span></div><div class="s" style="margin-top:.25rem">' + subjIn + ' of ' + subjTotal + ' subjects submitted</div></div>' +
+        tile('fa-hourglass-half', 'Waiting for tutors', by.tutors.length, '') +
+        tile('fa-user-tie', 'For the Principal', by.principal.length, 'all subjects in') +
+        tile('fa-stamp', 'Signed and stamped', by.ready.length, 'ready to release') +
+        tile('fa-paper-plane', 'Released', by.released.length, 'sent to families') + '</div>';
+      if (!S.sig && !closed) h += '<div class="rc-note"><i class="fas fa-signature"></i><div>Tip: sign the first card with <b>Remember my signature</b> ticked. After that you can sign each card with one tap, or <b>Sign and stamp all ready</b> at once.</div></div>';
+      h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button></div>';
+      if (S.tab === 'tutors') h += tutorsTable(cards);
+      else {
+        var list = cards.filter(function (x) { return passes(x, F); });
+        var lanes = [['all', 'All', list.length]].concat(['tutors', 'principal', 'ready', 'released'].map(function (k) { return [k, STATUS[k].label, list.filter(function (x) { return x.status === k; }).length]; }));
+        h += filterBar(F, cards, { tutorFilter: true });
+        h += '<div class="rc-seg" data-lanes>' + lanes.map(function (l) { return '<button type="button" data-l="' + l[0] + '" class="' + (S.lane === l[0] ? 'on' : '') + '">' + esc(l[1]) + ' <span class="n">' + l[2] + '</span></button>'; }).join('') + '</div>';
+        var shown = list.filter(function (x) { return S.lane === 'all' || x.status === S.lane; });
+        h += '<div class="rc-list">' + (shown.length ? shown.map(adminRow).join('') : '<div class="rc-empty"><i class="fas fa-filter"></i>No report cards here.</div>') + '</div>';
+        S.shown = shown;
+      }
+      var focusEl = keepFocus && document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+      root.innerHTML = h;
+      bindHead(c);
+      bindFilters(root, F, render);
+      if (focusEl) { var el = root.querySelector('[data-f="' + focusEl + '"]'); if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } }
+      [].forEach.call(root.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { S.tab = b.dataset.t; render(); }; });
+      [].forEach.call(root.querySelectorAll('[data-l]'), function (b) { b.onclick = function () { S.lane = b.dataset.l; render(); }; });
+      [].forEach.call(root.querySelectorAll('[data-tutor]'), function (r) { r.onclick = function () { F.tutor = r.dataset.tutor; S.tab = 'students'; S.lane = 'all'; render(); }; });
+      [].forEach.call(root.querySelectorAll('[data-card]'), function (r) {
+        r.onclick = function () {
+          var list2 = S.shown || cards;
+          var idx = list2.findIndex(function (x) { return x.id === r.dataset.card; });
+          openCard({ list: list2.slice(), index: idx, who: { uid: opts.uid, name: opts.name || 'Studio Desk', role: 'admin' }, cycle: c,
+            mineOf: function (card) { return subjectsOf(card).map(function (s) { return s.key; }); }, highlightOf: function () { return []; },
+            savedSig: function () { return S.sig; }, setSavedSig: function (x) { S.sig = x; },
+            onOpenExams: opts.onOpenExams || null });
+        };
+      });
+    }
+    function adminRow(x) {
+      var st = STATUS[x.status] || STATUS.tutors;
+      var dots = subjectsOf(x).map(function (s) {
+        var cls = s.state === 'submitted' ? 'submitted' : (s.markState === 'ungraded' && !s.absent ? 'ungraded' : (s.state === 'draft' ? 'draft' : ''));
+        var t = s.subjectName + ': ' + (s.state === 'submitted' ? 'submitted by ' + (s.submittedByName || s.tutorName) : (s.markState === 'ungraded' && !s.absent ? 'exam not graded' : (s.state === 'draft' ? 'draft' : 'waiting')) + (s.tutorName ? ' (' + s.tutorName + ')' : ' (no tutor)'));
+        return '<span class="rc-dot ' + cls + '" title="' + esc(t) + '"></span>';
+      }).join('');
+      var k = x.counts || {};
+      return '<div class="rc-row" data-card="' + esc(x.id) + '" role="button" tabindex="0"><div class="rc-av">' + esc(initials(x.studentName)) + '</div>' +
+        '<div style="min-width:0"><div class="nm">' + esc(x.studentName) + '</div><div class="mt">' + esc([ksShort(x.keyStage), x.year != null ? 'Year ' + x.year : '', (k.submitted || 0) + ' of ' + (k.subjects || 0) + ' subjects in', x.overall && x.overall.pct != null ? 'overall ' + Math.round(x.overall.pct) + '% ' + x.overall.grade : ''].filter(Boolean).join(' · ')) + '</div><div class="rc-dots">' + dots + '</div></div>' +
+        '<div><span class="rc-chip ' + st.chip + '"><i class="fas fa-' + st.icon + '"></i> ' + esc(st.label) + '</span></div></div>';
+    }
+    function tutorsTable(cards) {
+      var T = {};
+      cards.forEach(function (x) {
+        subjectsOf(x).forEach(function (s) {
+          var id = s.tutorId || '_none';
+          var t = T[id] = T[id] || { id: id, name: s.tutorId ? (s.tutorName || 'Tutor') : 'No tutor assigned', students: {}, total: 0, done: 0, draft: 0, ungraded: 0, last: 0, subjects: {} };
+          t.students[x.studentId] = 1; t.total++; t.subjects[s.subjectName] = 1;
+          if (s.state === 'submitted') { t.done++; var ms = toDate(s.submittedAt); if (ms && ms.getTime() > t.last) t.last = ms.getTime(); }
+          else { if (s.state === 'draft') t.draft++; if (s.markState === 'ungraded' && !s.absent) t.ungraded++; }
+        });
+      });
+      var rows = Object.keys(T).map(function (k) { return T[k]; }).sort(function (a, b) { return (a.done / a.total) - (b.done / b.total) || a.name.localeCompare(b.name); });
+      if (!rows.length) return '<div class="rc-empty">No tutors on this report.</div>';
+      return '<div class="rc-scroll"><table class="rc-table"><thead><tr><th>Tutor</th><th>Subjects</th><th>Students</th><th>Signed and remarked</th><th>Still to do</th><th>Last submitted</th><th></th></tr></thead><tbody>' +
+        rows.map(function (t) {
+          var p = Math.round(t.done / t.total * 100), left = t.total - t.done;
+          return '<tr class="click" data-tutor="' + esc(t.id === '_none' ? '' : t.id) + '"><td><b style="color:#245F5A">' + esc(t.name) + '</b></td><td style="font-size:.76rem;color:#5A6E6A">' + esc(Object.keys(t.subjects).sort().join(', ')) + '</td><td>' + Object.keys(t.students).length + '</td>' +
+            '<td style="min-width:150px"><div class="rc-prog"><span style="width:' + p + '%"></span></div><small style="color:#5A6E6A">' + t.done + ' of ' + t.total + ' (' + p + '%)</small></td>' +
+            '<td>' + (left ? '<span class="rc-chip warn">' + left + ' left</span>' + (t.ungraded ? ' <span class="rc-chip red">' + t.ungraded + ' not graded</span>' : '') + (t.draft ? ' <span class="rc-chip grey">' + t.draft + ' draft' + (t.draft === 1 ? '' : 's') + '</span>' : '') : '<span class="rc-chip ok"><i class="fas fa-circle-check"></i> All signed</span>') + '</td>' +
+            '<td style="font-size:.78rem">' + (t.last ? esc(fmtDate(new Date(t.last))) : '–') + '</td><td><span class="rc-btn sm ghost">Students <i class="fas fa-chevron-right"></i></span></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    function bindHead(c) {
+      var b = root.querySelector('[data-back]'); if (b) b.onclick = function () { if (S.unsubK) { S.unsubK(); S.unsubK = null; } S.cycleId = null; F = {}; render(); };
+      var sy = root.querySelector('[data-sync]'); if (sy) sy.onclick = function () { busy(sy, 'Updating…', call('sync', { cycleId: c.id }).then(function (r) { toast('Updated: ' + r.students + ' students, ' + r.marked + ' subjects with marks' + (r.tutorsTold ? ', ' + r.tutorsTold + ' tutors told' : '') + '.'); })); };
+      var sa = root.querySelector('[data-signall]'); if (sa) sa.onclick = function () {
+        if (!S.sig) { alertBox('Save your signature first: open one card, sign it with "Remember my signature" ticked, then use this button for the rest.', 'Signature needed'); return; }
+        var n = S.cards.filter(function (x) { return x.status === 'principal'; }).length;
+        confirmBox('Sign and stamp ' + n + ' report card' + (n === 1 ? '' : 's') + ' with your saved signature and today’s date? Remarks you have written stay; cards without remarks are signed without them.', { confirmLabel: 'Sign and stamp', title: 'Sign and stamp all' }).then(function (ok) {
+          if (!ok) return;
+          busy(sa, 'Signing…', call('signAll', { cycleId: c.id, stamp: true }).then(function (r) { toast(r.signed + ' report card' + (r.signed === 1 ? '' : 's') + ' signed and stamped.'); }));
+        });
+      };
+      var rl = root.querySelector('[data-release]'); if (rl) rl.onclick = function () { releaseDialog(c); };
+      var ro = root.querySelector('[data-reopen]'); if (ro) ro.onclick = function () { busy(ro, 'Opening…', call('close', { cycleId: c.id, reopen: true })); };
+      var mo = root.querySelector('[data-more]'); if (mo) mo.onclick = function () { moreDialog(c); };
+    }
+    function busy(btn, text, p) {
+      var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + text;
+      return p.catch(function (e) { alertBox(errText(e), 'Report cards', 'error'); }).then(function () { if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = old; } });
+    }
+
+    function releaseDialog(c) {
+      var ready = S.cards.filter(function (x) { return x.status === 'ready'; });
+      var notReady = S.cards.filter(function (x) { return x.status === 'tutors' || x.status === 'principal'; });
+      var m = modal('Release report cards',
+        '<div class="rc-note ok"><i class="fas fa-paper-plane"></i><div><b>' + ready.length + ' report card' + (ready.length === 1 ? '' : 's') + '</b> signed and stamped will be released now. Each student and their parents get a notification and an email with the PDF, and the card appears in their Exams tab.</div></div>' +
+        (notReady.length ? '<div class="rc-note warn"><i class="fas fa-hourglass-half"></i><div><b>' + notReady.length + ' not ready</b> stay back and can be released later: ' + esc(notReady.slice(0, 12).map(function (x) { return x.studentName; }).join(', ')) + (notReady.length > 12 ? ' and ' + (notReady.length - 12) + ' more' : '') + '.</div></div>' : '') +
+        '<div class="rc-note"><i class="fas fa-shield-halved"></i><div>Emails that fail are retried automatically for the next few hours, so nobody is missed. A released card can no longer be changed.</div></div>',
+        '<span class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;margin-right:auto"></span><button type="button" class="rc-btn" data-x>Cancel</button><button type="button" class="rc-btn pri" data-go><i class="fas fa-paper-plane"></i> Release ' + ready.length + ' now</button>');
+      m.foot.querySelector('[data-x]').onclick = m.close;
+      m.foot.querySelector('[data-go]').onclick = function () {
+        var btn = this; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Releasing and sending…';
+        call('release', { cycleId: c.id }).then(function (r) {
+          m.close();
+          alertBox(r.released + ' report card' + (r.released === 1 ? '' : 's') + ' released. ' + r.sent + ' email' + (r.sent === 1 ? '' : 's') + ' sent so far' + (r.queued > r.sent ? '; the rest go out over the next minutes and are retried if they fail.' : '.') + (r.notReady && r.notReady.length ? '\n\nStill not ready: ' + r.notReady.length + '.' : ''), 'Report cards released', 'success');
+        }).catch(function (e) { m.foot.querySelector('.rc-err').textContent = errText(e); btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Try again'; });
+      };
+    }
+
+    function moreDialog(c) {
+      var m = modal('Report period settings',
+        '<div class="rc-grid2"><div class="rc-f"><label>Title</label><input data-k="title" maxlength="120" value="' + esc(c.title) + '"></div><div class="rc-f"><label>Term</label><input data-k="term" maxlength="60" value="' + esc(c.term || '') + '"></div>' +
+        '<div class="rc-f"><label>Academic year</label><input data-k="academicYear" maxlength="20" value="' + esc(c.academicYear || '') + '"></div><div class="rc-f"><label>Tutors submit by</label><input type="date" data-k="tutorDeadline" value="' + esc(c.tutorDeadline || '') + '"></div>' +
+        '<div class="rc-f"><label>Next term begins</label><input type="date" data-k="nextTermBegins" value="' + esc(c.nextTermBegins || '') + '"></div><div class="rc-f"><label>Grading scale</label><select data-k="scale"><option value="letters"' + (c.scale !== 'numbers' ? ' selected' : '') + '>A* to U</option><option value="numbers"' + (c.scale === 'numbers' ? ' selected' : '') + '>9 to 1</option></select></div>' +
+        '<div class="rc-f"><label>Principal</label><input data-k="principalName" maxlength="80" value="' + esc(c.principalName || 'Sir Anthony Ngari') + '"></div><div class="rc-f"><label>Principal’s title</label><input data-k="principalTitle" maxlength="60" value="' + esc(c.principalTitle || 'Principal') + '"></div></div>' +
+        '<div class="rc-panel" style="background:#F1F9F7"><h4><i class="fas fa-envelope-circle-check" style="color:#55BFB3"></i> Delivery to families</h4><div data-deliv style="font-size:.82rem;color:#5A6E6A">Checking…</div></div>' +
+        (c.status !== 'closed' ? '<div class="rc-note"><i class="fas fa-box-archive"></i><div><b>When this report period is over</b>, close it. It moves to Past report periods (nothing is deleted, released cards stay with families) and you generate a new one for the next exams.</div></div>' : ''),
+        '<span class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;margin-right:auto"></span>' + (c.status !== 'closed' ? '<button type="button" class="rc-btn danger" data-close><i class="fas fa-box-archive"></i> Close this report period</button>' : '') + '<button type="button" class="rc-btn pri" data-save><i class="fas fa-floppy-disk"></i> Save</button>', true);
+      call('deliveries', { cycleId: c.id }).then(function (d) {
+        var box = m.body.querySelector('[data-deliv]'); if (!box) return;
+        var bad = (d.failed || 0) + (d.gave_up || 0);
+        box.innerHTML = '<div class="rc-chips"><span class="rc-chip ok">' + d.sent + ' sent</span><span class="rc-chip grey">' + d.pending + ' waiting</span>' + (d.held ? '<span class="rc-chip gold">' + d.held + ' held by developer mode</span>' : '') + (bad ? '<span class="rc-chip red">' + bad + ' failed (retrying)</span>' : '') + '</div>' +
+          (bad ? '<button type="button" class="rc-btn sm" data-retry style="margin-top:.5rem"><i class="fas fa-rotate"></i> Retry failed emails now</button>' : '');
+        var rb = box.querySelector('[data-retry]'); if (rb) rb.onclick = function () { busy(rb, 'Retrying…', call('retry', { cycleId: c.id }).then(function (r) { toast(r.sent + ' sent.'); })); };
+      }).catch(function () { var box = m.body.querySelector('[data-deliv]'); if (box) box.textContent = 'Could not check deliveries.'; });
+      m.foot.querySelector('[data-save]').onclick = function () {
+        var patch = {}; [].forEach.call(m.body.querySelectorAll('[data-k]'), function (el) { patch[el.dataset.k] = el.value.trim(); });
+        var btn = this; btn.disabled = true;
+        call('settings', { cycleId: c.id, patch: patch }).then(function () { m.close(); toast('Saved.'); }).catch(function (e) { m.foot.querySelector('.rc-err').textContent = errText(e); btn.disabled = false; });
+      };
+      var cl = m.foot.querySelector('[data-close]'); if (cl) cl.onclick = function () {
+        var unreleased = S.cards.filter(function (x) { return !x.released; }).length;
+        confirmBox((unreleased ? unreleased + ' report card' + (unreleased === 1 ? ' has' : 's have') + ' not been released and will stay unreleased. ' : '') + 'Close "' + c.title + '"? You can reopen it later from Past report periods.', { confirmLabel: 'Close it', title: 'Close report period' }).then(function (ok) {
+          if (!ok) return;
+          call('close', { cycleId: c.id }).then(function () { m.close(); if (S.unsubK) { S.unsubK(); S.unsubK = null; } S.cycleId = null; render(); toast('Report period closed.'); }).catch(function (e) { m.foot.querySelector('.rc-err').textContent = errText(e); });
+        });
+      };
+    }
+
+    function generateDialog() {
+      var now = new Date(), y = now.getFullYear(), ay = now.getMonth() >= 7 ? y + '/' + String(y + 1).slice(2) : (y - 1) + '/' + String(y).slice(2);
+      var term = now.getMonth() >= 8 || now.getMonth() === 0 ? 'Term 1' : (now.getMonth() <= 3 ? 'Term 2' : 'Term 3');
+      var from = new Date(now.getTime() - 21 * 86400000);
+      var f0 = from.getFullYear() + '-' + String(from.getMonth() + 1).padStart(2, '0') + '-' + String(from.getDate()).padStart(2, '0');
+      var kss = keyStages();
+      var m = modal('Generate report cards',
+        '<div class="rc-note"><i class="fas fa-circle-info"></i><div>One report card per active student, with a row for every subject they take. Marks are filled in from the exams of this type and dates that tutors have graded. Tutors are told once; nobody else is notified until you release.</div></div>' +
+        '<div class="rc-grid2">' +
+        '<div class="rc-f" style="grid-column:1/-1"><label for="gT">Title</label><input id="gT" maxlength="120" placeholder="End of ' + term + ' Report ' + y + '" value="End of ' + term + ' Report ' + y + '"></div>' +
+        '<div class="rc-f"><label>Term</label><select id="gTerm">' + ['Term 1', 'Term 2', 'Term 3'].map(function (t) { return '<option' + (t === term ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+        '<div class="rc-f"><label>Academic year</label><input id="gAY" maxlength="20" value="' + ay + '"></div>' +
+        '<div class="rc-f"><label>Which exams</label><select id="gType"><option value="End of Term">End of Term exams</option><option value="Midterm">Midterm exams</option><option value="all">All exams in these dates</option></select></div>' +
+        '<div class="rc-f"><label>Grading scale</label><select id="gScale"><option value="letters">A* to U (A* 90+, A 80+ …)</option><option value="numbers">9 to 1 (9 is 90+ …)</option></select></div>' +
+        '<div class="rc-f"><label>First exam date</label><input type="date" id="gFrom" value="' + f0 + '"></div>' +
+        '<div class="rc-f"><label>Last exam date</label><input type="date" id="gTo" value="' + todayStr() + '"></div>' +
+        '<div class="rc-f" style="grid-column:1/-1"><label>Key Stages <span style="text-transform:none;font-weight:600">(none ticked = all)</span></label><div class="rc-pick" id="gKS">' + kss.map(function (k) { return '<label><input type="checkbox" value="' + esc(k) + '"> ' + esc(ksShort(k)) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="rc-f" style="grid-column:1/-1"><label>Years <span style="text-transform:none;font-weight:600">(none ticked = every Year)</span></label><div class="rc-pick" id="gY"></div></div>' +
+        '<div class="rc-f"><label>Tutors submit by</label><input type="date" id="gDL"></div>' +
+        '<div class="rc-f"><label>Next term begins (optional)</label><input type="date" id="gNT"></div>' +
+        '<div class="rc-f"><label>Principal</label><input id="gP" maxlength="80" value="Sir Anthony Ngari"></div>' +
+        '<div class="rc-f"><label>Principal’s title</label><input id="gPT" maxlength="60" value="Principal"></div>' +
+        '</div><div data-preview></div>',
+        '<span class="rc-err" style="color:#C0392B;font-size:.8rem;font-weight:700;margin-right:auto"></span><button type="button" class="rc-btn" data-pv><i class="fas fa-eye"></i> Preview</button><button type="button" class="rc-btn pri" data-go><i class="fas fa-wand-magic-sparkles"></i> Generate</button>', true);
+      var err = m.foot.querySelector('.rc-err');
+      function years() {
+        var picked = [].map.call(m.body.querySelectorAll('#gKS input:checked'), function (i) { return i.value; });
+        var src = picked.length ? picked : kss;
+        var ys = []; src.forEach(function (k) { yearsOf(k).forEach(function (n) { if (ys.indexOf(n) === -1) ys.push(n); }); });
+        ys.sort(function (a, b) { return a - b; });
+        var had = [].map.call(m.body.querySelectorAll('#gY input:checked'), function (i) { return Number(i.value); });
+        m.body.querySelector('#gY').innerHTML = ys.map(function (n) { return '<label><input type="checkbox" value="' + n + '"' + (had.indexOf(n) !== -1 ? ' checked' : '') + '> Year ' + n + '</label>'; }).join('');
+      }
+      years();
+      m.body.querySelector('#gKS').onchange = years;
+      m.body.querySelector('#gTerm').onchange = function () { var t = m.body.querySelector('#gT'); t.value = t.value.replace(/Term \d/, this.value); };
+      function read() {
+        return {
+          title: m.body.querySelector('#gT').value.trim(), term: m.body.querySelector('#gTerm').value, academicYear: m.body.querySelector('#gAY').value.trim(),
+          examType: m.body.querySelector('#gType').value, scale: m.body.querySelector('#gScale').value,
+          from: m.body.querySelector('#gFrom').value, to: m.body.querySelector('#gTo').value,
+          keyStages: [].map.call(m.body.querySelectorAll('#gKS input:checked'), function (i) { return i.value; }),
+          years: [].map.call(m.body.querySelectorAll('#gY input:checked'), function (i) { return Number(i.value); }),
+          tutorDeadline: m.body.querySelector('#gDL').value, nextTermBegins: m.body.querySelector('#gNT').value,
+          principalName: m.body.querySelector('#gP').value.trim(), principalTitle: m.body.querySelector('#gPT').value.trim()
+        };
+      }
+      function check(d) {
+        if (!d.title) return 'Give the report period a title.';
+        if (!d.from || !d.to) return 'Choose the first and last exam dates.';
+        if (d.to < d.from) return 'The last exam date must be on or after the first.';
+        return '';
+      }
+      m.foot.querySelector('[data-pv]').onclick = function () {
+        var d = read(), why = check(d); err.textContent = why; if (why) return;
+        var btn = this, pv = m.body.querySelector('[data-preview]');
+        busy(btn, 'Checking…', call('generate', Object.assign({ dryRun: true }, d)).then(function (r) {
+          pv.innerHTML = '<div class="rc-panel" style="background:#F1F9F7"><h4><i class="fas fa-eye" style="color:#55BFB3"></i> What will be generated</h4><div class="rc-chips"><span class="rc-chip">' + r.students + ' students</span><span class="rc-chip">' + r.subjects + ' subject rows</span><span class="rc-chip ok">' + r.marked + ' with marks</span>' +
+            (r.ungraded ? '<span class="rc-chip warn">' + r.ungraded + ' exams not graded yet</span>' : '') + (r.noExam ? '<span class="rc-chip grey">' + r.noExam + ' with no exam</span>' : '') + '<span class="rc-chip">' + r.tutors + ' tutors to tell</span>' + (r.noTutor ? '<span class="rc-chip red">' + r.noTutor + ' subjects with no tutor</span>' : '') + '</div>' +
+            (r.noTutor ? '<div class="rc-note warn" style="margin-top:.5rem"><i class="fas fa-triangle-exclamation"></i><div>Subjects with no tutor assigned can be completed by the Studio Desk from the card, or assign a tutor in Students and press <b>Update students and marks</b>.</div></div>' : '') +
+            (r.sample && r.sample.length ? '<div style="font-size:.76rem;color:#5A6E6A;margin-top:.4rem">For example: ' + esc(r.sample.join(', ')) + '</div>' : '') + '</div>';
+        }));
+      };
+      m.foot.querySelector('[data-go]').onclick = function () {
+        var d = read(), why = check(d); err.textContent = why; if (why) return;
+        var btn = this;
+        busy(btn, 'Generating…', call('generate', d).then(function (r) {
+          m.close();
+          alertBox(r.students + ' report cards generated. ' + (r.tutorsTold || 0) + ' tutor' + (r.tutorsTold === 1 ? ' has' : 's have') + ' been asked to check grades, comment and sign.', 'Report cards generated', 'success');
+          open(r.cycleId);
+        }));
+      };
+    }
+    return { destroy: function () { if (S.unsubC) S.unsubC(); if (S.unsubK) S.unsubK(); } };
+  }
+
+  /* ---------------------------------------------------------- student / parent */
+  var viewers = [];
+  function mountViewer(host, opts) {
+    style();
+    opts = opts || {};
+    var V = { host: host, opts: opts, unsub: null, sid: null };
+    viewers = viewers.filter(function (v) { return document.body.contains(v.host) && v.host !== host; });
+    viewers.push(V);
+    refresh(V);
+    return { refresh: function () { refresh(V); } };
+  }
+  function childOf(o) { return typeof o.childId === 'function' ? o.childId() : o.childId; }
+  function refresh(V) {
+    var o = V.opts;
+    var sid = o.role === 'parent' ? childOf(o) : o.uid;
+    if (V.unsub && V.sid === sid) return;
+    if (V.unsub) { V.unsub(); V.unsub = null; }
+    V.sid = sid;
+    if (!sid) { V.host.innerHTML = ''; return; }
+    V.host.innerHTML = '<div class="rc rc-viewer"></div>';
+    var root = V.host.firstChild;
+    V.unsub = FS().collection('reportCards').where('studentId', '==', sid).where('released', '==', true).onSnapshot(function (snap) {
+      var list = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (toDate(b.releasedAt) || 0) - (toDate(a.releasedAt) || 0); });
+      if (!list.length) { root.innerHTML = o.hideEmpty ? '' : '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3></div></div><div class="rc-empty" style="padding:1rem"><i class="fas fa-award"></i>Report cards appear here when the Studio Desk releases them.</div>'; return; }
+      root.innerHTML = '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3><div class="sub">Signed by the Principal, with every tutor’s comment. View them here or download the PDF.</div></div></div>' +
+        list.map(function (c) {
+          var ov = c.overall || {};
+          return '<div class="rc-vc"><div class="ic"><i class="fas fa-award"></i></div><div class="t"><b>' + esc(c.cycleTitle || 'Report card') + '</b><small>' + esc([c.term, c.academicYear, c.releasedAt ? 'Released ' + fmtDate(toDate(c.releasedAt)) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
+            '<div class="ov"><b>' + (ov.pct != null ? Math.round(ov.pct) + '%' : '–') + '</b><small>' + (ov.grade ? 'Grade ' + esc(ov.grade) : 'Overall') + '</small></div>' +
+            '<div style="display:flex;gap:.4rem;flex-wrap:wrap"><button type="button" class="rc-btn sm" data-view="' + esc(c.id) + '"><i class="fas fa-eye"></i> View</button><button type="button" class="rc-btn sm pri" data-pdf="' + esc(c.id) + '"><i class="fas fa-file-pdf"></i> Download PDF</button></div></div>';
+        }).join('');
+      [].forEach.call(root.querySelectorAll('[data-pdf]'), function (b) { b.onclick = function () { downloadPdf(b.dataset.pdf, b); }; });
+      [].forEach.call(root.querySelectorAll('[data-view]'), function (b) {
+        b.onclick = function () {
+          var card = list.filter(function (x) { return x.id === b.dataset.view; })[0];
+          var sh = sheet({}); sh.el.classList.add('rc');
+          sh.head.innerHTML = '<b>' + esc(card.cycleTitle || 'Report card') + '</b><small>' + esc(card.studentName || '') + '</small>';
+          sh.tools.innerHTML = '<button type="button" class="rc-btn sm pri" data-pdf><i class="fas fa-file-pdf"></i> Download PDF</button>';
+          sh.tools.querySelector('[data-pdf]').onclick = function () { downloadPdf(card.id, this); };
+          sh.body.classList.add('one');
+          sh.body.innerHTML = '<div class="rc-paperwrap" style="max-width:900px;margin:0 auto;width:100%"><div class="rc-empty" style="border:0"><i class="fas fa-spinner fa-spin"></i>Opening…</div></div>';
+          loadInk(card.id).then(function (ink) {
+            sh.body.querySelector('.rc-paperwrap').innerHTML = cardHtml(card, card.cycleInfo || { title: card.cycleTitle, term: card.term, academicYear: card.academicYear }, ink, {});
+          });
+        };
+      });
+    }, function (e) { root.innerHTML = ''; console.warn('report cards:', e.message || e); });
+  }
+  function refreshAll() { viewers.forEach(function (v) { if (document.body.contains(v.host)) refresh(v); }); }
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && (t.classList.contains('rc-row') || t.classList.contains('rc-cycle'))) { e.preventDefault(); t.click(); }
+  });
+
+  global.ReportCards = { mountTutor: mountTutor, mountAdmin: mountAdmin, mountViewer: mountViewer, refreshAll: refreshAll, _cardHtml: cardHtml, _stampSvg: stampSvg };
+})(window);

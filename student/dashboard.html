@@ -531,6 +531,8 @@
 
       <!-- EXAMS -->
       <section class="view" id="view-exams">
+        <!-- Released report cards (js/results/report-cards.js) -->
+        <div class="panel" style="margin-bottom:1rem"><div id="reportCardHost"></div></div>
         <div id="workExHost"></div>
         <details class="panel" style="margin-top:1rem;">
           <summary style="cursor:pointer;font-weight:800;color:var(--brand-deep);">Earlier exams (old list)</summary>
@@ -1979,6 +1981,15 @@ firebase.auth().onAuthStateChanged(function (u) {
   if (!u || window.__examTtViewer || !window.ExamTimetable) return;
   var h = document.getElementById('examTtHost'); if (!h) return;
   window.__examTtViewer = ExamTimetable.mountViewer(h, { role: 'student', uid: u.uid });
+});
+</script>
+<script src="/js/results/report-cards.js?v=1"></script>
+<script>
+/* Released report cards (js/results/report-cards.js): view and download the PDF. */
+firebase.auth().onAuthStateChanged(function (u) {
+  if (!u || window.__reportCards || !window.ReportCards) return;
+  var h = document.getElementById('reportCardHost'); if (!h) return;
+  window.__reportCards = ReportCards.mountViewer(h, { role: 'student', uid: u.uid });
 });
 </script>
 <script src="/js/ui/site-status.js?v=2" defer></script>

@@ -322,6 +322,8 @@
 
     <section class="view" id="view-exams">
       <h2>Exams <span class="ctx" id="ctxExams"></span></h2>
+      <!-- Released report cards for the child chosen at the top (js/results/report-cards.js) -->
+      <div class="panel" style="margin-bottom:1rem"><div id="reportCardHost"></div></div>
       <!-- Exams by subject (cards with bubbles), papers to view and download, results; marked as seen like the Guardian Diary. -->
       <div id="exNested"></div>
       <h3 style="margin:1.4rem 0 .6rem;color:var(--brand-deep);">Exam &amp; assessment results</h3>
@@ -540,6 +542,7 @@ function selectChild(id){
   if(!currentChild) return;
   loadChildExamAnalytics(currentChild);
   if(window.ExamTimetable) ExamTimetable.refreshAll();
+  if(window.ReportCards) ReportCards.refreshAll();
   setChildHeader(currentChild);
   document.getElementById('gate').classList.remove('hidden');
   document.body.classList.remove('ready');
@@ -1008,6 +1011,15 @@ firebase.auth().onAuthStateChanged(function (u) {
   if (!u || window.__examTtViewer || !window.ExamTimetable) return;
   var h = document.getElementById('examTtHost'); if (!h) return;
   window.__examTtViewer = ExamTimetable.mountViewer(h, { role: 'parent', uid: u.uid, childId: function () { return currentChild && currentChild.id; } });
+});
+</script>
+<script src="/js/results/report-cards.js?v=1"></script>
+<script>
+/* Released report cards (js/results/report-cards.js): view and download the PDF. */
+firebase.auth().onAuthStateChanged(function (u) {
+  if (!u || window.__reportCards || !window.ReportCards) return;
+  var h = document.getElementById('reportCardHost'); if (!h) return;
+  window.__reportCards = ReportCards.mountViewer(h, { role: 'parent', uid: u.uid, childId: function () { return currentChild && currentChild.id; } });
 });
 </script>
 <script src="/js/ui/site-status.js?v=2" defer></script>

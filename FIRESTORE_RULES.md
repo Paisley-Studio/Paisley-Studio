@@ -68,6 +68,10 @@ user and denied access.
 | `exams` | admin, or authoring tutor | admin, tutor, or any signed-in user if `status == 'Published'` | admin, or authoring/granted tutor |
 | `examAttempts` | owner student | owner, admin, tutor, linked parent | owner student (autosave/submit), admin, or granted tutor |
 | `notes`, `notifications`, `timetables` | admin/tutor | any signed-in user | admin, or the posting tutor |
+| `reportCycles` | admin (through the `examReportCards` callable only) | admin, tutors | nobody (functions only) |
+| `reportCards` (+ `ink/{key}`) | admin (callable only) | admin; a tutor whose uid is in `tutorIds` (query with array-contains + `cycleId`); the student and linked parents only when `released == true` (query with `studentId` + `released`) | nobody (functions only) |
+| `reportSignatures/{uid}` | the owner, through the callable | the owner | nobody (functions only) |
+| `reportCardDeliveries` | functions | nobody | functions |
 | `examTimetables` | admin | admin, or a uid in `studentIds` / `parentIds` / `tutorIds` (filled by `publishExamTimetable`; query with array-contains) | admin |
 | `timetableEntries` (new) | admin, or assigned tutor | any signed-in user | admin, or assigned tutor |
 | `liveClasses` | admin, or hosting tutor | any signed-in user | admin, or hosting tutor |
