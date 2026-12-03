@@ -268,3 +268,109 @@ test("a mark refresh keeps the tutor's draft and every submitted subject, and dr
   assert.equal(out.status, "tutors");
   assert.equal(db.store.get("reportCards/c1").cycleInfo.title, CYCLE.title, "the card carries the period details students need");
 });
+
+/* ---- Tutor work on a card: sign once, save, submit all, a score typed in by hand ---- */
+function tutorWorld() {
+  const sub = (name, tutorId, extra) => Object.assign({ subjectName: name, tutorId, tutorName: tutorId === "t1" ? "Ms Wanjiru" : "Mr Otieno", markState: "marked", score: 40, max: 50, pct: 80, grade: "A", exams: [], state: "pending", comment: "", hasSignature: false }, extra || {});
+  const db = fakeDb({
+    "reportCycles/rc_x": { ...CYCLE, status: "open" },
+    "reportCards/rc_x__s1": {
+      cycleId: "rc_x", studentId: "s1", studentName: "Mesh Kamau", released: false, principal: { signed: false },
+      subjects: {
+        mathematics: sub("Mathematics", "t1"),
+        physics: sub("Physics", "t1"),
+        chemistry: sub("Chemistry", "t1", { markState: "none", score: null, max: null, pct: null, grade: "" }),
+        biology: sub("Biology", "t1", { state: "submitted", comment: "Signed before", hasSignature: true }),
+        english: sub("English", "t2")
+      }
+    },
+    "reportCards/rc_x__s1/ink/biology": { signature: "data:image/png;base64,T0xE" }
+  });
+  X._setEnv({ db, now: () => Date.parse("2026-12-03T10:00:00Z") });
+  return db;
+}
+const T1 = { uid: "t1", role: "tutor", name: "Ms Wanjiru" };
+const SIG = "data:image/png;base64,U0lHTg==";
+
+test("sign once: one signature goes on every open subject of that tutor, never on another tutor's or a submitted one", async () => {
+  const db = tutorWorld();
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  const card = db.store.get("reportCards/rc_x__s1");
+  ["mathematics", "physics", "chemistry"].forEach((k) => {
+    assert.equal(card.subjects[k].hasSignature, true, k + " is signed");
+    assert.equal(db.store.get("reportCards/rc_x__s1/ink/" + k).signature, SIG);
+  });
+  assert.equal(card.subjects.physics.comment, "", "only the signature travels, not the comment");
+  assert.equal(card.subjects.english.hasSignature, false, "another tutor's subject is left alone");
+  assert.equal(db.store.get("reportCards/rc_x__s1/ink/english"), undefined);
+  assert.equal(db.store.get("reportCards/rc_x__s1/ink/biology").signature, "data:image/png;base64,T0xE", "a submitted subject keeps the signature it was submitted with");
+  assert.equal(card.subjects.mathematics.state, "draft");
+});
+
+test("submit all: every finished subject goes in at once; the unfinished ones are listed with the reason", async () => {
+  const db = tutorWorld();
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "physics", comment: "Careful, accurate practical work.", signature: SIG });
+  const r = await X.saveSubject(T1, { action: "submit", all: true, cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  assert.deepEqual(r.submitted.sort(), ["mathematics", "physics"]);
+  assert.deepEqual(r.left.map((l) => l.key), ["chemistry"]);
+  assert.match(r.left[0].why, /comment/);
+  const card = db.store.get("reportCards/rc_x__s1");
+  assert.equal(card.subjects.mathematics.state, "submitted");
+  assert.equal(card.subjects.physics.state, "submitted");
+  assert.equal(card.subjects.chemistry.state, "draft");
+  assert.equal(card.subjects.english.state, "pending");
+  /* Nothing complete at all: the tutor is told why, nothing changes state. */
+  await assert.rejects(X.saveSubject(T1, { action: "submit", all: true, cardId: "rc_x__s1", subjectKey: "chemistry", comment: "short" }), /comment/);
+});
+
+test("a score typed in for a subject with no exam is graded, kept through mark refreshes, and gives way to a real exam", async () => {
+  const db = tutorWorld();
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "chemistry", manual: { score: 34, max: 50 } });
+  let c = db.store.get("reportCards/rc_x__s1").subjects.chemistry;
+  assert.equal(c.markState, "manual");
+  assert.equal(c.pct, 68);
+  assert.equal(c.grade, "C");
+  assert.equal(c.score, 34);
+  /* typing a score where an exam exists is refused */
+  await assert.rejects(X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "mathematics", manual: { score: 10, max: 50 } }), /Exams panel/);
+  const fresh = (state) => ({ studentName: "Mesh Kamau", principal: {}, subjects: {
+    chemistry: { subjectName: "Chemistry", tutorId: "t1", exams: state === "marked" ? [{ title: "P1", score: 45, max: 50 }] : [], score: state === "marked" ? 45 : null, max: state === "marked" ? 50 : null, pct: state === "marked" ? 90 : null, grade: state === "marked" ? "A*" : "", markState: state, state: "pending" }
+  } });
+  const ref = db.collection("reportCards").doc("rc_x__s1");
+  let out = await X.applyMarks(ref, fresh("none"), CYCLE);
+  assert.equal(out.subjects.chemistry.pct, 68, "a refresh with still no exam keeps the typed score");
+  assert.equal(out.subjects.chemistry.markState, "manual");
+  out = await X.applyMarks(ref, fresh("marked"), CYCLE);
+  assert.equal(out.subjects.chemistry.pct, 90, "a graded exam in the period wins");
+  assert.equal(out.subjects.chemistry.markState, "marked");
+  /* typing a score where an exam exists is refused; bad numbers are refused */
+  assert.throws(() => X.cleanManual({ score: 60, max: 50 }), /more than 50/);
+  assert.throws(() => X.cleanManual({ score: "", max: 50 }), /number/);
+  assert.deepEqual(X.cleanManual({ score: "7", max: "" }), { score: 7, max: 100 });
+  /* clearing the typed score */
+  const db2 = tutorWorld();
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "chemistry", manual: { score: 34, max: 50 } });
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "chemistry", manual: null });
+  c = db2.store.get("reportCards/rc_x__s1").subjects.chemistry;
+  assert.equal(c.markState, "none");
+  assert.equal(c.pct, null);
+});
+
+test("the desk edits a period: details reach every unreleased card, a new scale re-letters grades, comments stay", async () => {
+  const db = tutorWorld();
+  db.store.set("reportCards/rc_x__s2", { cycleId: "rc_x", studentId: "s2", released: true, cycleTitle: "Old", subjects: { mathematics: { pct: 80, grade: "A", state: "submitted" } }, principal: {} });
+  await X.saveSubject(T1, { action: "draft", cardId: "rc_x__s1", subjectKey: "mathematics", comment: "Strong algebra this term, keep it up.", signature: SIG });
+  const r = await X.saveSettings({ uid: "a1", role: "admin", name: "Desk" }, { cycleId: "rc_x", patch: { title: "End of Term 1 Report 2026", scale: "numbers", principalName: "Dr A. Ngari", nextTermBegins: "2027-01-06" } });
+  assert.equal(r.marksRecalculated, false, "the same exams: nothing to recalculate");
+  const card = db.store.get("reportCards/rc_x__s1");
+  assert.equal(card.cycleTitle, "End of Term 1 Report 2026");
+  assert.equal(card.cycleInfo.nextTermBegins, "2027-01-06");
+  assert.equal(card.subjects.mathematics.grade, "8", "80% on the 9-1 scale");
+  assert.equal(card.subjects.biology.grade, "8", "submitted subjects are re-lettered too; the percentage never changes");
+  assert.equal(card.subjects.mathematics.comment, "Strong algebra this term, keep it up.");
+  assert.equal(card.principal.name, "Dr A. Ngari");
+  assert.equal(db.store.get("reportCycles/rc_x").scale, "numbers");
+  assert.equal(db.store.get("reportCards/rc_x__s2").cycleTitle, "Old", "a released card keeps what families received");
+  await assert.rejects(X.saveSettings({ uid: "t1", role: "tutor" }, { cycleId: "rc_x", patch: {} }), /Studio Desk/);
+  await assert.rejects(X.saveSettings({ uid: "a1", role: "admin" }, { cycleId: "rc_x", patch: { from: "2026-12-09", to: "2026-12-01" } }), /on or after/);
+});

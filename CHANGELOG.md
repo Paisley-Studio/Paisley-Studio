@@ -1,3 +1,14 @@
+# Report cards, round 2: sign once, Save and next, typed-in scores, a real letterhead, editable periods (2026-12-03)
+
+- **Sign once**: a tutor's signature goes on every open subject of theirs on the student's card (`saveSubject` copies it to their other unsubmitted subjects in the same transaction; never another tutor's, never a submitted one). The editor starts from the signature already on the card or the saved one ("Remember my signature for every student" is on by default), so a tutor with many subjects or students signs one time. The Principal's pad starts from his saved signature too.
+- **Save and next**: Save keeps the subject (draft) and opens the tutor's next open subject on the card. **Submit all N subjects** sends every finished one at once; unfinished ones stay with the reason shown ("Still to finish on this card").
+- **Score typed in**: a subject with no exam in the period shows Score / Total; the % and grade are worked out on the period's scale as the tutor types, and print as "Score entered by the tutor". Kept through mark refreshes (`manualMarks`); a graded exam in the period always wins. Refused where an exam exists.
+- **Design**: screen card and PDF have a deep-green letterhead (logo on a white plaque, "Office of the Principal", title, term), dark section bands, grade boxes with a gold edge, a grading key in green, a dark footer: the exam timetable's look.
+- **Admin**: period cards in the work-card style (Open report cards, Edit details, More: update, close/reopen); status "In progress" instead of the old Open pill. **Edit details** changes everything, including exam type and dates (unsubmitted marks are recalculated) and the scale (grades re-lettered); comments, signatures and released cards are untouched. Delivery and closing moved to More.
+- Nothing already written is lost: new fields only (`manualScore`, `manualMax`), drafts and submitted subjects untouched.
+- Tests: report cards 18/18 (new: sign once, submit all, typed score, editing a period); functions at the 5 known failures; verify-project at its 9.
+- Versions: `report-cards.js?v=2` on admin, tutor, student, remote and parent. Deploy: functions, then hosting (no rules or index changes).
+
 # Exam report cards: tutors comment and sign, the Principal signs and stamps, one release for everyone (2026-12-03)
 
 - **Generate** (Admin > Exam Management > Report cards): title, term, academic year, which exams (End of Term, Midterm or all), first and last exam dates, Key Stages and Years (none = all), grading scale (A* to U or 9 to 1), tutor deadline, next term, Principal (default Sir Anthony Ngari). **Preview** shows how many students, subject rows, marks already in, papers not graded, subjects with no tutor. One card per active online/remote student, a row per subject they take. Tutors are told once (bell + email); nobody else is notified.

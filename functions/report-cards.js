@@ -198,6 +198,25 @@ function marksFor(student, exams, cycle) {
   };
 }
 
+/* A score the tutor typed in for a subject that had no exam in the period. Exam marks always win:
+   this is used only while the exams give markState "none". */
+function manualMarks(sub, scale) {
+  const s = sub || {};
+  if (s.manualScore == null || s.manualMax == null) return null;
+  const score = Number(s.manualScore), max = Number(s.manualMax);
+  if (!isFinite(score) || !isFinite(max) || max <= 0 || score < 0) return null;
+  const pct = Math.round(Math.max(0, Math.min(100, (score / max) * 100)) * 10) / 10;
+  return { exams: [], score, max, pct, grade: gradeOf(pct, scale), markState: "manual" };
+}
+function cleanManual(m) {
+  if (m == null) return null;
+  const score = Number(m.score), max = m.max == null || m.max === "" ? 100 : Number(m.max);
+  if (m.score === "" || !isFinite(score) || score < 0) throw new HttpsError("invalid-argument", "Type the score as a number, for example 72.");
+  if (!isFinite(max) || max <= 0 || max > 10000) throw new HttpsError("invalid-argument", "\"Out of\" must be a number above 0, for example 100.");
+  if (score > max) throw new HttpsError("invalid-argument", `The score cannot be more than ${max}.`);
+  return { score: Math.round(score * 100) / 100, max: Math.round(max * 100) / 100 };
+}
+
 /* Overall: the mean of the subjects that have a mark (absent subjects do not count). */
 function overallOf(subjects, scale) {
   const list = Object.values(subjects || {}).filter((s) => !s.absent && s.pct != null && isFinite(s.pct));
@@ -395,8 +414,12 @@ async function applyMarks(ref, fresh, cycle) {
       if (now && now.state === "submitted") { subjects[k] = now; return; }
       if (!now) { added = true; subjects[k] = fresh.subjects[k]; return; }
       const x = { ...now };
-      MARK_FIELDS.forEach((f) => { x[f] = fresh.subjects[k][f]; });
-      if (x.markState === "marked") x.absent = false;
+      const f0 = fresh.subjects[k];
+      /* A score typed in by the tutor (read here, inside the transaction) stands while no exam counts. */
+      const man = f0.markState === "none" || f0.markState === "manual" ? manualMarks(now, cycle.scale) : null;
+      const src = man ? { ...f0, ...man } : (f0.markState === "manual" ? { ...f0, exams: [], score: null, max: null, pct: null, grade: "", markState: "none" } : f0);
+      MARK_FIELDS.forEach((f) => { x[f] = src[f]; });
+      if (x.markState === "marked" || x.markState === "manual") x.absent = false;
       subjects[k] = x;
     });
     Object.keys(cur.subjects || {}).forEach((k) => { if (!subjects[k] && cur.subjects[k].state === "submitted") subjects[k] = cur.subjects[k]; });
@@ -427,7 +450,9 @@ async function buildCard(cycleId, cycle, student, classes, tutors, existing) {
     const exams = cls ? await examsOfClass(cls.id, cycle) : [];
     const prev = oldSubs[key] || null;
     if (prev && prev.state === "submitted") { subjects[key] = prev; continue; }
-    const m = marksFor(student, exams, cycle);
+    const m0 = marksFor(student, exams, cycle);
+    const man = m0.markState === "none" ? manualMarks(prev, cycle.scale) : null;
+    const m = man || m0;
     const t = tutorFor(student, key, tutors);
     subjects[key] = {
       subjectId: (cls && cls.subjectId) || key,
@@ -436,7 +461,9 @@ async function buildCard(cycleId, cycle, student, classes, tutors, existing) {
       cid: cls ? cls.id : "",
       tutorId: t.tutorId, tutorName: t.tutorName,
       ...m,
-      absent: !!(prev && prev.absent),
+      manualScore: prev && prev.manualScore != null ? prev.manualScore : null,
+      manualMax: prev && prev.manualMax != null ? prev.manualMax : null,
+      absent: !!(prev && prev.absent) && m.markState !== "marked" && m.markState !== "manual",
       comment: (prev && prev.comment) || "",
       hasCommentInk: !!(prev && prev.hasCommentInk),
       hasSignature: !!(prev && prev.hasSignature),
@@ -527,7 +554,7 @@ async function runGenerate(who, input, dryRun) {
     out.students++;
     Object.values(card.subjects).forEach((x) => {
       out.subjects++;
-      if (x.markState === "marked") out.marked++; else if (x.markState === "ungraded") out.ungraded++; else out.noExam++;
+      if (x.markState === "marked" || x.markState === "manual") out.marked++; else if (x.markState === "ungraded") out.ungraded++; else out.noExam++;
       if (!x.tutorId) out.noTutor++;
       else {
         if (!tutorsTouched.has(x.tutorId)) tutorsTouched.set(x.tutorId, new Set());
@@ -613,6 +640,7 @@ async function saveSubject(who, input) {
   const ref = db().collection(CARDS).doc(id);
   const inkRef = ref.collection("ink").doc(key);
   const action = ["draft", "submit", "withdraw", "return"].indexOf(input.action) !== -1 ? input.action : "draft";
+  const manualIn = input.manual === undefined ? undefined : cleanManual(input.manual);
 
   const result = await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -621,50 +649,86 @@ async function saveSubject(who, input) {
     const cs = await tx.get(db().collection(CYCLES).doc(card.cycleId));
     if (!cs.exists || cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed.");
     if (card.released) throw new HttpsError("failed-precondition", "This report card has been released and can no longer change.");
+    const cycle = cleanCycle(cs.data());
     const s = (card.subjects || {})[key];
     if (!s) throw new HttpsError("not-found", "That subject is not on this report card.");
     if (who.role !== "admin" && s.tutorId !== who.uid) throw new HttpsError("permission-denied", "You can only complete the subjects you teach this student.");
+    /* The tutor's other open subjects on this card: one signature serves them all, and
+       "Submit" (all: true) sends every one of them that is complete. */
+    const ownTutor = s.tutorId && s.tutorId === who.uid;
+    const others = ownTutor ? Object.keys(card.subjects).filter((k) => k !== key && card.subjects[k].tutorId === who.uid && card.subjects[k].state !== "submitted") : [];
     const inkSnap = await tx.get(inkRef);
     const ink = inkSnap.exists ? inkSnap.data() : {};
+    const spread = (action === "draft" || action === "submit") && !!input.signature && others.length;
+    const otherInk = {};
+    if (spread) {
+      for (const k of others) { const d = await tx.get(ref.collection("ink").doc(k)); otherInk[k] = d.exists ? d.data() : {}; }
+    }
     const p = card.principal || {};
+    const out = { submitted: [], left: [] };
 
     if (action === "return") {
       if (who.role !== "admin") throw new HttpsError("permission-denied", "Only the Studio Desk can send a subject back.");
       s.state = "draft";
       card.principal = { ...p, signed: false, stamped: false };
     } else if (action === "withdraw") {
-      if (s.state !== "submitted") return { card, subject: s };
+      if (s.state !== "submitted") return { card, subject: s, ...out };
       if (who.role !== "admin" && p.signed) throw new HttpsError("failed-precondition", "The Principal has already signed this report card. Ask the Studio Desk to send it back to you.");
       s.state = "draft";
       if (p.signed) card.principal = { ...p, signed: false, stamped: false };
     } else {
       if (s.state === "submitted") throw new HttpsError("failed-precondition", "This subject is already submitted. Press Edit first.");
       const nextInk = { ...ink };
+      if (manualIn !== undefined) {
+        if (manualIn && ["marked", "ungraded"].indexOf(s.markState) !== -1) throw new HttpsError("failed-precondition", `${s.subjectName || "This subject"} already has an exam in this period, so its marks come from the Exams panel.`);
+        s.manualScore = manualIn ? manualIn.score : null;
+        s.manualMax = manualIn ? manualIn.max : null;
+        const man = manualMarks(s, cycle.scale);
+        if (man) Object.assign(s, man);
+        else if (s.markState === "manual") Object.assign(s, { exams: [], score: null, max: null, pct: null, grade: "", markState: "none" });
+      }
       if (input.comment != null) s.comment = str(input.comment, MAX_COMMENT);
-      if (input.absent != null) s.absent = !!input.absent && s.markState !== "marked";
+      if (input.absent != null) s.absent = !!input.absent && s.markState !== "marked" && s.markState !== "manual";
+      if (s.markState === "marked" || s.markState === "manual") s.absent = false;
       if (input.commentInk !== undefined) { nextInk.commentInk = input.commentInk || null; s.hasCommentInk = !!input.commentInk; }
       if (input.signature !== undefined) { nextInk.signature = input.signature || null; s.hasSignature = !!input.signature; }
-      if (action === "submit") {
-        const why = submitProblem(s, card.studentName);
-        if (why) throw new HttpsError("failed-precondition", why);
-        s.state = "submitted";
-        s.submittedAt = admin.firestore.Timestamp.now();
-        s.submittedBy = who.uid; s.submittedByName = who.name;
-        s.deskFilled = who.role === "admin" && s.tutorId !== who.uid;
-      } else s.state = "draft";
+      s.state = "draft";
       tx.set(inkRef, { ...nextInk, by: who.uid, at: FV().serverTimestamp() });
+      /* Sign once: the same signature goes on every open subject of this tutor on this card. */
+      if (spread) {
+        others.forEach((k) => {
+          const o = card.subjects[k];
+          o.hasSignature = true;
+          if (o.state !== "draft") o.state = "draft";
+          tx.set(ref.collection("ink").doc(k), { ...otherInk[k], signature: input.signature, by: who.uid, at: FV().serverTimestamp() });
+        });
+      }
+      if (action === "submit") {
+        const keys = input.all && ownTutor ? [key].concat(others) : [key];
+        const now = admin.firestore.Timestamp.now();
+        keys.forEach((k) => {
+          const x = k === key ? s : card.subjects[k];
+          const why = submitProblem(x, card.studentName);
+          if (why) { out.left.push({ key: k, subjectName: x.subjectName || k, why }); return; }
+          x.state = "submitted";
+          x.submittedAt = now;
+          x.submittedBy = who.uid; x.submittedByName = who.name;
+          x.deskFilled = who.role === "admin" && x.tutorId !== who.uid;
+          out.submitted.push(k);
+        });
+        if (!out.submitted.length) throw new HttpsError("failed-precondition", out.left[0].why);
+      }
     }
     card.subjects[key] = s;
-    const cycle = cleanCycle(cs.data());
     card.overall = overallOf(card.subjects, cycle.scale);
     card.counts = countsOf(card);
     card.status = statusOf(card);
     tx.update(ref, { subjects: card.subjects, principal: card.principal || p, overall: card.overall, counts: card.counts, status: card.status, updatedAt: FV().serverTimestamp() });
-    return { card, subject: s };
+    return { card, subject: s, ...out };
   });
   if (input.remember && input.signature) await rememberSignature(who.uid, input.signature);
   await bumpCounts(result.card.cycleId);
-  return { ok: true, state: result.subject.state, status: result.card.status, counts: result.card.counts };
+  return { ok: true, state: result.subject.state, status: result.card.status, counts: result.card.counts, submitted: result.submitted, left: result.left };
 }
 
 async function savePrincipal(who, input) {
@@ -940,64 +1004,100 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
   const center = (p, t, xc, y, size, font, c) => { const s = clean(font, t); p.drawText(s, { x: xc - font.widthOfTextAtSize(s, size) / 2, y, size, font, color: col(c || C.ink) }); };
 
   const pages = [];
+  const WHITE = [255, 255, 255];
+  /* fit: the largest size (down to min) at which t fits in maxW */
+  const fit = (font, t, size, maxW, min) => { const s = clean(font, t); let z = size; while (z > (min || 6) && font.widthOfTextAtSize(s, z) > maxW) z -= 0.25; return z; };
+  const clip = (font, t, size, maxW) => { let s = clean(font, t); if (font.widthOfTextAtSize(s, size) <= maxW) return s; while (s.length > 1 && font.widthOfTextAtSize(s + "...", size) > maxW) s = s.slice(0, -1); return s + "..."; };
+  /* A rounded rectangle; (x, top) is its top-left corner. */
+  const rrect = (p, x, top, w, h, r, o) => p.drawSvgPath(`M ${r} 0 H ${w - r} Q ${w} 0 ${w} ${r} V ${h - r} Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r} V ${r} Q 0 0 ${r} 0 Z`, { x, y: top, ...o });
+  const initialsOf = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   let page, y;
-  function frame(p) {
-    /* thin double border, the way a printed certificate looks */
-    p.drawRectangle({ x: 16, y: 16, width: PW - 32, height: PH - 32, borderColor: col(C.teal), borderWidth: 1.2 });
-    p.drawRectangle({ x: 20, y: 20, width: PW - 40, height: PH - 40, borderColor: col(C.line), borderWidth: 0.5 });
-  }
-  function firstPage() {
-    page = doc.addPage([PW, PH]); pages.push(page); frame(page);
-    /* Header: logo, school, title */
-    const top = PH - 34;
-    if (logo) { const h = 58, w = (logo.width / logo.height) * h; page.drawImage(logo, { x: M - 4, y: top - h, width: w, height: h }); }
-    right(page, "STUDENT REPORT CARD", PW - M, top - 22, 19, B, C.deep);
-    right(page, cycle.title || "Exam report", PW - M, top - 40, 10.5, B, C.teal);
-    right(page, [cycle.term, cycle.academicYear].filter(Boolean).join("  |  ") || " ", PW - M, top - 54, 9, R, C.muted);
-    page.drawRectangle({ x: M, y: top - 72, width: CW, height: 2, color: col(C.teal) });
-    page.drawRectangle({ x: M, y: top - 76, width: CW * 0.35, height: 1, color: col(C.gold) });
-    y = top - 90;
 
-    /* Student panel */
-    const ph = 74;
-    page.drawRectangle({ x: M, y: y - ph, width: CW, height: ph, color: col(C.paper), borderColor: col(C.line), borderWidth: 0.8 });
-    page.drawRectangle({ x: M, y: y - ph, width: 4, height: ph, color: col(C.deep) });
-    text(page, "STUDENT", M + 16, y - 16, 7.5, B, C.muted);
-    text(page, card.studentName || "Student", M + 16, y - 36, 17, B, C.deep);
-    const facts = [
-      card.keyStage ? ksShort(card.keyStage) : "",
-      card.year != null ? "Year " + card.year : "",
-      (card.boards || []).map((b) => BOARD_LABEL[b] || b).join(" / ")
-    ].filter(Boolean).join("   |   ");
-    text(page, facts, M + 16, y - 52, 9, R, C.ink);
-    const span = cycle.from && cycle.to ? `Exams ${niceShort(cycle.from)} to ${niceShort(cycle.to)}` : "";
-    text(page, [span, cycle.examType && cycle.examType !== "all" ? cycle.examType + " exams" : ""].filter(Boolean).join("   |   "), M + 16, y - 65, 8, R, C.muted);
+  function firstPage() {
+    page = doc.addPage([PW, PH]); pages.push(page);
+    /* The letterhead: a deep band with the crest on a white plaque, like the exam timetable. */
+    const BH = 136;
+    page.drawRectangle({ x: 0, y: PH - BH, width: PW, height: BH, color: col(C.deep) });
+    page.drawCircle({ x: PW - 54, y: PH - 22, size: 96, color: col(C.teal), opacity: 0.16 });
+    page.drawCircle({ x: PW - 54, y: PH - 22, size: 66, borderColor: col(C.sage), borderWidth: 0.7, borderOpacity: 0.22 });
+    page.drawCircle({ x: PW - 182, y: PH - 116, size: 24, color: col(C.teal), opacity: 0.13 });
+    page.drawCircle({ x: PW - 130, y: PH - 128, size: 7, color: col(C.gold), opacity: 0.55 });
+    page.drawRectangle({ x: 0, y: PH - BH - 6, width: PW, height: 6, color: col(C.teal) });
+    page.drawRectangle({ x: 0, y: PH - BH - 8, width: PW, height: 2, color: col(C.gold) });
+    const lw = 122, lh = 92, lx = M - 4, lt = PH - 22;
+    rrect(page, lx, lt, lw, lh, 14, { color: col(WHITE) });
+    if (logo) { const h = 70, w = Math.min(lw - 14, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: lx + (lw - w) / 2, y: lt - lh + (lh - hh) / 2, width: w, height: hh }); }
+    else center(page, "PAISLEY STUDIO", lx + lw / 2, lt - lh / 2 - 4, 11, B, C.deep);
+    const tx = lx + lw + 22, tw = PW - M - tx;
+    text(page, "PAISLEY STUDIO  |  OFFICE OF THE PRINCIPAL", tx, PH - 38, 8, B, C.teal);
+    text(page, "STUDENT REPORT CARD", tx, PH - 66, fit(B, "STUDENT REPORT CARD", 24, tw, 16), B, WHITE);
+    const ct = cycle.title || "Exam report";
+    text(page, ct, tx, PH - 87, fit(B, ct, 12, tw, 8), B, C.sage);
+    const tl = [cycle.term, cycle.academicYear, cycle.examType && cycle.examType !== "all" ? cycle.examType + " exams" : ""].filter(Boolean).join("   |   ");
+    if (tl) text(page, tl, tx, PH - 103, 9, R, C.sage);
+    text(page, "Academic report  |  paisleystudio.online", tx, PH - 121, 7.5, R, [0x9F, 0xC9, 0xC2]);
+
+    /* The student panel */
+    y = PH - BH - 26;
+    const ph = 92;
+    page.drawRectangle({ x: M, y: y - ph, width: CW, height: ph, color: col(WHITE), borderColor: col(C.line), borderWidth: 0.9 });
+    page.drawRectangle({ x: M, y: y - ph, width: 5, height: ph, color: col(C.deep) });
+    const av = 50;
+    rrect(page, M + 18, y - 18, av, av, 12, { color: col(C.deep) });
+    center(page, initialsOf(card.studentName), M + 18 + av / 2, y - 18 - av / 2 - 6, 17, B, WHITE);
+    const ix = M + 84;
+    text(page, "STUDENT", ix, y - 24, 7, B, C.muted);
+    const bx = PW - M - 124, bw = 110;
+    const nm = card.studentName || "Student";
+    text(page, nm, ix, y - 44, fit(B, nm, 18, bx - ix - 12, 11), B, C.deep);
+    /* label / value cells */
+    const span = cycle.from && cycle.to ? (cycle.from.slice(0, 4) === cycle.to.slice(0, 4) ? niceShort(cycle.from).replace(/ \d{4}$/, "") : niceShort(cycle.from)) + " - " + niceShort(cycle.to) : "-";
+    const cells = [
+      ["KEY STAGE", card.keyStage ? ksShort(card.keyStage) : "-", 52],
+      ["YEAR", card.year != null ? String(card.year) : "-", 34],
+      ["BOARD", (card.boards || []).map((b) => BOARD_LABEL[b] || b).join(" / ") || "-", 118],
+      ["EXAMS", span, bx - ix - 12 - 52 - 34 - 118]
+    ];
+    let cx0 = ix;
+    page.drawLine({ start: { x: ix, y: y - 56 }, end: { x: bx - 12, y: y - 56 }, thickness: 0.5, color: col(C.line) });
+    cells.forEach(([l, v, w]) => {
+      text(page, l, cx0, y - 68, 6.5, B, C.muted);
+      const z = fit(B, v, 9, w - 6, 7);
+      text(page, clip(B, v, z, w - 6), cx0, y - 81, z, B, C.ink);
+      cx0 += w;
+    });
     /* Overall badge */
     const ov = card.overall || {};
-    const bx = PW - M - 118, bw = 104;
     page.drawRectangle({ x: bx, y: y - ph + 10, width: bw, height: ph - 20, color: col(C.deep) });
-    center(page, "OVERALL", bx + bw / 2, y - 24, 7.5, B, C.sage);
-    center(page, ov.pct != null ? Math.round(ov.pct) + "%" : "-", bx + bw / 2, y - 46, 20, B, [255, 255, 255]);
-    center(page, ov.grade ? "Grade " + ov.grade + (descriptorOf(ov.pct) ? "  " + descriptorOf(ov.pct) : "") : "No marks", bx + bw / 2, y - 58, 7.5, R, C.sage);
+    page.drawRectangle({ x: bx, y: y - 13, width: bw, height: 3, color: col(C.gold) });
+    center(page, "OVERALL", bx + bw / 2, y - 28, 7.5, B, C.sage);
+    center(page, ov.pct != null ? Math.round(ov.pct) + "%" : "-", bx + bw / 2, y - 53, 23, B, WHITE);
+    center(page, ov.grade ? "Grade " + ov.grade + (descriptorOf(ov.pct) ? "  " + descriptorOf(ov.pct) : "") : "No marks yet", bx + bw / 2, y - 68, 7.5, R, C.sage);
     y -= ph + 18;
   }
   function nextPage() {
-    page = doc.addPage([PW, PH]); pages.push(page); frame(page);
-    if (logo) { const h = 26, w = (logo.width / logo.height) * h; page.drawImage(logo, { x: M, y: PH - 30 - h, width: w, height: h }); }
-    right(page, (card.studentName || "") + "  |  " + (cycle.title || "Report card"), PW - M, PH - 46, 9, B, C.deep);
-    page.drawRectangle({ x: M, y: PH - 62, width: CW, height: 1.2, color: col(C.teal) });
-    y = PH - 78;
+    page = doc.addPage([PW, PH]); pages.push(page);
+    page.drawRectangle({ x: 0, y: PH - 50, width: PW, height: 50, color: col(C.deep) });
+    page.drawRectangle({ x: 0, y: PH - 54, width: PW, height: 4, color: col(C.teal) });
+    page.drawCircle({ x: PW - 40, y: PH - 6, size: 44, color: col(C.teal), opacity: 0.16 });
+    rrect(page, M - 4, PH - 8, 62, 36, 8, { color: col(WHITE) });
+    if (logo) { const h = 28, w = Math.min(54, (logo.width / logo.height) * h); const hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: M - 4 + (62 - w) / 2, y: PH - 44 + (36 - hh) / 2, width: w, height: hh }); }
+    text(page, "STUDENT REPORT CARD", M + 72, PH - 25, 11, B, WHITE);
+    text(page, cycle.title || "", M + 72, PH - 38, 8, R, C.sage);
+    right(page, clip(B, card.studentName || "", 9.5, 200), PW - M, PH - 30, 9.5, B, C.sage);
+    y = PH - 76;
   }
   function need(h) { if (y - h < FOOT + 10) { nextPage(); return true; } return false; }
-  function section(title) {
-    need(30);
-    text(page, title, M, y - 12, 10, B, C.deep);
-    page.drawRectangle({ x: M, y: y - 18, width: 26, height: 2, color: col(C.teal) });
-    y -= 28;
+  function section(title, minAfter) {
+    need(30 + (minAfter || 0));
+    page.drawRectangle({ x: M, y: y - 20, width: CW, height: 20, color: col(C.deep) });
+    page.drawRectangle({ x: M, y: y - 20, width: 4, height: 20, color: col(C.gold) });
+    text(page, title, M + 14, y - 13.5, 8.5, B, WHITE);
+    y -= 30;
   }
 
   firstPage();
-  section("SUBJECT RESULTS AND TUTOR COMMENTS");
+  section("SUBJECT RESULTS AND TUTOR COMMENTS", 100);
 
   for (const s of sortedSubjects(card)) {
     const sInk = ink[s.key] || {};
@@ -1007,38 +1107,41 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
     const lines = s.comment ? wrap(R, s.comment, 9, commentW) : [];
     let inkH = 0;
     if (commentImg) inkH = Math.min(90, (commentImg.height / commentImg.width) * Math.min(commentW, commentImg.width));
-    const exLines = (s.exams || []).map((e) => `${e.title}: ${e.score != null ? fmtNum(e.score) + " / " + fmtNum(e.max) : "not graded"}`);
-    const headH = 40;
+    const exLines = s.markState === "manual"
+      ? [`Score: ${fmtNum(s.score)} / ${fmtNum(s.max)}`, "Entered by the tutor (no exam set)"]
+      : (s.exams || []).map((e) => `${e.title}: ${e.score != null ? fmtNum(e.score) + " / " + fmtNum(e.max) : "not graded"}`);
+    const headH = 42;
     const bodyH = Math.max(14 + lines.length * 12 + (inkH ? inkH + 6 : 0) + (s.absent ? 12 : 0), 62) + 10;
     const blockH = headH + bodyH;
     need(blockH + 10);
     const top = y;
-    page.drawRectangle({ x: M, y: top - blockH, width: CW, height: blockH, color: col([255, 255, 255]), borderColor: col(C.line), borderWidth: 0.8 });
+    page.drawRectangle({ x: M, y: top - blockH, width: CW, height: blockH, color: col(WHITE), borderColor: col(C.line), borderWidth: 0.8 });
     page.drawRectangle({ x: M, y: top - headH, width: CW, height: headH, color: col(C.sage) });
-    page.drawRectangle({ x: M, y: top - headH, width: 4, height: headH, color: col(C.teal) });
-    text(page, s.subjectName || s.key, M + 14, top - 17, 11.5, B, C.deep);
+    page.drawRectangle({ x: M, y: top - headH, width: 5, height: headH, color: col(C.deep) });
+    text(page, clip(B, s.subjectName || s.key, 11.5, 200), M + 15, top - 18, 11.5, B, C.deep);
     const sub = [BOARD_LABEL[s.board] || "", s.tutorName ? "Tutor: " + s.tutorName : ""].filter(Boolean).join("   |   ");
-    text(page, sub, M + 14, top - 31, 7.8, R, C.muted);
+    text(page, clip(R, sub, 7.8, 200), M + 15, top - 32, 7.8, R, C.muted);
     /* papers in the middle */
     const midX = M + 230;
-    exLines.slice(0, 3).forEach((l, i) => text(page, l.length > 52 ? l.slice(0, 50) + "..." : l, midX, top - 14 - i * 10, 7.5, R, C.ink));
-    if (!exLines.length) text(page, "No exam in this period", midX, top - 17, 7.8, R, C.muted);
+    exLines.slice(0, 3).forEach((l, i) => text(page, clip(R, l, 7.5, 150), midX, top - 14 - i * 10, 7.5, i === 0 && s.markState === "manual" ? B : R, C.ink));
+    if (!exLines.length) text(page, "No exam in this period", midX, top - 18, 7.8, R, C.muted);
     if (exLines.length > 3) text(page, `and ${exLines.length - 3} more`, midX, top - 44, 7, R, C.muted);
     /* score, %, grade on the right */
-    const gx = PW - M - 52;
-    page.drawRectangle({ x: gx, y: top - headH + 6, width: 44, height: headH - 12, color: col(s.absent ? C.muted : C.deep) });
-    center(page, s.absent ? "ABS" : (s.grade || "-"), gx + 22, top - 25, s.absent ? 10 : 15, B, [255, 255, 255]);
-    right(page, s.absent ? "Did not sit" : (s.pct != null ? fmtNum(s.pct) + "%" : "-"), gx - 10, top - 18, 12, B, C.deep);
-    right(page, s.absent ? "" : (s.score != null ? fmtNum(s.score) + " / " + fmtNum(s.max) : (s.markState === "none" ? "No exam" : "")), gx - 10, top - 31, 7.8, R, C.muted);
+    const gx = PW - M - 56;
+    page.drawRectangle({ x: gx, y: top - headH, width: 56, height: headH, color: col(s.absent ? C.muted : C.deep) });
+    page.drawRectangle({ x: gx, y: top - 3, width: 56, height: 3, color: col(C.gold) });
+    center(page, s.absent ? "ABS" : (s.grade || "-"), gx + 28, top - 27, s.absent ? 10 : 16, B, WHITE);
+    right(page, s.absent ? "Did not sit" : (s.pct != null ? fmtNum(s.pct) + "%" : "-"), gx - 12, top - 19, 12.5, B, C.deep);
+    right(page, s.absent ? "" : (s.score != null ? fmtNum(s.score) + " / " + fmtNum(s.max) : (s.markState === "none" ? "No exam" : "")), gx - 12, top - 32, 7.8, R, C.muted);
 
     /* comment + signature */
-    let cy = top - headH - 14;
-    text(page, "TUTOR'S COMMENT", M + 14, cy, 6.8, B, C.muted); cy -= 12;
-    if (s.absent) { text(page, "Did not sit this exam.", M + 14, cy, 8.5, B, C.amber); cy -= 12; }
-    lines.forEach((l) => { text(page, l, M + 14, cy, 9, R, C.ink); cy -= 12; });
+    let cy = top - headH - 15;
+    text(page, "TUTOR'S COMMENT", M + 15, cy, 6.8, B, C.teal); cy -= 12;
+    if (s.absent) { text(page, "Did not sit this exam.", M + 15, cy, 8.5, B, C.amber); cy -= 12; }
+    lines.forEach((l) => { text(page, l, M + 15, cy, 9, R, C.ink); cy -= 12; });
     if (commentImg) {
       const h = inkH;
-      page.drawImage(commentImg, { x: M + 12, y: cy - h + 8, width: (commentImg.width / commentImg.height) * h, height: h });
+      page.drawImage(commentImg, { x: M + 13, y: cy - h + 8, width: (commentImg.width / commentImg.height) * h, height: h });
     }
     const sx = PW - M - 150;
     page.drawLine({ start: { x: sx, y: top - blockH + 22 }, end: { x: PW - M - 12, y: top - blockH + 22 }, thickness: 0.6, color: col(C.muted) });
@@ -1046,60 +1149,64 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
       const w = Math.min(130, (sigImg.width / sigImg.height) * 34);
       page.drawImage(sigImg, { x: sx + 4, y: top - blockH + 23, width: w, height: (sigImg.height / sigImg.width) * w });
     }
-    text(page, (s.submittedByName || s.tutorName || "Tutor") + (s.submittedAt ? "  " + niceShort(isoOf(s.submittedAt)) : ""), sx, top - blockH + 12, 7, R, C.muted);
+    text(page, clip(R, (s.submittedByName || s.tutorName || "Tutor") + (s.submittedAt ? "  " + niceShort(isoOf(s.submittedAt)) : ""), 7, 138), sx, top - blockH + 12, 7, R, C.muted);
     y = top - blockH - 10;
   }
 
-  /* Overall + grade key */
+  /* Grade key */
   const scale = SCALES[cycle.scale] || SCALES.letters;
-  need(54);
-  section("GRADING KEY");
+  section("GRADING KEY", 40);
   const kw = CW / scale.length;
   scale.forEach(([g, min], i) => {
     const x = M + i * kw;
-    page.drawRectangle({ x: x + 1, y: y - 26, width: kw - 2, height: 26, color: col(i % 2 ? C.paper : C.sage) });
-    center(page, g, x + kw / 2, y - 12, 9.5, B, C.deep);
+    page.drawRectangle({ x: x + 1, y: y - 18, width: kw - 2, height: 18, color: col(i % 2 ? [0x2E, 0x6E, 0x68] : C.deep) });
+    center(page, g, x + kw / 2, y - 13, 9.5, B, WHITE);
+    page.drawRectangle({ x: x + 1, y: y - 34, width: kw - 2, height: 16, color: col(i % 2 ? C.paper : C.sage) });
     const hi = i === 0 ? 100 : scale[i - 1][1] - 1;
-    center(page, min === 0 ? `below ${scale[i - 1] ? scale[i - 1][1] : 0}%` : `${min}-${hi}%`, x + kw / 2, y - 22, 6.5, R, C.muted);
+    center(page, min === 0 ? `below ${scale[i - 1] ? scale[i - 1][1] : 0}%` : `${min}-${hi}%`, x + kw / 2, y - 29, 6.8, B, C.deep);
   });
-  y -= 40;
+  y -= 46;
 
   /* Principal */
   const p = card.principal || {};
   const pInk = ink.principal || {};
   const pSig = p.signed ? await png(pInk.signature) : null;
   const rLines = p.remarks ? wrap(R, p.remarks, 9.5, CW - 190) : [];
-  const pH = Math.max(120, 44 + rLines.length * 13 + 40);
-  need(pH + 34);
-  section("PRINCIPAL'S REMARKS");
+  const pH = Math.max(124, 44 + rLines.length * 13 + 40);
+  section("PRINCIPAL'S REMARKS", pH + 4);
   const pt = y;
   page.drawRectangle({ x: M, y: pt - pH, width: CW, height: pH, color: col(C.hi), borderColor: col(C.line), borderWidth: 0.8 });
-  page.drawRectangle({ x: M, y: pt - pH, width: 4, height: pH, color: col(C.gold) });
+  page.drawRectangle({ x: M, y: pt - pH, width: 5, height: pH, color: col(C.gold) });
   let ry = pt - 20;
-  if (rLines.length) rLines.forEach((l) => { text(page, l, M + 16, ry, 9.5, R, C.ink); ry -= 13; });
-  else text(page, " ", M + 16, ry, 9.5, R, C.muted);
+  if (rLines.length) rLines.forEach((l) => { text(page, l, M + 17, ry, 9.5, R, C.ink); ry -= 13; });
+  else text(page, " ", M + 17, ry, 9.5, R, C.muted);
   /* signature line */
-  const lx = M + 16, ly = pt - pH + 26;
+  const lx = M + 17, ly = pt - pH + 28;
   page.drawLine({ start: { x: lx, y: ly }, end: { x: lx + 190, y: ly }, thickness: 0.7, color: col(C.ink) });
   if (pSig) { const w = Math.min(180, (pSig.width / pSig.height) * 40); page.drawImage(pSig, { x: lx + 4, y: ly + 1, width: w, height: (pSig.height / pSig.width) * w }); }
   text(page, `${p.name || cycle.principalName || DEFAULT_PRINCIPAL}, ${p.title || cycle.principalTitle || "Principal"}`, lx, ly - 12, 8.5, B, C.deep);
-  if (p.signedAt) text(page, "Signed " + niceShort(isoOf(p.signedAt)), lx + 200, ly - 12, 7.5, R, C.muted);
+  if (p.signedAt) text(page, "Signed " + niceShort(isoOf(p.signedAt)), lx, ly - 22, 7.5, R, C.muted);
   /* stamp */
   if (p.stamped) drawStamp(page, { cx: PW - M - 84, cy: pt - pH / 2 - 2, r: 54, date: p.stampDate || todayNairobi(), B, R, col, degrees, clean });
   y = pt - pH - 14;
 
   if (cycle.nextTermBegins) {
-    need(24);
-    text(page, "Next term begins: " + niceDate(cycle.nextTermBegins), M, y - 10, 9, B, C.deep);
-    y -= 24;
+    need(30);
+    const t = "Next term begins: " + niceDate(cycle.nextTermBegins);
+    const w = B.widthOfTextAtSize(clean(B, t), 9) + 28;
+    rrect(page, M, y, w, 22, 11, { color: col(C.sage) });
+    page.drawCircle({ x: M + 11, y: y - 11, size: 3, color: col(C.teal) });
+    text(page, t, M + 19, y - 14.5, 9, B, C.deep);
+    y -= 30;
   }
 
   const made = "Issued " + generatedAt.toLocaleString("en-GB", { dateStyle: "long", timeZone: W.TIME_ZONE });
   pages.forEach((pg, i) => {
-    pg.drawLine({ start: { x: M, y: 44 }, end: { x: PW - M, y: 44 }, thickness: 0.6, color: col(C.line) });
-    pg.drawText(clean(R, "Paisley Studio  |  paisleystudio.online  |  " + made), { x: M, y: 31, size: 7.5, font: R, color: col(C.muted) });
+    pg.drawRectangle({ x: 0, y: 0, width: PW, height: 32, color: col(C.deep) });
+    pg.drawRectangle({ x: 0, y: 32, width: PW, height: 2.5, color: col(C.teal) });
+    pg.drawText(clean(R, "Paisley Studio  |  paisleystudio.online  |  " + made), { x: M, y: 13, size: 7.5, font: R, color: col(C.sage) });
     const t = `Page ${i + 1} of ${pages.length}`;
-    pg.drawText(t, { x: PW - M - R.widthOfTextAtSize(t, 7.5), y: 31, size: 7.5, font: R, color: col(C.muted) });
+    pg.drawText(t, { x: PW - M - B.widthOfTextAtSize(t, 7.5), y: 13, size: 7.5, font: B, color: col(WHITE) });
   });
   return Buffer.from(await doc.save());
 }
@@ -1154,6 +1261,59 @@ function niceShort(d) {
   return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 }
 
+/* The desk edits a report period: names, dates, exam type, scale, deadline, next term, Principal.
+   Changing the exams it covers (type or dates) recalculates the marks of every subject not yet
+   submitted; a new scale re-letters every grade. Comments and signatures are never touched, and
+   released cards keep what families received. */
+async function saveSettings(who, d) {
+  needAdmin(who);
+  const id = str(d.cycleId, 80);
+  const ref = db().collection(CYCLES).doc(id);
+  const cur = await ref.get();
+  if (!cur.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+  const before = cleanCycle(cur.data());
+  const next = cleanCycle({ ...cur.data(), ...(d.patch || {}) });
+  const allow = ["title", "term", "academicYear", "examType", "from", "to", "tutorDeadline", "nextTermBegins", "principalName", "principalTitle", "scale"];
+  const patch = {}; allow.forEach((k) => { patch[k] = next[k]; });
+  if (!patch.title) throw new HttpsError("invalid-argument", "The title cannot be empty.");
+  checkCycle(next);
+  await ref.set({ ...patch, updatedAt: FV().serverTimestamp(), editedAt: FV().serverTimestamp(), editedBy: who.uid }, { merge: true });
+  const cycle = cleanCycle({ ...cur.data(), ...patch });
+  const info = infoOf(cycle);
+  const marksMoved = before.examType !== cycle.examType || before.from !== cycle.from || before.to !== cycle.to;
+  const scaleMoved = before.scale !== cycle.scale;
+  const cards = await db().collection(CARDS).where("cycleId", "==", id).get();
+  let n = 0;
+  for (const c of cards.docs) {
+    if (c.data().released) continue;
+    try {
+      await db().runTransaction(async (tx) => {
+        const s = await tx.get(c.ref);
+        if (!s.exists || s.data().released) return;
+        const card = s.data();
+        const up = { cycleInfo: info, cycleTitle: info.title, term: info.term, academicYear: info.academicYear, updatedAt: FV().serverTimestamp() };
+        up.principal = { ...(card.principal || {}), name: cycle.principalName, title: cycle.principalTitle };
+        if (scaleMoved) {
+          const subjects = {};
+          Object.keys(card.subjects || {}).forEach((k) => {
+            const x = { ...card.subjects[k] };
+            if (x.pct != null && isFinite(x.pct)) x.grade = gradeOf(x.pct, cycle.scale);
+            subjects[k] = x;
+          });
+          up.subjects = subjects;
+          up.overall = overallOf(subjects, cycle.scale);
+        }
+        tx.update(c.ref, up);
+      });
+      n++;
+    } catch (e) { console.warn("reportCards settings: card", c.id, e.message || e); }
+  }
+  let sync = null;
+  if (marksMoved && cur.data().status !== "closed") sync = await runGenerate(who, { cycleId: id }, false);
+  else await bumpCounts(id);
+  return { ok: true, cards: n, marksRecalculated: !!sync, sync };
+}
+
 /* ---------------------------------------------------------
    Who may download which PDF
 --------------------------------------------------------- */
@@ -1198,23 +1358,7 @@ exports.examReportCards = onCall(
         await db().collection(CYCLES).doc(id).set({ status: d.reopen ? "open" : "closed", closedAt: d.reopen ? null : FV().serverTimestamp(), closedBy: who.uid, updatedAt: FV().serverTimestamp() }, { merge: true });
         return { ok: true };
       }
-      case "settings": {
-        needAdmin(who);
-        const id = str(d.cycleId, 80);
-        const ref = db().collection(CYCLES).doc(id);
-        const cur = await ref.get();
-        if (!cur.exists) throw new HttpsError("not-found", "That report period no longer exists.");
-        const next = cleanCycle({ ...cur.data(), ...(d.patch || {}) });
-        const allow = ["title", "term", "academicYear", "tutorDeadline", "nextTermBegins", "principalName", "principalTitle", "scale"];
-        const patch = {}; allow.forEach((k) => { patch[k] = next[k]; });
-        if (!patch.title) throw new HttpsError("invalid-argument", "The title cannot be empty.");
-        await ref.set({ ...patch, updatedAt: FV().serverTimestamp() }, { merge: true });
-        const cards = await db().collection(CARDS).where("cycleId", "==", id).get();
-        const info = infoOf(cleanCycle({ ...cur.data(), ...patch }));
-        const upd = cards.docs.filter((x) => !x.data().released).map((x) => [x.ref, { cycleInfo: info, cycleTitle: info.title, term: info.term, academicYear: info.academicYear }]);
-        for (let i = 0; i < upd.length; i += 400) { const b = db().batch(); upd.slice(i, i + 400).forEach(([r, p]) => b.set(r, p, { merge: true })); await b.commit(); }
-        return { ok: true };
-      }
+      case "settings": return saveSettings(who, d);
       case "deliveries": {
         needAdmin(who);
         const snap = await db().collection(DELIV).where("cycleId", "==", str(d.cycleId, 80)).get();
@@ -1280,6 +1424,6 @@ exports.onExamGradedForReportCard = onDocumentWritten(
 );
 
 exports._internals = {
-  infoOf, applyMarks, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
+  infoOf, applyMarks, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
   inkOk, buildPdf, fileName, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
 };
