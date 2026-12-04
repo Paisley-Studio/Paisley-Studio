@@ -84,6 +84,7 @@
 <script src="../js/attendance/attendance.js?v=confirm2"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="../js/admin/subject-names.js?v=1"></script>
+<script src="../js/admin/dash-charts.js?v=1"></script>
 <script src="../js/tech/tech-helpers.js?v=tech22"></script>
 <script src="../js/tech/tech-manage.js?v=tech11"></script>
 <script src="../js/tech/tech-work.js?v=12"></script>
@@ -527,9 +528,13 @@
         </div>
 
         <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head"><div><h3>Enrolment growth</h3><div class="sub">New students registered per month</div></div></div>
-            <div class="chart-wrap"><canvas id="growthChart" role="img" aria-label="Line chart showing enrolment growth over the last six months"></canvas></div>
+          <div class="panel dc-card">
+            <div class="panel-head">
+              <div class="dc-title"><span class="dc-ic"><i class="fas fa-chart-column" aria-hidden="true"></i></span><div><h3>Enrolment growth</h3><div class="sub">New students registered per month</div></div></div>
+              <div class="dc-pill" id="dcRange" role="group" aria-label="Time range"><button type="button" data-range="6" class="on" aria-pressed="true">6 months</button><button type="button" data-range="12" aria-pressed="false">12 months</button></div>
+            </div>
+            <div class="dc-summary" id="dcGrowthTotal"></div>
+            <div id="dcGrowth"></div>
           </div>
           <div class="panel">
             <div class="panel-head"><div><h3>Recent activity</h3><div class="sub">Latest submissions across the site</div></div></div>
@@ -538,14 +543,18 @@
         </div>
 
         <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head"><div><h3>Enrolments by Key Stage</h3><div class="sub">Distribution of current student base</div></div></div>
-            <div class="chart-wrap small"><canvas id="keyStageChart" role="img" aria-label="Bar chart showing enrolments distributed across Key Stages 2 through 5"></canvas></div>
+          <div class="panel dc-card">
+            <div class="panel-head">
+              <div class="dc-title"><span class="dc-ic"><i class="fas fa-layer-group" aria-hidden="true"></i></span><div><h3>Enrolments by Key Stage</h3><div class="sub">Distribution of current student base</div></div></div>
+              <span class="dc-count" id="dcKsTotal">0 students</span>
+            </div>
+            <div id="dcKs"></div>
           </div>
-          <div class="panel">
-            <div class="panel-head"><div><h3>Learning model split</h3><div class="sub">Instructor-led vs. self-paced</div></div></div>
-            <div class="chart-wrap small"><canvas id="modelChart" role="img" aria-label="Doughnut chart showing split between instructor-led and student-led learning"></canvas></div>
-            <div class="legend-row" id="modelLegend"></div>
+          <div class="panel dc-card">
+            <div class="panel-head">
+              <div class="dc-title"><span class="dc-ic"><i class="fas fa-chart-pie" aria-hidden="true"></i></span><div><h3>Learning model split</h3><div class="sub">Instructor-led vs. self-paced</div></div></div>
+            </div>
+            <div id="dcModel"></div>
           </div>
         </div>
 
@@ -1637,64 +1646,6 @@ function renderActivity(){
       <div class="activity-time">${when}</div>
     </div>`;
   }).join('') || '<div class="table-empty"><i class="fas fa-inbox" aria-hidden="true"></i>No activity yet</div>';
-}
-
-Chart.defaults.font.family = "'Quicksand', sans-serif";
-Chart.defaults.color = '#5A6E6A';
-let growthChartInstance, keyStageChartInstance, modelChartInstance;
-
-function buildMonthlySeries(records, months, getDate){
-  const labels = []; const values = []; const now = new Date();
-  for(let i=months-1; i>=0; i--){
-    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-    labels.push(d.toLocaleDateString('en-GB', {month:'short'}));
-    const key = monthKey(d);
-    const count = records.filter(r=> monthKey(getDate(r))===key).length;
-    values.push(count);
-  }
-  return {labels, values};
-}
-
-function renderGrowthChart(){
-  const {labels, values} = buildMonthlySeries(DB.enrolments, 6, r=>r.date);
-  const ctx = document.getElementById('growthChart');
-  if(growthChartInstance) growthChartInstance.destroy();
-  const gradient = ctx.getContext('2d').createLinearGradient(0,0,0,260);
-  gradient.addColorStop(0, 'rgba(85,191,179,0.28)');
-  gradient.addColorStop(1, 'rgba(85,191,179,0.0)');
-  growthChartInstance = new Chart(ctx, {
-    type:'line',
-    data:{ labels, datasets:[{ label:'New enrolments', data:values, borderColor:'#55BFB3', backgroundColor:gradient, borderWidth:3, pointRadius:4, pointBackgroundColor:'#245F5A', pointBorderColor:'#fff', pointBorderWidth:2, tension:.4, fill:true }] },
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#0F1A14', padding:10, cornerRadius:8 } }, scales:{ y:{ beginAtZero:true, grid:{color:'rgba(38,51,49,.06)'}, ticks:{stepSize:1} }, x:{ grid:{display:false} } } }
-  });
-}
-
-function renderKeyStageChart(){
-  const ctx = document.getElementById('keyStageChart');
-  const counts = keyStages.map(ks=> DB.enrolments.filter(e=> (e.keyStage||e['Key Stage'])===ks).length);
-  const colors = ['#55BFB3','#245F5A','#F5C842','#9B59B6'];
-  if(keyStageChartInstance) keyStageChartInstance.destroy();
-  keyStageChartInstance = new Chart(ctx, {
-    type:'bar',
-    data:{ labels:['KS2','KS3','KS4','KS5'], datasets:[{ data:counts, backgroundColor:colors, borderRadius:8, maxBarThickness:44 }] },
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#0F1A14', padding:10, cornerRadius:8} }, scales:{ y:{ beginAtZero:true, grid:{color:'rgba(38,51,49,.06)'} }, x:{ grid:{display:false} } } }
-  });
-}
-
-function renderModelChart(){
-  const ctx = document.getElementById('modelChart');
-  const il = DB.enrolments.filter(e=> (e.learningModel||e['Learning Model'])==='Instructor-Led').length;
-  const sl = DB.enrolments.filter(e=> (e.learningModel||e['Learning Model'])==='Student-Led').length;
-  if(modelChartInstance) modelChartInstance.destroy();
-  modelChartInstance = new Chart(ctx, {
-    type:'doughnut',
-    data:{ labels:['Instructor-Led','Student-Led'], datasets:[{ data:[il,sl], backgroundColor:['#55BFB3','#F5C842'], borderWidth:0, hoverOffset:6 }] },
-    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#0F1A14', padding:10, cornerRadius:8} } }
-  });
-  document.getElementById('modelLegend').innerHTML = `
-    <div class="legend-item"><span class="legend-dot" style="background:#55BFB3;"></span>Instructor-Led — ${il}</div>
-    <div class="legend-item"><span class="legend-dot" style="background:#F5C842;"></span>Student-Led — ${sl}</div>
-  `;
 }
 
 function statusBadgeClass(status){
@@ -4844,9 +4795,7 @@ function scheduleParentMgmt(){
 function refreshAllNow(){
   renderStats();
   renderActivity();
-  renderGrowthChart();
-  renderKeyStageChart();
-  renderModelChart();
+  if(typeof AdminDashCharts !== 'undefined') AdminDashCharts.render({ students: DB.students, enrolments: DB.enrolments });
   renderEnrolTable();
   renderTutorTable();
   renderMsgTable();
