@@ -225,6 +225,25 @@ function overallOf(subjects, scale) {
   return { pct, grade: gradeOf(pct, scale), subjects: list.length };
 }
 
+/* Subjects that leave a card:
+   - "Did not sit": the tutor or desk ticks it and the subject is taken off the card
+     (kept in reportCycles/{id}.dropped[studentId], so a sync does not bring it back);
+     a paper graded later wins and puts it back.
+   - GCSE students sit no school exams: only subjects with an exam that reaches them
+     (one given to them by name) stay. A card with no subjects left is deleted. */
+function hasExam(s) { return !!s && (s.markState === "marked" || s.markState === "ungraded"); }
+function droppedOf(cycleRaw, studentId) {
+  const d = cycleRaw && cycleRaw.dropped && cycleRaw.dropped[studentId];
+  return new Set(Array.isArray(d) ? d : []);
+}
+async function deleteCard(ref) {
+  const ink = await ref.collection("ink").get();
+  const b = db().batch();
+  ink.docs.forEach((d) => b.delete(d.ref));
+  b.delete(ref);
+  await b.commit();
+}
+
 /* Where a card stands. */
 function statusOf(card) {
   if (card.released) return "released";
@@ -311,8 +330,8 @@ async function studentsFor(cycle, onlyIds) {
   snaps.forEach((snap) => snap.docs.forEach((d) => {
     if (seen.has(d.id)) return; seen.add(d.id);
     const s = { id: d.id, ...d.data() };
-    /* GCSE students sit no school exams, so they get no card unless the desk generates one for them by name. */
-    if (inScope(s, cycle) && !/^CBC/i.test(String(s.keyStage || "")) && !W.isGcseStudent(s)) out.push(s);
+    /* GCSE students are looked at too, but keep only subjects with an exam given to them by name (buildCard). */
+    if (inScope(s, cycle) && !/^CBC/i.test(String(s.keyStage || ""))) out.push(s);
   }));
   out.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   return out;
@@ -402,10 +421,13 @@ function infoOf(c) {
 /* Bring a card's marks up to date inside a transaction, so a comment or signature saved at the
    same moment is never overwritten: only the mark fields of unsubmitted subjects change. */
 const MARK_FIELDS = ["subjectId", "subjectName", "board", "cid", "tutorId", "tutorName", "exams", "score", "max", "pct", "grade", "markState"];
-async function applyMarks(ref, fresh, cycle) {
-  return db().runTransaction(async (tx) => {
+async function applyMarks(ref, fresh, cycle, keepOld) {
+  const res = await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists) { tx.set(ref, { ...fresh, createdAt: FV().serverTimestamp(), updatedAt: FV().serverTimestamp() }); return fresh; }
+    if (!snap.exists) {
+      if (!Object.keys(fresh.subjects || {}).length) return { removed: true };
+      tx.set(ref, { ...fresh, createdAt: FV().serverTimestamp(), updatedAt: FV().serverTimestamp() }); return fresh;
+    }
     const cur = snap.data();
     if (cur.released) return cur;
     const subjects = {};
@@ -423,7 +445,8 @@ async function applyMarks(ref, fresh, cycle) {
       if (x.markState === "marked" || x.markState === "manual") x.absent = false;
       subjects[k] = x;
     });
-    Object.keys(cur.subjects || {}).forEach((k) => { if (!subjects[k] && cur.subjects[k].state === "submitted") subjects[k] = cur.subjects[k]; });
+    Object.keys(cur.subjects || {}).forEach((k) => { if (!subjects[k] && cur.subjects[k].state === "submitted" && (!keepOld || keepOld(k, cur.subjects[k]))) subjects[k] = cur.subjects[k]; });
+    if (!Object.keys(subjects).length) return { removed: true };
     const card = { ...cur, subjects };
     if (added && card.principal && card.principal.signed) card.principal = { ...card.principal, signed: false, stamped: false, stampDate: "" };
     const patch = {
@@ -439,19 +462,31 @@ async function applyMarks(ref, fresh, cycle) {
     tx.update(ref, patch);
     return { ...cur, ...patch };
   });
+  if (res && res.removed) await deleteCard(ref);
+  return res;
+}
+
+/* A submitted subject the student no longer takes stays, unless it was dropped or the student is GCSE with no exam in it. */
+function keepOldSubject(student, gone, key, s) {
+  if (!s || s.state !== "submitted" || gone.has(key)) return false;
+  return !W.isGcseStudent(student) || hasExam(s);
 }
 
 /* Build (or bring up to date) one student's card. Submitted subjects keep what was signed. */
-async function buildCard(cycleId, cycle, student, classes, tutors, existing) {
+async function buildCard(cycleId, cycle, student, classes, tutors, existing, dropped) {
   const old = existing || {};
   const oldSubs = old.subjects || {};
   const subjects = {};
+  const gone = dropped || new Set();
+  const gcse = W.isGcseStudent(student);
   for (const key of subjectKeysOf(student)) {
     const cls = classOf(classes, student, key);
     const exams = cls ? await examsOfClass(cls.id, cycle) : [];
     const prev = oldSubs[key] || null;
-    if (prev && prev.state === "submitted") { subjects[key] = prev; continue; }
     const m0 = marksFor(student, exams, cycle);
+    if (gone.has(key) && m0.markState !== "marked") continue;      /* did not sit (a graded paper puts it back) */
+    if (prev && prev.state === "submitted") { if (!gcse || hasExam(prev)) subjects[key] = prev; continue; }
+    if (gcse && !hasExam(m0)) continue;                             /* GCSE: no exam reaches them in this subject */
     const man = m0.markState === "none" ? manualMarks(prev, cycle.scale) : null;
     const m = man || m0;
     const t = tutorFor(student, key, tutors);
@@ -473,7 +508,7 @@ async function buildCard(cycleId, cycle, student, classes, tutors, existing) {
     };
   }
   /* A subject the student no longer takes is dropped unless it was already submitted. */
-  Object.keys(oldSubs).forEach((k) => { if (!subjects[k] && oldSubs[k].state === "submitted") subjects[k] = oldSubs[k]; });
+  Object.keys(oldSubs).forEach((k) => { if (!subjects[k] && keepOldSubject(student, gone, k, oldSubs[k])) subjects[k] = oldSubs[k]; });
   const card = {
     cycleId, cycleTitle: cycle.title, term: cycle.term, academicYear: cycle.academicYear, cycleInfo: infoOf(cycle),
     studentId: student.id, studentName: student.name || "Student", studentType: W.studentAudience(student),
@@ -528,11 +563,12 @@ async function cycleCounts(cycleId) {
 /* Generate a new period, or (cycleId given) add new students and bring marks up to date. */
 async function runGenerate(who, input, dryRun) {
   examCache.clear();
-  let cycleId = str(input.cycleId, 80), cycle;
+  let cycleId = str(input.cycleId, 80), cycle, cycleRaw = {};
   if (cycleId) {
     const snap = await db().collection(CYCLES).doc(cycleId).get();
     if (!snap.exists) throw new HttpsError("not-found", "That report period no longer exists.");
     cycle = cleanCycle(snap.data());
+    cycleRaw = snap.data();
     if (snap.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed. Generate a new one for the next exams.");
   } else {
     cycle = cleanCycle(input);
@@ -542,16 +578,18 @@ async function runGenerate(who, input, dryRun) {
     if (had.exists && !dryRun) throw new HttpsError("already-exists", "A report period with this title and these dates already exists. Open it and use \"Update students and marks\".");
   }
   const students = await studentsFor(cycle);
+  const byId = new Map(students.map((s) => [s.id, s]));
   const [classes, tutors] = await Promise.all([classesFor(students, cycle), allTutors()]);
   const writes = [];
+  const removals = [];   /* cards left with no subjects (did not sit everything, or GCSE with no exams) */
   const tutorsTouched = new Map();
   const out = { students: 0, subjects: 0, marked: 0, ungraded: 0, noExam: 0, noTutor: 0, tutors: 0 };
   for (const s of students) {
     const ref = db().collection(CARDS).doc(cardId(cycleId, s.id));
     const old = cycleId && !dryRun ? await ref.get() : null;
     if (old && old.exists && old.data().released) continue;
-    const card = await buildCard(cycleId, cycle, s, classes, tutors, old && old.exists ? old.data() : null);
-    if (!card.subjectKeys.length) continue;
+    const card = await buildCard(cycleId, cycle, s, classes, tutors, old && old.exists ? old.data() : null, droppedOf(cycleRaw, s.id));
+    if (!card.subjectKeys.length) { if (old && old.exists) removals.push(ref); continue; }
     out.students++;
     Object.values(card.subjects).forEach((x) => {
       out.subjects++;
@@ -579,8 +617,11 @@ async function runGenerate(who, input, dryRun) {
     });
   }
   await writeCards(writes.filter((w) => w[2] === "new").map((w) => [w[0], w[1]]));
+  for (const ref of removals) {
+    try { await deleteCard(ref); } catch (e) { console.warn("reportCards: removing an empty card failed", ref.id, e.message || e); }
+  }
   for (const w of writes.filter((x) => x[2] === "old")) {
-    try { await applyMarks(w[0], w[1], cycle); } catch (e) { console.warn("reportCards: sync failed for", w[0].id, e.message || e); }
+    try { await applyMarks(w[0], w[1], cycle, (k, sub) => keepOldSubject(byId.get(w[1].studentId) || {}, droppedOf(cycleRaw, w[1].studentId), k, sub)); } catch (e) { console.warn("reportCards: sync failed for", w[0].id, e.message || e); }
   }
   const counts = await cycleCounts(cycleId);
   await cycleRef.set({ counts, lastSync: { at: FV().serverTimestamp(), by: who.uid, ...out }, updatedAt: FV().serverTimestamp() }, { merge: true });
@@ -627,8 +668,9 @@ async function refreshCard(id) {
   if (!st.exists) return card;
   const student = { id: st.id, ...st.data() };
   const [classes, tutors] = await Promise.all([classesFor([student], cycle), allTutors()]);
-  const fresh = await buildCard(card.cycleId, cycle, student, classes, tutors, card);
-  return applyMarks(ref, fresh, cycle);
+  const gone = droppedOf(cs.data(), student.id);
+  const fresh = await buildCard(card.cycleId, cycle, student, classes, tutors, card, gone);
+  return applyMarks(ref, fresh, cycle, (k, sub) => keepOldSubject(student, gone, k, sub));
 }
 
 /* ---------------------------------------------------------
@@ -668,6 +710,24 @@ async function saveSubject(who, input) {
     }
     const p = card.principal || {};
     const out = { submitted: [], left: [] };
+
+    /* "Did not sit": the subject comes off the card (and stays off on every sync). */
+    if ((action === "draft" || action === "submit") && input.absent === true) {
+      if (s.state === "submitted") throw new HttpsError("failed-precondition", "This subject is already submitted. Press Edit first.");
+      if (s.markState === "marked" || s.markState === "manual") throw new HttpsError("failed-precondition", `${s.subjectName || "This subject"} already has a mark in this period, so it stays on the card.`);
+      delete card.subjects[key];
+      tx.delete(inkRef);
+      tx.set(db().collection(CYCLES).doc(card.cycleId), { dropped: { [card.studentId]: FV().arrayUnion(key) }, updatedAt: FV().serverTimestamp() }, { merge: true });
+      if (!Object.keys(card.subjects).length) {
+        tx.delete(ref);
+        return { card: { ...card, status: "removed", counts: { subjects: 0, submitted: 0 } }, subject: { ...s, state: "removed" }, dropped: true, removedCard: true, ...out };
+      }
+      card.overall = overallOf(card.subjects, cycle.scale);
+      card.counts = countsOf(card);
+      card.status = statusOf(card);
+      tx.update(ref, { subjects: card.subjects, subjectKeys: Object.keys(card.subjects), tutorIds: tutorIdsOf(card.subjects), overall: card.overall, counts: card.counts, status: card.status, updatedAt: FV().serverTimestamp() });
+      return { card, subject: { ...s, state: "removed" }, dropped: true, ...out };
+    }
 
     if (action === "return") {
       if (who.role !== "admin") throw new HttpsError("permission-denied", "Only the Studio Desk can send a subject back.");
@@ -728,8 +788,10 @@ async function saveSubject(who, input) {
     tx.update(ref, { subjects: card.subjects, principal: card.principal || p, overall: card.overall, counts: card.counts, status: card.status, updatedAt: FV().serverTimestamp() });
     return { card, subject: s, ...out };
   });
+  if (result.removedCard) await deleteCard(ref);
   if (input.remember && input.signature) await rememberSignature(who.uid, input.signature);
   await bumpCounts(result.card.cycleId);
+  if (result.dropped) return { ok: true, dropped: true, removedCard: !!result.removedCard, state: "removed", status: result.card.status, counts: result.card.counts, submitted: [], left: [] };
   return { ok: true, state: result.subject.state, status: result.card.status, counts: result.card.counts, submitted: result.submitted, left: result.left };
 }
 
@@ -1468,7 +1530,25 @@ exports.onExamGradedForReportCard = onDocumentWritten(
   }
 );
 
+/* The desk switches a student between IGCSE and GCSE: their open cards follow at once
+   (a GCSE student keeps only subjects with an exam given to them by name; an empty card goes). */
+exports.onStudentQualificationForReportCard = onDocumentWritten(
+  { document: "students/{sid}", region: W.LOCATION },
+  async (event) => {
+    const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+    if (!before || !after || W.isGcseStudent(before) === W.isGcseStudent(after)) return;
+    const snap = await db().collection(CARDS).where("studentId", "==", event.params.sid).where("released", "==", false).get();
+    const cycles = new Set();
+    for (const d of snap.docs) {
+      try { await refreshCard(d.id); cycles.add(d.data().cycleId); }
+      catch (e) { console.warn("reportCards: refresh after IGCSE/GCSE change failed", d.id, e.message || e); }
+    }
+    for (const c of cycles) { try { await bumpCounts(c); } catch (e) { /* counts catch up on the next sync */ } }
+  }
+);
+
 exports._internals = {
   infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
-  inkOk, buildPdf, fileName, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
+  inkOk, buildPdf, fileName, buildCard, keepOldSubject, droppedOf, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
 };

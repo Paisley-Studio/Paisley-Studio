@@ -727,7 +727,7 @@ firebase.auth().onAuthStateChanged(function (u) {
   PaisleyExamResults.load(u.uid).then(function (r) { window.__examAnalytics.update(r.items, { error: r.error }); });
 });
 </script>
-<script src="/js/results/report-cards.js?v=4"></script>
+<script src="/js/results/report-cards.js?v=gcse2"></script>
 <script>
 /* Released report cards (js/results/report-cards.js): view and download the PDF. */
 firebase.auth().onAuthStateChanged(function (u) {

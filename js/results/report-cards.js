@@ -494,7 +494,7 @@
       (canManual ? '<div class="rc-manual" data-manualbox><div class="t"><i class="fas fa-calculator"></i><div><b>No exam was set for ' + esc(first) + ' in ' + esc(s.subjectName) + '.</b><small>Type the score from your own assessment and the grade is worked out for you. Leave it empty to report without a mark.</small></div></div>' +
         '<div class="row"><label>Score<input type="number" inputmode="decimal" min="0" step="0.5" data-mscore value="' + (s.manualScore != null ? esc(s.manualScore) : '') + '" placeholder="e.g. 72"></label><span class="of">out of</span><label>Total<input type="number" inputmode="decimal" min="1" step="1" data-mmax value="' + esc(s.manualMax != null ? s.manualMax : 100) + '"></label>' +
         '<div class="res" data-mres></div></div><div class="rc-count" data-merr style="text-align:left"></div></div>' : '') +
-      (s.markState !== 'marked' ? '<label class="rc-check" data-absentrow><input type="checkbox" data-absent' + (s.absent ? ' checked' : '') + '> ' + esc(first) + ' did not sit the exam</label>' : '') +
+      (s.markState !== 'marked' ? '<label class="rc-check" data-absentrow><input type="checkbox" data-absent' + (s.absent ? ' checked' : '') + '> ' + esc(first) + ' did not sit the exam <small style="font-weight:600;color:#5A6E6A">(Save takes this subject off the card)</small></label>' : '') +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap"><b style="font-size:.84rem;color:#245F5A">Your comment <span style="color:#C0392B">*</span></b>' +
       '<div class="rc-seg" data-mode><button type="button" data-m="type"><i class="fas fa-keyboard"></i> Type</button><button type="button" data-m="hand"><i class="fas fa-pen-nib"></i> Handwrite</button></div></div>' +
       '<div data-type><textarea class="rc-ta" maxlength="1200" placeholder="How has ' + esc(first) + ' done in ' + esc(s.subjectName) + ' this term? What went well, and what should ' + esc(first) + ' work on next?">' + esc(s.comment || '') + '</textarea><div class="rc-count"></div></div>' +
@@ -627,7 +627,8 @@
       if (action === 'draft' || action === 'submit') { changed = true; backup(); }
       call('saveSubject', Object.assign({ step: action }, d)).then(function (r) {
         changed = false; bkDel(BK);
-        if (action === 'submit') {
+        if (r && r.dropped) toast(s.subjectName + ' taken off ' + first + '’s report card: did not sit.' + (r.removedCard ? ' Nothing else was left, so the card is gone.' : ''));
+        else if (action === 'submit') {
           var n = (r.submitted || []).length;
           toast(n > 1 ? n + ' subjects submitted for ' + first + '.' : s.subjectName + ' submitted for ' + first + '.');
         } else if (action === 'draft') toast(many ? s.subjectName + ' saved. Now ' + nextName + '.' : s.subjectName + ' saved.');
@@ -785,6 +786,18 @@
         onPreview: function (k, d) { S.drafts[k] = d; renderPaper(); },
         onSaved: function (action, r, sent) {
           if (sent && sent.remember && sent.signature && o.setSavedSig) o.setSavedSig(sent.signature);
+          if (r && r.dropped) {
+            /* Did not sit: the subject (or, with nothing left, the whole card) is gone. */
+            if (r.removedCard) {
+              o.list.splice(S.i, 1);
+              if (!o.list.length) { sh.close(); return; }
+              stop(); S.i = Math.min(S.i, o.list.length - 1); S.tab = null; S.drafts = {}; S.card = null; load();
+              return;
+            }
+            delete S.card.subjects[S.tab]; delete S.drafts[S.tab]; S.tab = null;
+            renderSide(); renderPaper();
+            return;
+          }
           loadInk(S.card.id).then(function (ink) {
             S.ink = ink; delete S.drafts[S.tab];
             if (action === 'draft') {

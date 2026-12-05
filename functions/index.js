@@ -122,6 +122,7 @@ exports.examReportCards               = reportCards.examReportCards;
 exports.examReportCardPdf             = reportCards.examReportCardPdf;
 exports.examReportCardSweep           = reportCards.examReportCardSweep;
 exports.onExamGradedForReportCard     = reportCards.onExamGradedForReportCard;
+exports.onStudentQualificationForReportCard = reportCards.onStudentQualificationForReportCard;
 
 exports.onResourcePosted              = publishing.onResourcePosted;
 exports.onResourceMessage             = publishing.onResourceMessage;
