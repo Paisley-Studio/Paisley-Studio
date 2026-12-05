@@ -151,6 +151,7 @@
         }) +
         facts([
           'Students hand in online (files) or on paper, per subject (' + code('handInBySubject') + '). Paper subjects get no upload reminders; staff record the paper hand-in.',
+          'Each student is IGCSE or GCSE (' + code('qualification') + ', set in Manage Student; missing means IGCSE). GCSE students follow the same classes and work but sit no school exams: class-wide exams, exam reminders, exam timetables and report cards leave them out. An exam given to a GCSE student by name (Send to students, Only students I pick) still reaches them.',
           'Marking writes on the work itself (Ink grader) and saves a PDF.',
           'Renew reopens marked work as <b>Corrections</b> with ' + code('renewedAt') + '; the earlier round goes into ' + code('history') + '.',
           'Timed jobs send due-soon, overdue and grace notices, a digest of overdue work, and exam reminders to parents.',

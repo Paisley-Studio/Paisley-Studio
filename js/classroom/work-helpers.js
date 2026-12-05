@@ -263,6 +263,7 @@
   function effAudiences(it) { return it && it.audiences && typeof it.audiences === 'object' ? it.audiences : { online: true, remote: false, tuition: false, tutors: true }; }
   function studentSees(s, it) {
     if (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1) return true;
+    if ((it.kind === 'exam' || it.flat) && typeof lmzIsGcse === 'function' && lmzIsGcse(s)) return false;   /* GCSE: no class-wide exams */
     return effAudiences(it)[studentAud(s)] === true && !lmzWorkPredatesStudent(s, it, s.id);
   }
   function audChips(it) {

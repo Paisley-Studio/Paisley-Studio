@@ -137,7 +137,8 @@ const ParentHelpers = (function () {
           const exam = Object.assign({ id: examDoc.id, cid: cls.id }, examDoc.data());
           /* An exam released to particular students is shown only for those children. */
           const toWholeClass = (exam.audience || 'class') === 'class' && exam.audiences && exam.audiences[child.studentType === 'remote' ? 'remote' : (child.studentType === 'tuition' ? 'tuition' : 'online')] === true;
-          if (!toWholeClass && !(Array.isArray(exam.releasedTo) && exam.releasedTo.indexOf(child.id) !== -1)) return;
+          const byName = Array.isArray(exam.releasedTo) && exam.releasedTo.indexOf(child.id) !== -1;
+          if (!byName && (!toWholeClass || (typeof lmzIsGcse === 'function' && lmzIsGcse(child)))) return;   /* GCSE: only exams given by name */
           // Parents see Published exams. Drafts/Closed aren't visible.
           if (String(exam.status || '') !== 'Published') return;
           let submission = null;

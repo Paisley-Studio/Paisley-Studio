@@ -160,7 +160,9 @@
   function studentAud(s) { var t = s && s.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
   function effAudiences(it) { return it && it.audiences && typeof it.audiences === 'object' ? it.audiences : { online: true, remote: false, tuition: false, tutors: true }; }
   function studentSees(s, it) {
-    return effAudiences(it)[studentAud(s)] === true || (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1);
+    if (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1) return true;
+    if ((it.kind === 'exam' || it.flat) && typeof lmzIsGcse === 'function' && lmzIsGcse(s)) return false;   /* GCSE: no class-wide exams */
+    return effAudiences(it)[studentAud(s)] === true;
   }
   function audChips(it) {
     var a = effAudiences(it);

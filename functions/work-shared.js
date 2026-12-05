@@ -155,6 +155,18 @@ function isPaperStudent(student, subjectId) {
   return student.physicalStudent === true;
 }
 
+/* IGCSE or GCSE, set per student by the Studio Desk (students.qualification;
+   missing = IGCSE). GCSE students follow the same classes and work, but the school
+   sets them no exams: a class-wide exam skips them, and only an exam the desk gives
+   them by name (releasedTo) reaches them. Same logic as lmzIsGcse in lms-helpers.js. */
+function isGcseStudent(student) {
+  return String((student && student.qualification) || "").toLowerCase() === "gcse";
+}
+function examReaches(student, exam) {
+  if (!isGcseStudent(student)) return true;
+  return Array.isArray(exam && exam.releasedTo) && exam.releasedTo.indexOf(student.id) !== -1;
+}
+
 /* ---------------------------------------------------------
    EXAM BOARDS
    A classroom belongs to one board (missing = Cambridge). A student follows
@@ -387,6 +399,6 @@ module.exports = {
   db, FV, toDate, subjectKey, notify, addStudentNotice, claimOnce,
   classroomOf, resolveStudents, parentsOfStudent,
   AUDIENCES, studentAudience, itemPostedTo, isVisibleTo, studentMaySee, notifyOnce, bellOnce, stableId,
-  workPredatesStudent, isPaperStudent, boardId, boardOf, studentBoard, tutorTeachesBoard, boardLabel, boardExtra, classTag, DEFAULT_BOARD,
+  workPredatesStudent, isPaperStudent, isGcseStudent, examReaches, boardId, boardOf, studentBoard, tutorTeachesBoard, boardLabel, boardExtra, classTag, DEFAULT_BOARD,
   pathFromDownloadUrl, downloadStoredFile, saveStoredPdf, cidTidFromRef
 };

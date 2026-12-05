@@ -419,6 +419,7 @@ async function collectOverdueWork(now) {
       const dueAt = W.toDate(a[src.field]);
       for (const student of students) {
         if (W.isPaperStudent(student, a.subjectId || (classroom && classroom.subjectId)) || await hasSubmitted(doc.ref, student.id)) continue;
+        if (src.entity === "exam" && !W.examReaches(student, a)) continue;   /* GCSE: no class-wide exams */
         if (!perStudent.has(student.id)) perStudent.set(student.id, { student, items: [] });
         perStudent.get(student.id).items.push({
           subjectName: a.subjectName || a.subject || (classroom && classroom.subjectName) || "",
@@ -550,6 +551,7 @@ async function runExamReminderToParents() {
     const entityId = isNested ? `${cid}/${tid}/${eid}` : `${cid}/flat/${eid}`;
 
     for (const student of students) {
+      if (!W.examReaches(student, e)) continue;   /* GCSE: no class-wide exams */
       const parents = await W.parentsOfStudent(student.id);
       const msg = `${e.title} (${e.subjectName || e.subject || ""}) takes place on ${fmtShort(examDate)}. The exam paper is attached so you can print it for the day.`;
 

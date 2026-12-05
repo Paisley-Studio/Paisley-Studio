@@ -163,7 +163,7 @@ function studentInExam(student, exam) {
   const e = exam || {};
   if (Array.isArray(e.releasedTo) && e.releasedTo.indexOf(student.id) !== -1) return true;
   if (Array.isArray(e.recipients) && e.recipients.length && e.recipients.indexOf(student.id) === -1) return false;
-  return W.studentMaySee(student, e);
+  return W.examReaches(student, e) && W.studentMaySee(student, e);
 }
 function marksFor(student, exams, cycle) {
   const rows = [];
@@ -311,7 +311,8 @@ async function studentsFor(cycle, onlyIds) {
   snaps.forEach((snap) => snap.docs.forEach((d) => {
     if (seen.has(d.id)) return; seen.add(d.id);
     const s = { id: d.id, ...d.data() };
-    if (inScope(s, cycle) && !/^CBC/i.test(String(s.keyStage || ""))) out.push(s);
+    /* GCSE students sit no school exams, so they get no card unless the desk generates one for them by name. */
+    if (inScope(s, cycle) && !/^CBC/i.test(String(s.keyStage || "")) && !W.isGcseStudent(s)) out.push(s);
   }));
   out.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   return out;

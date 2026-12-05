@@ -64,15 +64,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="../firebase-config.js"></script>
 <script src="../firestore-helpers.js"></script>
-<script src="../lms-helpers.js?v=att1"></script>
+<script src="../lms-helpers.js?v=gcse1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
 <script src="../js/classroom/paper-handins.js?v=hand1"></script>
 <script src="../js/classroom/resources-folder.js?v=boards3"></script>
-<script src="../js/classroom/work-helpers.js?v=diary2"></script>
+<script src="../js/classroom/work-helpers.js?v=gcse1"></script>
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
-<script src="../js/classroom/publish-helpers.js?v=papers1"></script>
-<script src="../js/classroom/publish-ui.js?v=examcards1"></script>
+<script src="../js/classroom/publish-helpers.js?v=gcse1"></script>
+<script src="../js/classroom/publish-ui.js?v=gcse1"></script>
 <script src="../js/diary/guardian-diary.js?v=2"></script>
 <script src="../js/classroom/ink-grader.js?v=conv1"></script>
 <script src="../js/admin/remote-students.js"></script>
@@ -99,7 +99,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=tech22"></script>
 <script src="../js/admin/dev-mode.js?v=4"></script>
-<script src="../js/admin/studio-docs.js?v=8"></script>
+<script src="../js/admin/studio-docs.js?v=9"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -1999,6 +1999,16 @@ function viewStudent(id){
       </div>
     </div>
     <div class="detail-block">
+      <div class="k">IGCSE or GCSE</div>
+      <div class="v">
+        <div style="font-size:.78rem; color:var(--muted); margin-bottom:.6rem;">Both follow the same classes, lessons, homework and classwork. <b>GCSE students sit no school exams</b>: class-wide exams, exam reminders, exam timetables and report cards leave them out. To give a GCSE student a particular exam, use the exam&rsquo;s Send to students and tick them by name.</div>
+        <select id="editQualification" style="width:100%; padding:.55rem .7rem; border:1.5px solid var(--line); border-radius:9px; font-family:var(--font);">
+          <option value="igcse" ${lmzQualification(s)==='igcse'?'selected':''}>IGCSE (sits school exams)</option>
+          <option value="gcse" ${lmzQualification(s)==='gcse'?'selected':''}>GCSE (no school exams)</option>
+        </select>
+      </div>
+    </div>
+    <div class="detail-block">
       <div class="k">Exam board</div>
       <div class="v">
         <div style="font-size:.78rem; color:var(--muted); margin-bottom:.6rem;">Choose which exam board this student follows. The student only sees that board&rsquo;s classroom, homework and exams, with a board badge on the subject.</div>
@@ -2269,6 +2279,7 @@ async function saveStudentEdit(id){
   updateStudentProfile(id, {
     keyStage: keyStage,
     year: yearVal ? Number(yearVal) : firebase.firestore.FieldValue.delete(),
+    qualification: (document.getElementById('editQualification') || {}).value === 'gcse' ? 'gcse' : 'igcse',
     ...lmzSubjectWriteFields(keys),
     status: status,
     subjectTutors: subjectTutors,

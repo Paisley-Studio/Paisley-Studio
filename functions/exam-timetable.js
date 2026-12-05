@@ -104,6 +104,7 @@ async function resolveAudience(tt, sessions) {
     for (const d of snap.docs) {
       const s = { id: d.id, ...d.data() };
       if (skip(s)) continue;
+      if (W.isGcseStudent(s)) continue;   /* GCSE: no school exams unless picked by name */
       if (wantYear != null && s.year != null && Number(s.year) !== wantYear) continue;
       const own = sessions.filter((x) => takes(s, x, board));
       if (own.length) students.push({ student: s, sessions: own });

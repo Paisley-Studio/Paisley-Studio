@@ -535,8 +535,10 @@
     var fz = null, X = {};   /* X: the exam as it is now (who already has it) */
     function has(s) {
       var a = X.audiences || {};
-      return (Array.isArray(X.releasedTo) && X.releasedTo.indexOf(s.id) !== -1) || (X.status === 'Published' && a[audOf(s)] === true);
+      return (Array.isArray(X.releasedTo) && X.releasedTo.indexOf(s.id) !== -1) || (X.status === 'Published' && a[audOf(s)] === true && !isGcse(s));
     }
+    /* GCSE students sit no school exams: "All enrolled" leaves them out; picking them by name gives it to them. */
+    function isGcse(s) { return typeof lmzIsGcse === 'function' && lmzIsGcse(s); }
     function tutorsHave() { return X.status === 'Published' && (X.audiences || {}).tutors === true; }
 
     function listHtml(kind) {
@@ -546,11 +548,12 @@
         '<button type="button" class="cr-btn sm" data-wall="' + kind + '">Tick all shown</button><button type="button" class="cr-btn sm" data-wnone="' + kind + '">Clear</button><span class="cnt">' + Object.keys(pick).length + ' ticked</span></div>' +
         '<div class="pb-pick-list">' + (rows.length ? rows.map(function (x) {
           var got = kind === 's' && has(x);
-          return '<label' + (got ? ' style="opacity:.65"' : '') + '><input type="checkbox" data-wp="' + kind + '" value="' + esc(x.id) + '"' + (pick[x.id] || got ? ' checked' : '') + (got ? ' disabled' : '') + '><span>' + esc(x.name || 'No name') + '</span><small>' + (got ? '<i class="fas fa-check"></i> Has it · ' : '') + esc(kind === 's' ? (audOf(x) === 'remote' ? 'Remote' : 'Online') : (x.email || '')) + '</small></label>';
+          return '<label' + (got ? ' style="opacity:.65"' : '') + '><input type="checkbox" data-wp="' + kind + '" value="' + esc(x.id) + '"' + (pick[x.id] || got ? ' checked' : '') + (got ? ' disabled' : '') + '><span>' + esc(x.name || 'No name') + '</span><small>' + (got ? '<i class="fas fa-check"></i> Has it · ' : '') + esc(kind === 's' ? (audOf(x) === 'remote' ? 'Remote' : 'Online') + (isGcse(x) ? ' · GCSE' : '') : (x.email || '')) + '</small></label>';
         }).join('') : '<div class="cr-empty" style="padding:.8rem">Nobody matches.</div>') + '</div></div>';
     }
     function paint() {
-      var nHave = W.studentList.filter(has).length, nNew = W.studentList.length - nHave;
+      var nHave = W.studentList.filter(has).length, nGcse = W.studentList.filter(function (s) { return isGcse(s) && !has(s); }).length;
+      var nNew = W.studentList.length - nHave - nGcse;
       var allowNames = fz ? (fz.allow || []).map(function (a) { return a.name || a.email || 'Test account'; }) : [];
       var h = '<div class="box"><h4>Exam</h4><b>' + esc(ex.title || 'Exam') + '</b><div class="cr-note">' + esc(CU.displayName(cls)) + ' · Year ' + esc(cls.year) + '</div></div>';
       if (fz) h += '<div class="pb-freeze"><i class="fas fa-snowflake"></i><div><b>Developer mode freeze is on.</b> ' +
@@ -558,11 +561,11 @@
         ((fz.audiences || {}).tutors ? 'Only tutor test accounts are told. ' : '') + 'Alerts and emails to frozen people are held.</div></div>';
       h += '<div class="pb-who"><h4><i class="fas fa-user-graduate"></i> Students enrolled in ' + esc(CU.displayName(cls)) + ' Year ' + esc(cls.year) + '</h4><div class="pb-opts">' +
         (nHave ? '<div class="cr-note" style="margin:.1rem 0 .4rem"><i class="fas fa-circle-check" style="color:#1d8b57"></i> ' + nHave + ' of ' + W.studentList.length + ' already have it. You can give it to more students now.</div>' : '') +
-        '<label class="pb-opt"><input type="radio" name="pxS" value="all"' + (W.students === 'all' ? ' checked' : '') + '> All enrolled students (' + (nHave ? nNew + ' more' : W.studentList.length) + ')</label>' +
+        '<label class="pb-opt"><input type="radio" name="pxS" value="all"' + (W.students === 'all' ? ' checked' : '') + '> All enrolled students (' + (nHave ? nNew + ' more' : nNew) + ')</label>' +
         '<label class="pb-opt"><input type="radio" name="pxS" value="pick"' + (W.students === 'pick' ? ' checked' : '') + '> Only students I pick</label>' +
         '<label class="pb-opt"><input type="radio" name="pxS" value="none"' + (W.students === 'none' ? ' checked' : '') + '> No students</label></div>' +
         (W.students === 'pick' ? listHtml('s') + '<div class="cr-note" style="margin-top:.4rem">Only the ticked students and their parents get it.</div>'
-          : (W.students === 'all' ? '<div class="cr-note">Every student enrolled in this subject and Year, and their parents.</div>' : '')) + '</div>';
+          : (W.students === 'all' ? '<div class="cr-note">Every student enrolled in this subject and Year, and their parents.' + (nGcse ? ' <b>' + nGcse + ' GCSE student' + (nGcse === 1 ? ' is' : 's are') + ' left out</b>: the school sets GCSE students no exams. To give one this exam, choose Only students I pick and tick them.' : '') + '</div>' : '')) + '</div>';
       if (tutorsHave()) h += '<div class="pb-who"><h4><i class="fas fa-chalkboard-user"></i> Tutors</h4><div class="cr-note">The tutors already have this exam. They are told which students you add, and see every hand-in.</div></div>';
       else h += '<div class="pb-who"><h4><i class="fas fa-chalkboard-user"></i> Tutors</h4><div class="pb-opts">' +
         '<label class="pb-opt"><input type="radio" name="pxT" value="all"' + (W.tutors === 'all' ? ' checked' : '') + '> All tutors who teach it (' + W.tutorList.length + ')</label>' +

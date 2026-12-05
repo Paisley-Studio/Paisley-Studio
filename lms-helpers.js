@@ -1165,6 +1165,23 @@ function lmzHandInStyle(student, subjectId) {
 }
 function lmzHandsInOnPaper(student, subjectId) { return lmzHandInStyle(student, subjectId) === 'physical'; }
 
+// =========================================================
+// IGCSE / GCSE, PER STUDENT
+// students.qualification = 'igcse' | 'gcse'; missing means IGCSE. Set only by the
+// Studio Desk. GCSE students follow the same classes and work, but the school sets
+// them no exams: a class-wide exam skips them and only an exam given to them by
+// name (releasedTo) reaches them. Same logic as isGcseStudent / examReaches in
+// functions/work-shared.js.
+// =========================================================
+var LMZ_QUALIFICATIONS = { igcse: 'IGCSE', gcse: 'GCSE' };
+function lmzQualification(student) { return String((student && student.qualification) || '').toLowerCase() === 'gcse' ? 'gcse' : 'igcse'; }
+function lmzIsGcse(student) { return lmzQualification(student) === 'gcse'; }
+function lmzExamReaches(student, exam, uid) {
+  if (!lmzIsGcse(student)) return true;
+  var id = uid || (student && student.id);
+  return Array.isArray(exam && exam.releasedTo) && exam.releasedTo.indexOf(id) !== -1;
+}
+
 // Every board this student follows across their subjects.
 function lmzStudentBoards(student) {
   var keys = lmzSubjectKeys(student && student.subjects), out = [];

@@ -107,6 +107,7 @@ async function studentsFor(exam, classroom, auds, ids) {
       if (exam.audience === "students" && (exam.recipients || []).indexOf(doc.id) === -1) continue;
       const row = { id: doc.id, ...s };
       if (W.workPredatesStudent(row, exam)) continue;   /* new students start fresh */
+      if (!W.examReaches(row, exam)) continue;          /* GCSE: only exams given by name */
       out.set(doc.id, row);
     }
   }

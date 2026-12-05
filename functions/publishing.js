@@ -411,6 +411,7 @@ async function notifyStudentsOfWork({ kind, item, cid, entity, only, ids }) {
   let students = await W.resolveStudents(classroom, item.recipients, probe);
   if (only) students = students.filter((s) => W.studentAudience(s) === only);
   if (ids) students = students.filter((s) => ids.indexOf(s.id) !== -1);
+  else if (kind === "exam") students = students.filter((s) => W.examReaches(s, item));   /* GCSE: no class-wide exams */
   const when = W.toDate(kind === "assignment" ? item.dueAt : item.examDate);
   const key = W.stableId(entity);
 

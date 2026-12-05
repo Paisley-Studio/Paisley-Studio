@@ -436,6 +436,7 @@ service cloud.firestore {
         !('tutorIds' in request.resource.data) &&
         !('handInBySubject' in request.resource.data) &&
         !('physicalStudent' in request.resource.data) &&
+        !('qualification' in request.resource.data) &&
         !('subjectTutors' in request.resource.data);
       allow create: if isOwner(uid) &&
         request.resource.data.status == 'Pending' &&
@@ -446,6 +447,7 @@ service cloud.firestore {
         !('tutorIds' in request.resource.data) &&
         !('handInBySubject' in request.resource.data) &&
         !('physicalStudent' in request.resource.data) &&
+        !('qualification' in request.resource.data) &&
         !('subjectTutors' in request.resource.data);
 
       // TECH no longer creates students docs: TECH applications live in techStudents.
@@ -484,6 +486,7 @@ service cloud.firestore {
         !('activatedAt' in request.resource.data.diff(resource.data).affectedKeys()) &&
         !('physicalStudent' in request.resource.data.diff(resource.data).affectedKeys()) &&
         !('handInBySubject' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('qualification' in request.resource.data.diff(resource.data).affectedKeys()) &&
         !('subjectTutors' in request.resource.data.diff(resource.data).affectedKeys()));
       allow delete: if false;
     }
