@@ -41,6 +41,18 @@ var Attendance = (function () {
   function pill(status) { var s = STATUS[status] || [status, 'wait']; return '<span class="att-pill ' + s[1] + '">' + esc(s[0]) + '</span>'; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
   function icon(n) { return '<i class="fas ' + n + '" aria-hidden="true"></i>'; }
+  /* Roll call switch (attendanceSettings/rollcall, Admin > Attendance > Settings). Missing doc = on.
+     The server enforces it (functions/attendance.js rollcallOn); pages only follow it live. */
+  function watchRollcall(cb) {
+    try {
+      return db.collection('attendanceSettings').doc('rollcall').onSnapshot(function (d) { cb(!(d.exists && d.data().enabled === false), d.exists ? d.data() : {}); }, function () { cb(true, {}); });
+    } catch (e) { cb(true, {}); return function () { }; }
+  }
+  function rollcallOffHtml(who) {
+    return '<div class="att-banner off" role="status"><div class="ic">' + icon('fa-power-off') + '</div><div class="t"><b>Roll call is switched off</b><small>' +
+      (who === 'tutor' ? 'The Studio Desk has paused roll call, so there are no registers to take and no lesson pop-ups. Your past registers are below.'
+        : 'The Studio Desk has paused roll call, so you do not need to register for lessons. Your attendance history is below.') + '</small></div></div>';
+  }
   /* Strike counts reset as the Studio Desk chose (attendanceSettings/policy, Admin > Attendance > Settings).
      Mirrors strikePeriod() in functions/attendance.js. */
   var POLICY = { strikeReset: 'academic_year', yearStartMonth: 9, manualEpoch: 0 }, policyP = null;
@@ -106,7 +118,12 @@ var Attendance = (function () {
       '.att-btn.big{padding:.85rem 1.4rem;font-size:.95rem;border-radius:12px}.att-btn.sm{padding:.35rem .7rem;font-size:.72rem;border-radius:8px}',
       '.att-btn.danger{color:#b8362a}',
       '.att-banner{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.85rem 1rem;border-radius:14px;margin:0 0 1rem;background:var(--sage,#E5F2EF);border:1.5px solid var(--brand-soft,#7BCBC2);font-weight:600}',
-      '.att-banner.urgent{background:#fff7e6;border-color:#f5c26b}.att-banner.lock{background:#fdecea;border-color:#f1b0a8}',
+      '.att-banner.urgent{background:#fff7e6;border-color:#f5c26b}.att-banner.lock{background:#fdecea;border-color:#f1b0a8}.att-banner.off{background:#f4f6f5;border-color:#d9e1df}.att-banner.off .ic{background:#5A6E6A}',
+      '.att-rc-ic{width:44px;height:44px;border-radius:12px;background:var(--brand-deep,#245F5A);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}.att-rc-ic.off{background:#5A6E6A}',
+      '.att-rc{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.att-rc .t{flex:1;min-width:220px}.att-rc .t b{display:block;font-size:.95rem}.att-rc .t small{display:block;color:var(--muted,#5A6E6A);font-weight:600;margin-top:.2rem;line-height:1.5}',
+      '.att-rc-state{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:800;padding:.2rem .65rem;border-radius:999px;margin-left:.4rem;vertical-align:middle}.att-rc-state.on{background:rgba(46,184,114,.13);color:#1d8b57}.att-rc-state.off{background:#eceff0;color:#5A6E6A}',
+      '.att-sw{position:relative;width:54px;height:30px;border-radius:999px;border:0;background:#cfd8d6;cursor:pointer;flex-shrink:0;transition:background .2s;padding:0}.att-sw span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:left .2s}',
+      '.att-sw[aria-checked="true"]{background:var(--brand-deep,#245F5A)}.att-sw[aria-checked="true"] span{left:27px}.att-sw:disabled{opacity:.55;cursor:wait}.att-sw:focus-visible{outline:3px solid var(--brand,#55BFB3);outline-offset:2px}',
       '.att-banner .ic{width:40px;height:40px;border-radius:12px;background:var(--brand-deep,#245F5A);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
       '.att-banner.urgent .ic{background:#d98a00}.att-banner.lock .ic{background:#b8362a}',
       '.att-banner .t{flex:1;min-width:200px}.att-banner b{color:var(--brand-deep,#245F5A);display:block;font-size:.95rem}.att-banner small{color:var(--muted,#5A6E6A);font-size:.8rem}',
@@ -234,6 +251,7 @@ var Attendance = (function () {
       return call('attendanceToday').then(function (d) {
         S.skew = (d.now || Date.now()) - Date.now();
         S.policy = d.policy || S.policy;
+        if (d.rollcallOff) d.lessons = [];   // switched off by the Studio Desk: no banner, pop-up or chip
         // The face option exists only while the server says so (Studio Desk switch + enrollment + consent).
         S.recognition = (d.recognition && d.recognition.available && typeof AttendanceFace !== 'undefined') ? d.recognition : { available: false };
         if (!S.recognition.available && S.cam) { stopCam(); if (S.open && S.open.lesson) openRegister(S.open.lesson); }
@@ -386,7 +404,13 @@ var Attendance = (function () {
     }, true);
     var tick = setInterval(paint, 15000), poll = setInterval(refresh, 60000);
     refresh();
-    return { refresh: refresh, destroy: function () { stopCam(); clearInterval(tick); clearInterval(poll); document.removeEventListener('visibilitychange', onBack); dock.remove(); Object.keys(S.recUnsub).forEach(function (k) { S.recUnsub[k](); }); } };
+    // Follow the Studio Desk's roll call switch live: off hides everything at once, on brings it back.
+    var rcFirst = true, rcUnsub = watchRollcall(function (on) {
+      if (rcFirst) { rcFirst = false; return; }
+      if (!on) { stopCam(); S.lessons = []; paint(); }
+      refresh();
+    });
+    return { refresh: refresh, destroy: function () { stopCam(); clearInterval(tick); clearInterval(poll); document.removeEventListener('visibilitychange', onBack); dock.remove(); rcUnsub(); Object.keys(S.recUnsub).forEach(function (k) { S.recUnsub[k](); }); } };
   }
 
   /* A student's (or a parent's view of a child's) history. */
@@ -429,13 +453,14 @@ var Attendance = (function () {
   function mountStudentHistory(el, o) {
     style(); el.classList.add('att');
     el.innerHTML = '<div class="att-empty">' + icon('fa-spinner fa-spin') + ' Loading attendance…</div>';
-    var recs = [], sum = null;
+    var recs = [], sum = null, rcOn = true;
+    var u3 = watchRollcall(function (on) { rcOn = on; paint(); });
     var u1 = db.collection('attendanceRecords').where('studentId', '==', o.uid).onSnapshot(function (s) { recs = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); paint(); }, function (e) { el.innerHTML = '<div class="att-empty">Attendance could not be loaded.</div>'; console.warn(e); });
     var u2 = db.collection('attendanceStudents').doc(o.uid).onSnapshot(function (s) { sum = s.exists ? s.data() : null; paint(); }, function () { });
-    function paint() { el.innerHTML = historyHtml(recs, sum, { requests: true }); }
+    function paint() { el.innerHTML = (rcOn ? '' : rollcallOffHtml('student')) + historyHtml(recs, sum, { requests: true }); }
     loadPolicy().then(paint);
     bindExcuse(el);
-    return { destroy: function () { u1(); u2(); } };
+    return { destroy: function () { u1(); u2(); u3(); } };
   }
 
   /* =========================================================
@@ -476,6 +501,8 @@ var Attendance = (function () {
     function refresh() {
       return call('attendanceToday').then(function (d) {
         S.skew = (d.now || Date.now()) - Date.now(); S.policy = d.policy || S.policy;
+        S.off = !!d.rollcallOff;
+        if (S.off) rollcallClear();
         S.lessons = d.lessons || []; S.pending = d.pending || [];
         S.recognition = (d.recognition && d.recognition.available && typeof AttendanceFace !== 'undefined') ? d.recognition : { available: false };
         S.lessons.concat(S.pending).forEach(function (l) { if (l.sessionId && l.status !== 'upcoming') watch(l.sessionId); });
@@ -499,8 +526,15 @@ var Attendance = (function () {
       }, function (e) { console.warn('register', e); });
       S.unsubs[sid] = function () { a(); b(); };
     }
+    // Roll call switched off: drop today's registers, the pop-up and the pill straight away.
+    function rollcallClear() {
+      S.lessons = []; S.pending = [];
+      Object.keys(S.unsubs).forEach(function (k) { S.unsubs[k](); }); S.unsubs = {}; S.sessions = {}; S.records = {};
+      if (S.modal) { var mm = S.modal.m; S.modal = null; mm.close(); }
+      stopCam();
+    }
     function paint() {
-      var lv = live();
+      var lv = S.off ? [] : live();
       // Persistent Rollcall pill: collection continues while the pop-up is closed.
       dock.innerHTML = lv.length ? '<button type="button" class="att-chip" data-att-roll><span class="att-dot"></span>Rollcall <span class="n">' + lv.length + ' live</span></button>' : '';
       if (o.indicatorEl) { o.indicatorEl.style.display = lv.length ? '' : 'none'; o.indicatorEl.textContent = lv.length; }
@@ -876,8 +910,8 @@ var Attendance = (function () {
           '<td>' + (s ? '<button type="button" class="att-btn sm" data-open-reg="' + esc(l.sessionId) + '">' + icon('fa-clipboard-list') + ' Open register</button>' : '') + '</td></tr>';
       }).join('');
       var follow = hist.filter(function (s) { return s.status === 'auto_submitted' && (!s.tutorExplanation || (s.unresolvedCount || 0) > 0); });
-      el.innerHTML = '<div class="att">' + lockHtml +
-        '<div class="att-panel"><h4>' + icon('fa-calendar-day') + ' Today\'s registers</h4>' + (S.lessons.length ? '<div class="att-wrap"><table class="att-table"><thead><tr><th>Lesson</th><th>Time</th><th>Register</th><th>Checked in</th><th></th></tr></thead><tbody>' + today + '</tbody></table></div>' : '<div class="att-empty">No timetabled lessons for you today.</div>') + '</div>' +
+      el.innerHTML = '<div class="att">' + (S.off ? rollcallOffHtml('tutor') : lockHtml +
+        '<div class="att-panel"><h4>' + icon('fa-calendar-day') + ' Today\'s registers</h4>' + (S.lessons.length ? '<div class="att-wrap"><table class="att-table"><thead><tr><th>Lesson</th><th>Time</th><th>Register</th><th>Checked in</th><th></th></tr></thead><tbody>' + today + '</tbody></table></div>' : '<div class="att-empty">No timetabled lessons for you today.</div>') + '</div>') +
         (follow.length ? '<div class="att-panel"><h4>' + icon('fa-triangle-exclamation') + ' Follow-up needed</h4>' + follow.map(function (s) { return '<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.3rem 0"><span class="att-pill bad">AUTO-SUBMITTED</span><b>' + esc(s.subjectName) + '</b><span class="att-muted">' + dayLabel(s.startAt) + ' ' + hm(s.startAt) + (s.unresolvedCount ? ' · ' + s.unresolvedCount + ' unresolved' : '') + (s.tutorExplanation ? '' : ' · explanation needed') + '</span><button type="button" class="att-btn sm" data-open-reg="' + esc(s.id) + '">Open</button></div>'; }).join('') + '</div>' : '') +
         (S.recognition.available ? '<div class="att-panel"><h4>' + icon('fa-face-smile') + ' Face verification</h4><p class="att-muted">The Studio Desk has enrolled you, with your consent, so you can verify yourself with your face when a lesson opens. It is optional: I\'m teaching always works.</p><button type="button" class="att-btn sm danger" data-face-withdraw>' + icon('fa-user-xmark') + ' Withdraw consent and delete my face data</button></div>' : '') +
         '<div class="att-panel"><h4>' + icon('fa-clock-rotate-left') + ' Submission history</h4>' + (hist.length ? '<div class="att-wrap"><table class="att-table"><thead><tr><th>Date</th><th>Lesson</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>' + hist.map(function (s) {
@@ -903,11 +937,16 @@ var Attendance = (function () {
       if (next !== Infinity) edge = setTimeout(function () { paint(); }, Math.min(next - t + 250, 2147483000));
     }
     var paint0 = paint; paint = function () { paint0(); scheduleEdge(); if (S.modal) warm(); };
+    var rcFirst = true, rcUnsub = watchRollcall(function (on) {
+      if (rcFirst) { rcFirst = false; return; }
+      if (!on) { S.off = true; rollcallClear(); paint(); }
+      refresh(); loadHistory();
+    });
     refresh(); loadHistory();
     return {
       refresh: function () { refresh(); loadHistory(); },
       locks: function () { return S.locks.slice(); },
-      destroy: function () { clearInterval(tick); clearInterval(poll); clearTimeout(edge); document.removeEventListener('click', act); document.removeEventListener('input', edInput); document.removeEventListener('change', edInput); dock.remove(); Object.keys(S.unsubs).forEach(function (k) { S.unsubs[k](); }); if (lockUnsub) lockUnsub(); }
+      destroy: function () { clearInterval(tick); clearInterval(poll); clearTimeout(edge); document.removeEventListener('click', act); document.removeEventListener('input', edInput); document.removeEventListener('change', edInput); dock.remove(); rcUnsub(); Object.keys(S.unsubs).forEach(function (k) { S.unsubs[k](); }); if (lockUnsub) lockUnsub(); }
     };
   }
 
@@ -984,6 +1023,18 @@ var Attendance = (function () {
       unsubs.push(db.collection('attendanceAudit').orderBy('at', 'desc').limit(150).onSnapshot(function (s) { D.audit = s.docs.map(function (d) { return d.data(); }); paint(); }, err));
       unsubs.push(db.collection('attendanceSettings').doc('policy').onSnapshot(function (s) { if (s.exists) POLICY = Object.assign({}, POLICY, s.data()); paint(); }, err));
     }
+    // The roll call switch is watched for the whole life of the screen (not reset by Load).
+    var RC = { on: true, loaded: false, data: {}, busy: false };
+    watchRollcall(function (on, data) { RC.on = on; RC.loaded = true; RC.data = data || {}; paint(); });
+    function rollcallCard() {
+      var on = RC.on, last = (RC.data.history || []).slice(-1)[0];
+      return '<div class="att-panel"><div class="att-rc"><div class="att-rc-ic' + (on ? '' : ' off') + '">' + icon(on ? 'fa-user-check' : 'fa-power-off') + '</div>' +
+        '<div class="t"><b>Roll call<span class="att-rc-state ' + (on ? 'on' : 'off') + '">' + icon(on ? 'fa-circle-check' : 'fa-power-off') + ' ' + (on ? 'On' : 'Off') + '</span></b><small>' +
+        (on ? 'Students register for each timetabled lesson and tutors take the register. Turn it off to hide roll call from every tutor and student: no registers, no lesson pop-ups, no Rollcall button.'
+          : 'Tutors and students see no registers, pop-ups or Rollcall button, and no strikes are given. Past attendance stays in everyone\'s history. Turn it on to start roll call again from the next lesson.') +
+        (last ? ' <span style="opacity:.8">Last changed ' + dayLabel(last.at) + ' ' + hm(last.at) + (last.reason ? ': "' + esc(last.reason) + '"' : '') + '.</span>' : '') +
+        '</small></div><button type="button" class="att-sw" role="switch" aria-checked="' + on + '" aria-label="Roll call for tutors and students" data-rc-toggle' + (RC.loaded && !RC.busy ? '' : ' disabled') + '><span></span></button></div></div>';
+    }
     function err(e) { console.warn('attendance admin', e); }
     function options() {
       var fill = function (sel, vals) { var cur = sel.value; sel.innerHTML = sel.options[0].outerHTML + vals.map(function (v) { return '<option value="' + esc(v[0]) + '"' + (v[0] === cur ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join(''); };
@@ -1026,8 +1077,9 @@ var Attendance = (function () {
       }
       if (sub) { sub.destroy(); sub = null; }
       body.dataset.mounted = '';
-      body.innerHTML = tab === 'overview' ? overviewHtml(sessions, records) : tab === 'tutors' ? tutorsHtml(sessions) : tab === 'students' ? studentsHtml(records) :
-        tab === 'records' ? reviewHtml(reviews, follow, null) + noticesHtml() + auditHtml() : strikesHtml(openRefs);
+      body.innerHTML = (RC.on ? '' : '<div class="att-banner off" role="status"><div class="ic">' + icon('fa-power-off') + '</div><div class="t"><b>Roll call is switched off</b><small>Tutors and students see no registers. Turn it back on in Settings.</small></div><button type="button" class="att-btn sm" data-tab="settings">' + icon('fa-sliders') + ' Settings</button></div>') +
+        (tab === 'overview' ? overviewHtml(sessions, records) : tab === 'tutors' ? tutorsHtml(sessions) : tab === 'students' ? studentsHtml(records) :
+        tab === 'records' ? reviewHtml(reviews, follow, null) + noticesHtml() + auditHtml() : strikesHtml(openRefs));
     }
     /* Overview: today at a glance, then every lesson in the range. */
     function overviewHtml(sessions, records) {
@@ -1074,7 +1126,7 @@ var Attendance = (function () {
     }
     var AUDIT = { check_in: 'Student registered', tutor_resolve: 'Tutor accounted for a student', tutor_follow_up: 'Tutor follow-up after submission', verify_late_registration: 'Tutor verified a late registration',
       submit: 'Register submitted', auto_submit: 'Register AUTO-SUBMITTED', review_resolution: 'Explanation reviewed', correct_record: 'Record corrected', strike_reversed: 'Strike reversed', referral_created: 'Referral opened',
-      referral_decision: 'Referral decision', lock_override: 'Subject lock overridden', session_cancelled: 'Lesson cancelled', explanation_review: 'Tutor explanation reviewed', follow_up_closed: 'Follow-up closed',
+      referral_decision: 'Referral decision', lock_override: 'Subject lock overridden', session_cancelled: 'Lesson cancelled', rollcall_off: 'Roll call switched off', rollcall_on: 'Roll call switched on', explanation_review: 'Tutor explanation reviewed', follow_up_closed: 'Follow-up closed',
       request_made: 'Request made', request_decision: 'Request decided', tutor_explanation: 'Tutor explanation', tutor_present: 'Tutor confirmed teaching', tutor_face_verified: 'Tutor face-verified',
       policy_changed: 'Strike policy changed', strikes_reset: 'Strike counts reset', tutor_confirm_present: 'Tutor confirmed a student in class', tutor_not_in_class: 'Tutor marked a student not in class', tutor_edit: 'Tutor edited a row (state / times)' };
     function auditHtml() {
@@ -1090,7 +1142,7 @@ var Attendance = (function () {
       var host = body.firstChild; if (!host || (host.contains(document.activeElement) && /SELECT|INPUT/.test(document.activeElement.tagName))) return;
       var per = period(Date.now()), hist = (POLICY.history || []).slice().reverse().slice(0, 20);
       var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      host.innerHTML = '<div class="att-grid2"><div class="att-panel"><h4>' + icon('fa-rotate') + ' Strike reset policy</h4><div class="att-set">' +
+      host.innerHTML = rollcallCard() + '<div class="att-grid2"><div class="att-panel"><h4>' + icon('fa-rotate') + ' Strike reset policy</h4><div class="att-set">' +
         '<label class="att-field">When do strike counts start again?<select data-pol="strikeReset">' + [['academic_year', 'Every academic year'], ['calendar_year', 'Every calendar year (January)'], ['never', 'Never (one running count)'], ['manual', 'Only when the Studio Desk resets them']].map(function (o2) { return '<option value="' + o2[0] + '"' + (POLICY.strikeReset === o2[0] ? ' selected' : '') + '>' + o2[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="att-field">The academic year starts in<select data-pol="yearStartMonth">' + MONTHS.map(function (m2, i) { return '<option value="' + (i + 1) + '"' + (Number(POLICY.yearStartMonth || 9) === i + 1 ? ' selected' : '') + '>' + m2 + '</option>'; }).join('') + '</select></label>' +
         '<div class="att-row-actions"><button type="button" class="att-btn primary" data-pol-save>' + icon('fa-floppy-disk') + ' Save policy</button>' + (POLICY.strikeReset === 'manual' ? '<button type="button" class="att-btn danger" data-pol-reset>' + icon('fa-rotate-left') + ' Reset all strike counts now</button>' : '') + '</div>' +
@@ -1247,6 +1299,18 @@ var Attendance = (function () {
     el.addEventListener('click', function (e) {
       var t = e.target; if (!t.closest) return;
       var b;
+      if ((b = t.closest('[data-rc-toggle]'))) {
+        var turnOn = !RC.on;
+        var go = function (reason) {
+          RC.busy = true; settingsPaint();
+          call('attendanceAdmin', { action: 'setRollcall', enabled: turnOn, reason: reason || '' }).then(function (r) {
+            toast(turnOn ? 'Roll call is on for tutors and students' : 'Roll call is off' + (r && r.cancelled ? ': ' + r.cancelled + ' open register' + (r.cancelled === 1 ? '' : 's') + ' cancelled' : ''));
+          }).catch(function (er) { alert(errMsg(er)); }).then(function () { RC.busy = false; settingsPaint(); });
+        };
+        if (turnOn) go('');
+        else askReason('Turn roll call off', 'Why? (for example: half-term, holiday, school trip). Tutors and students stop seeing roll call straight away. Any register still open is cancelled, and late strikes given in those lessons are reversed. Submitted registers are kept.').then(function (r) { if (r) go(r.reason); });
+        return;
+      }
       if ((b = t.closest('[data-tab]'))) { tab = b.dataset.tab; try { localStorage.setItem('attAdminTab', tab); } catch (e2) { } paint(); return; }
       if ((b = t.closest('[data-pol-save]'))) {
         var mode = el.querySelector('[data-pol="strikeReset"]').value, month = Number(el.querySelector('[data-pol="yearStartMonth"]').value);

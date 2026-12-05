@@ -185,6 +185,7 @@
           'Students who are not registered are "unaccounted", never absent, until a tutor or the desk decides.',
           'A register still open after its lesson locks marking in that subject until it is submitted or auto-submitted.',
           'Tutors may edit rows until 15 minutes after the end; then the register is final and absences are notified.',
+          'Roll call can be switched off in Attendance > Settings (' + code('attendanceSettings/rollcall') + '). While it is off, tutors and students see no registers, pop-ups or Rollcall button, no strikes are given, and registers still open when it was switched off are cancelled. Past attendance stays. Switching it on starts again from the next lesson.',
           'Facial recognition is optional and off by default. It runs on the device and on Firebase only, never stores a picture, and compares only with the signed-in person.'
         ]);
       } },

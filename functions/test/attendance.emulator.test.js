@@ -345,3 +345,40 @@ test("renaming a subject updates the name everywhere it is stored", { skip: !HAV
   assert.equal((await db().doc("lmsSettings/subjects").get()).data().names.mathematics, "Pure Mathematics");
   assert.equal((await db().collection("subjectRenames").get()).size, 1);
 });
+
+test("roll call switch: off cancels open registers, builds no new ones, refuses check-in and shows nothing; on brings it back", { skip: !HAVE }, async () => {
+  await seed();
+  await db().doc("attendanceSettings/rollcall").delete();
+  A.resetRollcallCache();
+  const entry = Object.assign({ id: "maths" }, (await db().doc("timetableEntries/maths").get()).data());
+  await A.ensureSession("maths", entry, DAY);
+  await A.checkIn("ann", "maths", at("09:20"));                               // late: a strike
+  assert.ok((await rec(maths, "ann")).strikeId);
+  await assert.rejects(A.adminAction("t1", { action: "setRollcall", enabled: false }, at("09:30")), /Studio Desk only/);
+
+  const off = await A.adminAction("desk", { action: "setRollcall", enabled: false, reason: "Half-term" }, at("09:30"));
+  assert.equal(off.cancelled, 1);
+  const s = (await db().doc("attendanceSessions/" + maths).get()).data();
+  assert.equal(s.status, "cancelled");
+  assert.match(s.cancelled.reason, /Roll call switched off.*Half-term/);
+  assert.equal((await strike((await rec(maths, "ann")).strikeId)).status, "reversed", "strikes from the cancelled register are reversed");
+  assert.equal((await db().collection("attendanceLocks").get()).size, 0);
+
+  const pEntry = Object.assign({ id: "phys" }, (await db().doc("timetableEntries/phys").get()).data());
+  assert.equal(await A.ensureSession("phys", pEntry, DAY), null, "no new registers while off");
+  assert.equal((await db().doc("attendanceSessions/" + phys).get()).exists, false);
+  await assert.rejects(A.checkIn("ben", "phys", at("11:01")), /switched off/);
+  for (const uid of ["ann", "t1"]) {
+    const t = await A.todayFor(uid, at("11:05"));
+    assert.equal(t.rollcallOff, true); assert.deepEqual(t.lessons, []); assert.deepEqual(t.pending, []);
+  }
+
+  await A.adminAction("desk", { action: "setRollcall", enabled: true }, at("10:55"));
+  assert.ok(await A.ensureSession("phys", pEntry, DAY), "registers come back once on");
+  await A.checkIn("ben", "phys", at("11:01"));
+  assert.ok((await rec(phys, "ben")).checkIn);
+  const audit = (await db().collection("attendanceAudit").get()).docs.map((d) => d.data().action);
+  assert.ok(audit.includes("rollcall_off") && audit.includes("rollcall_on"));
+  await db().doc("attendanceSettings/rollcall").delete();
+  A.resetRollcallCache();
+});

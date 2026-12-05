@@ -218,6 +218,17 @@ async function examHold(now) {
   return set;
 }
 function onExams(hold, uid) { return !!(hold && hold.has(uid)); }
+/* Roll call switch (Admin > Attendance > Settings, attendanceSettings/rollcall). On unless the
+   Studio Desk has turned it off. While off: no new registers, no check-ins, and attendanceToday
+   gives students and tutors no lessons, so no pop-up, banner or Rollcall pill shows anywhere. */
+let rollcallCache = { at: 0, on: true };
+async function rollcallOn(fresh) {
+  const now = Date.now();
+  if (!fresh && now - rollcallCache.at < 30000) return rollcallCache.on;
+  const d = await db().collection("attendanceSettings").doc("rollcall").get();
+  rollcallCache = { at: now, on: !(d.exists && d.data().enabled === false) };
+  return rollcallCache.on;
+}
 async function rosterFor(entry, hold) {
   const snap = await db().collection("students").where("keyStage", "==", entry.keyStage || "").get();
   return snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((s) => studentTakes(s, entry) && !onExams(hold, s.id))
@@ -277,6 +288,7 @@ async function ensureSession(entryId, entry, ymd) {
     }
     return Object.assign({ id: sid }, s);
   }
+  if (!(await rollcallOn())) return null;   // roll call switched off: no new registers
   const hold = await examHold(Date.now());
   const [tutors, roster] = await Promise.all([tutorsFor(entry), rosterFor(entry, hold)]);
   // Exam mode: everyone in this lesson is sitting exams, so no register at all.
@@ -346,7 +358,10 @@ async function todayFor(uid, now) {
   const out = { now, date: day.ymd, role: role.student ? "student" : role.tutor ? "tutor" : role.admin ? "admin" : "none", lessons: [], pending: [] };
   const hold = await examHold(now);
   out.examMode = !!hold;
-  if (role.student && onExams(hold, uid)) {
+  out.rollcall = await rollcallOn();
+  if (!out.rollcall && (role.student || role.tutor)) {
+    out.rollcallOff = true;   // switched off by the Studio Desk: nothing to show
+  } else if (role.student && onExams(hold, uid)) {
     out.onExams = true;   // sitting exams: no roll call
   } else if (role.student) {
     const s = role.student;
@@ -410,6 +425,7 @@ async function checkIn(uid, entryId, now, how) {
   const day = nairobiParts(now);
   if (entry.dayOfWeek !== day.dow) throw new HttpsError("failed-precondition", "This lesson is not on today's timetable.");
   if (!studentTakes(role.student, entry)) throw new HttpsError("permission-denied", "You are not enrolled in this lesson.");
+  if (!(await rollcallOn())) throw new HttpsError("failed-precondition", "Roll call is switched off by the Studio Desk, so there is nothing to register.");
   if (onExams(await examHold(now), uid)) throw new HttpsError("failed-precondition", "Exam mode is on and you are sitting exams, so there is no roll call for you.");
   const occ = occurrence(entry, day.ymd);
   if (!occ) throw new HttpsError("failed-precondition", "This lesson has no start time on the timetable.");
@@ -1131,6 +1147,32 @@ async function adminAction(uid, data, now) {
     await audit(null, { action: "lock_override", actorId: uid, actorRole: "admin", actorName: actor.name, reason, before: { lock: ref.id, sessionIds: lock.sessionIds || [] } });
     return { ok: true };
   }
+  if (action === "setRollcall") {
+    const enabled = data.enabled !== false;
+    const ref = db().collection("attendanceSettings").doc("rollcall");
+    const before = await ref.get();
+    const was = !(before.exists && before.data().enabled === false);
+    await ref.set({ enabled, updatedAt: FV().serverTimestamp(), updatedBy: uid,
+      history: FV().arrayUnion({ enabled, reason: reason || "", by: uid, at: ts(now) }) }, { merge: true });
+    rollcallCache = { at: Date.now(), on: enabled };
+    let cancelled = 0;
+    if (!enabled) {
+      // Open registers go too, so no tutor is left with an overdue register, a subject lock
+      // or an auto-submit follow-up. Submitted registers are history and stay as they are.
+      const why = "Roll call switched off by the Studio Desk" + (reason ? ": " + reason : "");
+      const open = await db().collection("attendanceSessions").where("status", "==", "open").get();
+      for (const d of open.docs) {
+        const session = Object.assign({ id: d.id }, d.data());
+        await d.ref.update({ status: "cancelled", cancelled: { by: uid, byName: actor.name, reason: why, at: ts(now), previousStatus: "open" }, needsFollowUp: false, updatedAt: FV().serverTimestamp() });
+        const recs = await db().collection("attendanceRecords").where("sessionId", "==", d.id).get();
+        for (const r of recs.docs) if (r.data().strikeId && !r.data().strikeReversed) await reverseStrike(r.data().strikeId, actor, why);
+        await releaseLocks(session);
+        cancelled++;
+      }
+    }
+    if (was !== enabled) await audit(null, { action: enabled ? "rollcall_on" : "rollcall_off", actorId: uid, actorRole: "admin", actorName: actor.name, reason: reason || "", before: { enabled: was }, after: { enabled, cancelled } });
+    return { ok: true, enabled, cancelled };
+  }
   if (action === "cancelSession") {
     needReason();
     const session = await loadSession(data.sessionId);
@@ -1427,6 +1469,7 @@ exports._internals = {
   GRACE_MIN, AUTO_SUBMIT_AFTER_END_MIN, WARNING_AT, REFERRAL_AT, STATUS_LABEL, TUTOR_OUTCOMES, EARLY_CHECKIN_MIN,
   loadPolicy, strikePeriod, recordTutorPresence, rebuildStrikeCounts, roleOf, loadSession, audit, wrap, CALL, requireAuth,
   resetPolicyCache: () => { policyCache = null; },
+  resetRollcallCache: () => { rollcallCache = { at: 0, on: true }; }, rollcallOn,
   nairobiParts, atNairobi, occurrence, classify, academicYearOf, tutorCovers, studentTakes,
   ensureSession, todayFor, checkIn, resolveStudent, confirmPresence, confirmStateOf, editRecord, finalizeRegister, editUntilOf, submitRegister, sweep, adminAction, makeRequest, explain,
   reverseStrike, noticeStrike, noticeAbsence, deliver, queueNotice
