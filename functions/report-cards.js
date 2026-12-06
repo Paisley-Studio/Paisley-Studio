@@ -236,6 +236,11 @@ function droppedOf(cycleRaw, studentId) {
   const d = cycleRaw && cycleRaw.dropped && cycleRaw.dropped[studentId];
   return new Set(Array.isArray(d) ? d : []);
 }
+/* A whole student the desk took off the period ("did not do the exams"): no card, and syncs
+   never bring one back (reportCycles/{id}.excluded[studentId]) until the desk restores them. */
+function excludedOf(cycleRaw, studentId) {
+  return !!(cycleRaw && cycleRaw.excluded && cycleRaw.excluded[studentId]);
+}
 async function deleteCard(ref) {
   const ink = await ref.collection("ink").get();
   const b = db().batch();
@@ -588,6 +593,7 @@ async function runGenerate(who, input, dryRun) {
     const ref = db().collection(CARDS).doc(cardId(cycleId, s.id));
     const old = cycleId && !dryRun ? await ref.get() : null;
     if (old && old.exists && old.data().released) continue;
+    if (excludedOf(cycleRaw, s.id)) { if (old && old.exists) removals.push(ref); continue; }
     const card = await buildCard(cycleId, cycle, s, classes, tutors, old && old.exists ? old.data() : null, droppedOf(cycleRaw, s.id));
     if (!card.subjectKeys.length) { if (old && old.exists) removals.push(ref); continue; }
     out.students++;
@@ -663,6 +669,7 @@ async function refreshCard(id) {
   if (card.released) return card;
   const cs = await db().collection(CYCLES).doc(card.cycleId).get();
   if (!cs.exists || cs.data().status === "closed") return card;
+  if (excludedOf(cs.data(), card.studentId)) { await deleteCard(ref); return null; }
   const cycle = cleanCycle(cs.data());
   const st = await db().collection("students").doc(card.studentId).get();
   if (!st.exists) return card;
@@ -1418,6 +1425,34 @@ async function saveSettings(who, d) {
   return { ok: true, cards: n, marksRecalculated: !!sync, sync };
 }
 
+/* The desk marks a student as not having done the exams: their card (and its ink) goes and the
+   period remembers it, so syncs and newly graded papers never bring it back. undo restores them. */
+async function excludeStudent(who, input) {
+  needAdmin(who);
+  const cycleId = str(input.cycleId, 80), studentId = str(input.studentId, 128);
+  if (!cycleId || !studentId) throw new HttpsError("invalid-argument", "Which report period and student?");
+  const cycleRef = db().collection(CYCLES).doc(cycleId);
+  const cs = await cycleRef.get();
+  if (!cs.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+  if (cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed. Reopen it first.");
+  const ref = db().collection(CARDS).doc(cardId(cycleId, studentId));
+  if (input.undo === true) {
+    await cycleRef.set({ excluded: { [studentId]: FV().delete() }, updatedAt: FV().serverTimestamp() }, { merge: true });
+    const sync = await runGenerate(who, { cycleId }, false);
+    return { ok: true, restored: true, back: (await ref.get()).exists, counts: sync.counts };
+  }
+  const card = await ref.get();
+  if (card.exists && card.data().released) throw new HttpsError("failed-precondition", "This report card has already been released to the family and cannot be removed.");
+  const name = str(input.studentName, 120) || (card.exists ? card.data().studentName : "") || "Student";
+  await cycleRef.set({
+    excluded: { [studentId]: { name, at: FV().serverTimestamp(), by: who.uid, byName: who.name } },
+    updatedAt: FV().serverTimestamp()
+  }, { merge: true });
+  if (card.exists) await deleteCard(ref);
+  await bumpCounts(cycleId);
+  return { ok: true, removed: true };
+}
+
 /* ---------------------------------------------------------
    Who may download which PDF
 --------------------------------------------------------- */
@@ -1466,6 +1501,7 @@ exports.examReportCards = onCall(
         return { ok: true };
       }
       case "settings": return saveSettings(who, d);
+      case "excludeStudent": return excludeStudent(who, d);
       case "deliveries": {
         needAdmin(who);
         const snap = await db().collection(DELIV).where("cycleId", "==", str(d.cycleId, 80)).get();
@@ -1550,5 +1586,5 @@ exports.onStudentQualificationForReportCard = onDocumentWritten(
 
 exports._internals = {
   infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
-  inkOk, buildPdf, fileName, buildCard, keepOldSubject, droppedOf, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
+  inkOk, buildPdf, fileName, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
 };

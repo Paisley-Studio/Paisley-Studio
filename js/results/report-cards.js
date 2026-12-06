@@ -1168,6 +1168,8 @@
         tile('fa-user-tie', 'For the Principal', by.principal.length, 'all subjects in') +
         tile('fa-stamp', 'Signed and stamped', by.ready.length, 'ready to release') +
         tile('fa-paper-plane', 'Released', by.released.length, 'sent to families') + '</div>';
+      var gone = Object.keys(c.excluded || {});
+      if (gone.length) h += '<div class="rc-note"><i class="fas fa-user-slash"></i><div><b>' + gone.length + ' student' + (gone.length === 1 ? '' : 's') + '</b> removed from this period (did not do the exams). <button type="button" class="rc-btn sm ghost" data-gone>See and restore</button></div></div>';
       if (!S.sig && !closed) h += '<div class="rc-note"><i class="fas fa-signature"></i><div>Tip: sign the first card with <b>Remember my signature</b> ticked. After that you can sign each card with one tap, or <b>Sign and stamp all ready</b> at once.</div></div>';
       h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button></div>';
       if (S.tab === 'tutors') h += tutorsTable(cards);
@@ -1177,6 +1179,7 @@
         h += filterBar(F, cards, { tutorFilter: true });
         h += '<div class="rc-seg" data-lanes>' + lanes.map(function (l) { return '<button type="button" data-l="' + l[0] + '" class="' + (S.lane === l[0] ? 'on' : '') + '">' + esc(l[1]) + ' <span class="n">' + l[2] + '</span></button>'; }).join('') + '</div>';
         var shown = list.filter(function (x) { return S.lane === 'all' || x.status === S.lane; });
+        S.closed = closed;
         h += '<div class="rc-list">' + (shown.length ? shown.map(adminRow).join('') : '<div class="rc-empty"><i class="fas fa-filter"></i>No report cards here.</div>') + '</div>';
         S.shown = shown;
       }
@@ -1188,6 +1191,10 @@
       [].forEach.call(root.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { S.tab = b.dataset.t; render(); }; });
       [].forEach.call(root.querySelectorAll('[data-l]'), function (b) { b.onclick = function () { S.lane = b.dataset.l; render(); }; });
       [].forEach.call(root.querySelectorAll('[data-tutor]'), function (r) { r.onclick = function () { F.tutor = r.dataset.tutor; S.tab = 'students'; S.lane = 'all'; render(); }; });
+      var gb = root.querySelector('[data-gone]'); if (gb) gb.onclick = function () { removedDialog(c); };
+      [].forEach.call(root.querySelectorAll('[data-exclude]'), function (b) {
+        b.onclick = function (e) { e.stopPropagation(); var x = cards.filter(function (y) { return y.id === b.dataset.exclude; })[0]; if (x) excludeStudent(c, x, b); };
+      });
       [].forEach.call(root.querySelectorAll('[data-card]'), function (r) {
         r.onclick = function () {
           var list2 = S.shown || cards;
@@ -1209,7 +1216,7 @@
       var k = x.counts || {};
       return '<div class="rc-row" data-card="' + esc(x.id) + '" role="button" tabindex="0"><div class="rc-av">' + esc(initials(x.studentName)) + '</div>' +
         '<div style="min-width:0"><div class="nm">' + esc(x.studentName) + '</div><div class="mt">' + esc([ksShort(x.keyStage), x.year != null ? 'Year ' + x.year : '', (k.submitted || 0) + ' of ' + (k.subjects || 0) + ' subjects in', x.overall && x.overall.pct != null ? 'overall ' + Math.round(x.overall.pct) + '% ' + x.overall.grade : ''].filter(Boolean).join(' · ')) + '</div><div class="rc-dots">' + dots + '</div></div>' +
-        '<div class="end"><span class="rc-chip ' + st.chip + '"><i class="fas fa-' + st.icon + '"></i> ' + esc(st.label) + '</span><i class="fas fa-chevron-right chev"></i></div></div>';
+        '<div class="end">' + (!x.released && !S.closed ? '<button type="button" class="rc-btn sm ghost" data-exclude="' + esc(x.id) + '" title="Remove this student from the period: no report card"><i class="fas fa-user-slash"></i> Did not do exams</button>' : '') + '<span class="rc-chip ' + st.chip + '"><i class="fas fa-' + st.icon + '"></i> ' + esc(st.label) + '</span><i class="fas fa-chevron-right chev"></i></div></div>';
     }
     function tutorsTable(cards) {
       var T = {};
@@ -1272,6 +1279,35 @@
       };
     }
 
+    /* The whole student did not do the exams: their card goes, and syncs never bring it back. */
+    function excludeStudent(c, x, btn) {
+      var first = String(x.studentName || 'This student').split(/\s+/)[0];
+      confirmBox('Mark ' + (x.studentName || 'this student') + ' as not having done the exams? Their report card is removed completely, with any comments and signatures on it. Updating students and marks will not bring it back; you can restore ' + first + ' later from this period.', { confirmLabel: 'Remove student', title: 'Did not do the exams' }).then(function (ok) {
+        if (!ok) return;
+        busy(btn, 'Removing…', call('excludeStudent', { cycleId: c.id, studentId: x.studentId, studentName: x.studentName }).then(function () { toast(first + ' removed from ' + c.title + '.'); }));
+      });
+    }
+    function removedDialog(c) {
+      var ex = c.excluded || {};
+      var ids = Object.keys(ex).sort(function (a, b) { return String(ex[a].name).localeCompare(String(ex[b].name)); });
+      var closed = c.status === 'closed';
+      var m = modal('Removed students',
+        '<div class="rc-note"><i class="fas fa-user-slash"></i><div>These students did not do the exams, so they have no report card in this period.' + (closed ? '' : ' Restore one to make their card again from the marks they have.') + '</div></div>' +
+        (ids.length ? '<div class="rc-list">' + ids.map(function (id) {
+          var r = ex[id] || {}, at = toDate(r.at);
+          return '<div class="rc-row" style="cursor:default"><div class="rc-av">' + esc(initials(r.name)) + '</div><div style="min-width:0"><div class="nm">' + esc(r.name || 'Student') + '</div><div class="mt">' + esc(['Removed' + (r.byName ? ' by ' + r.byName : ''), at ? fmtDate(at) : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+            '<div class="end">' + (closed ? '' : '<button type="button" class="rc-btn sm" data-restore="' + esc(id) + '"><i class="fas fa-rotate-left"></i> Restore</button>') + '</div></div>';
+        }).join('') + '</div>' : '<div class="rc-empty">No students removed.</div>'),
+        '<button type="button" class="rc-btn pri" data-x>Done</button>');
+      m.foot.querySelector('[data-x]').onclick = m.close;
+      [].forEach.call(m.body.querySelectorAll('[data-restore]'), function (b) {
+        b.onclick = function () {
+          busy(b, 'Restoring…', call('excludeStudent', { cycleId: c.id, studentId: b.dataset.restore, undo: true }).then(function (r) {
+            m.close(); toast((ex[b.dataset.restore] || {}).name + (r.back ? ' is back with a report card.' : ' restored. They have no subjects in this period, so no card was made.'));
+          }));
+        };
+      });
+    }
     function moreDialog(c) {
       var closed = c.status === 'closed';
       var m = modal('Delivery and closing',

@@ -152,6 +152,7 @@ function fakeDb(seed) {
   const ref = (p) => ({
     path: p, id: p.split("/").pop(),
     get: async () => ({ exists: store.has(p), id: p.split("/").pop(), ref: ref(p), data: () => store.get(p) }),
+    delete: async () => store.delete(p),
     create: async (d) => { if (store.has(p)) throw exists(); store.set(p, Object.assign({}, d)); },
     update: async (d) => store.set(p, Object.assign({}, store.get(p), d)),
     set: async (d, o) => store.set(p, o && o.merge ? Object.assign({}, store.get(p), d) : d),
@@ -178,6 +179,7 @@ function fakeDb(seed) {
   const coll = (col) => Object.assign(query(col, [], 0), { doc: (id) => ref(col + "/" + id) });
   return {
     store, collection: coll,
+    batch: () => { const ops = []; return { delete: (r) => ops.push(() => store.delete(r.path)), set: (r, d, o) => ops.push(() => r.set(d, o)), commit: async () => { for (const f of ops) await f(); } }; },
     runTransaction: async (fn) => fn({ get: (r) => r.get(), update: (r, p) => r.update(p), set: (r, d, o) => r.set(d, o) })
   };
 }
@@ -416,4 +418,27 @@ test("My signature: saved once, it goes on every open subject the tutor teaches 
   assert.equal(db.store.get("reportCards/rc_x__s3/ink/mathematics"), undefined, "a released card is never changed");
   assert.equal(db.store.get("reportCards/rc_old__s1/ink/mathematics"), undefined, "a closed period is never changed");
   await assert.rejects(X.applySignature(T1, {}), /Sign in the box/);
+});
+
+test("the desk marks a student as not having done the exams: the card and its ink go, and refreshes never bring it back", async () => {
+  const db = tutorWorld();
+  const ADMIN = { uid: "a1", role: "admin", name: "Desk" };
+  await assert.rejects(X.excludeStudent(T1, { cycleId: "rc_x", studentId: "s1" }), /Studio Desk/);
+  const r = await X.excludeStudent(ADMIN, { cycleId: "rc_x", studentId: "s1" });
+  assert.equal(r.removed, true);
+  assert.equal(db.store.has("reportCards/rc_x__s1"), false, "the card is gone");
+  assert.equal(db.store.has("reportCards/rc_x__s1/ink/biology"), false, "and its handwriting");
+  const cyc = db.store.get("reportCycles/rc_x");
+  assert.equal(cyc.excluded.s1.name, "Mesh Kamau");
+  assert.equal(X.excludedOf(cyc, "s1"), true);
+  assert.equal(X.excludedOf(cyc, "s2"), false);
+  /* a card that somehow came back (an old sync in flight) is removed by the next refresh */
+  db.store.set("reportCards/rc_x__s1", { cycleId: "rc_x", studentId: "s1", released: false, subjects: {} });
+  db.store.set("students/s1", { name: "Mesh Kamau" });
+  assert.equal(await X.refreshCard("rc_x__s1"), null);
+  assert.equal(db.store.has("reportCards/rc_x__s1"), false);
+  /* a released card stays with the family */
+  db.store.set("reportCards/rc_x__s2", { cycleId: "rc_x", studentId: "s2", released: true, subjects: {} });
+  await assert.rejects(X.excludeStudent(ADMIN, { cycleId: "rc_x", studentId: "s2" }), /already been released/);
+  assert.equal(db.store.has("reportCards/rc_x__s2"), true);
 });
