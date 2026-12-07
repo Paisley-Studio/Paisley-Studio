@@ -484,3 +484,25 @@ test("standing shows on the PDF and in the family email, and not when the desk h
   const hidden = templates.reportCardReleased({ audience: "parent", name: "Mrs Kamau", student: { name: "Mesh Kamau" }, cycle: CYCLE, card: { ...card, standing: { ...card.standing, hidden: true } } });
   assert.doesNotMatch(hidden.html, /POSITION|2nd of 2/);
 });
+
+test("updated report cards: released cards go again to student and parents with the new PDF, once per press", async () => {
+  const w = world();
+  await X.drain("rc_x", Date.now() + 60000);
+  assert.equal(w.sent.length, 2, "the first release");
+  const card = w.db.store.get("reportCards/rc_x__s1");
+  w.db.store.set("reportCards/rc_x__s1", { ...card, released: true });
+  w.db.store.set("reportCards/rc_x__s2", { ...card, studentId: "s2", released: false });
+  const admin = { uid: "desk", role: "admin" };
+  const r = await X.sendUpdated(admin, { cycleId: "rc_x", round: "r1" });
+  assert.equal(r.cards, 1, "only released cards are sent");
+  assert.equal(r.sent, 2);
+  const upd = w.sent.slice(2);
+  assert.deepEqual(upd.map((m) => m.to).sort(), ["p1@x", "s1@x"]);
+  upd.forEach((m) => { assert.match(m.subject, /^Updated: /); assert.match(m.html, /updated copy/); assert.equal(m.att.length, 1); });
+  assert.ok(w.db.store.get("reportCards/rc_x__s1").familyUpdate, "the card records the update for the family screen");
+  const again = await X.sendUpdated(admin, { cycleId: "rc_x", round: "r1" });
+  assert.equal(again.sent, 0, "the same press never sends twice");
+  assert.equal(w.sent.length, 4);
+  await assert.rejects(X.sendUpdated(admin, { cycleId: "rc_x", cardIds: ["rc_x__s2"], round: "r2" }), /No released report cards/);
+  await assert.rejects(X.sendUpdated({ uid: "t1", role: "tutor" }, { cycleId: "rc_x", round: "r3" }));
+});

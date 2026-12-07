@@ -239,6 +239,7 @@
       '.rc-spread{position:relative;height:16px;min-width:120px}.rc-spread .tr{position:absolute;left:0;right:0;top:6px;height:4px;background:rgba(38,51,49,.1);border-radius:4px}.rc-spread .rg{position:absolute;top:6px;height:4px;background:rgba(85,191,179,.6);border-radius:4px}',
       '.rc-spread .mn{position:absolute;top:2px;width:2px;height:12px;background:#5A6E6A;margin-left:-1px}.rc-spread .me{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#245F5A;box-shadow:0 0 0 2px #fff}',
       '.rc-st-note{font-size:.7rem;color:#5A6E6A;margin-top:6px}',
+      '.rc-pf-send{border-left:4px solid var(--rc-deep)}.rc-pf-send p{margin:0 0 .7rem;font-size:.82rem;color:var(--rc-muted);line-height:1.5;max-width:80ch}.rc-pf-send .acts{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}.rc-pf-send .last{font-size:.75rem;color:var(--rc-muted);margin-top:.6rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}',
       '.rc-pf{display:grid;gap:1rem}.rc-pf-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem}@media(max-width:980px){.rc-pf-cols{grid-template-columns:1fr}}',
       '.rc-pf-box{background:#fff;border:1px solid var(--rc-line);border-radius:14px;padding:.9rem 1rem;min-width:0}.rc-pf-box h4{margin:0 0 .6rem;font-size:.92rem;color:var(--rc-deep);display:flex;align-items:center;gap:.45rem}',
       '.rc-pf-bar{height:8px;background:rgba(38,51,49,.08);border-radius:8px;overflow:hidden;min-width:70px}.rc-pf-bar span{display:block;height:100%;background:var(--rc-teal);border-radius:0 4px 4px 0}',
@@ -1250,7 +1251,7 @@
       var gone = Object.keys(c.excluded || {});
       if (gone.length) h += '<div class="rc-note"><i class="fas fa-user-slash"></i><div><b>' + gone.length + ' student' + (gone.length === 1 ? '' : 's') + '</b> removed from this period (did not do the exams). <button type="button" class="rc-btn sm ghost" data-gone>See and restore</button></div></div>';
       if (!S.sig && !closed) h += '<div class="rc-note"><i class="fas fa-signature"></i><div>Tip: sign the first card with <b>Remember my signature</b> ticked. After that you can sign each card with one tap, or <b>Sign and stamp all ready</b> at once.</div></div>';
-      h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button><button type="button" data-t="performance" class="' + (S.tab === 'performance' ? 'on' : '') + '"><i class="fas fa-ranking-star"></i> Performance</button></div>';
+      h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button><button type="button" data-t="performance" class="' + (S.tab === 'performance' ? 'on' : '') + '"><i class="fas fa-ranking-star"></i> Overall performance</button></div>';
       if (S.tab === 'tutors') h += tutorsTable(cards);
       else if (S.tab === 'performance') h += performanceHtml(c, cards);
       else {
@@ -1344,18 +1345,28 @@
         '<button type="button" class="rc-btn sm" data-pf-refresh title="Work the positions out again from the latest marks and put them on every card in this period, released ones too"><i class="fas fa-rotate"></i> Update positions on the cards</button>' +
         '<button type="button" class="rc-btn sm" data-pf-csv><i class="fas fa-file-csv"></i> Download CSV</button>' +
         (c.standingsAt ? '<span style="font-size:.72rem;color:#5A6E6A">Last put on the cards ' + esc(fmtDate(toDate(c.standingsAt))) + '</span>' : '') + '</div></div></div>';
+      var relAll = cards.filter(function (x) { return x.released; }).length, relG = M.rows.filter(function (r) { return r.card.released; }).length, notRelG = M.rows.length - relG;
+      var fu = c.familyUpdate || null;
+      h += '<div class="rc-pf-box rc-pf-send"><h4><i class="fas fa-paper-plane" style="color:#245F5A"></i> Send the updated report cards to families</h4>' +
+        '<p>Each student and their linked parents get a bell on their dashboard and an email with the updated PDF' + (hidden ? ' (positions are hidden for this period, so it shows marks only)' : ', which now shows their position overall and in each subject') + '. They can open and download it any time in Exams &gt; Report cards.' +
+        (notRelG ? ' <b>' + notRelG + ' card' + (notRelG === 1 ? '' : 's') + ' in ' + esc(M.grp ? M.grp.label : 'this group') + ' ' + (notRelG === 1 ? 'is' : 'are') + ' not released yet</b>: they go out with positions when you release them.' : '') + '</p>' +
+        '<div class="acts"><button type="button" class="rc-btn pri" data-pf-send="group"' + (relG ? '' : ' disabled') + '><i class="fas fa-paper-plane"></i> Send to ' + esc(M.grp ? M.grp.label : 'this group') + ' (' + relG + ')</button>' +
+        '<button type="button" class="rc-btn" data-pf-send="all"' + (relAll ? '' : ' disabled') + '><i class="fas fa-users"></i> Send to everyone released (' + relAll + ')</button>' +
+        '<button type="button" class="rc-btn" data-pf-dlall' + (M.rows.length ? '' : ' disabled') + '><i class="fas fa-file-arrow-down"></i> Download all in ' + esc(M.grp ? M.grp.label : 'this group') + ' (' + M.rows.length + ')</button></div>' +
+        (fu ? '<div class="last"><i class="fas fa-circle-check" style="color:#245F5A"></i> Updated cards last sent ' + esc(fmtDate(toDate(fu.at))) + (fu.cards ? ' (' + fu.cards + ' card' + (fu.cards === 1 ? '' : 's') + ')' : '') + '<button type="button" class="rc-btn sm ghost" data-pf-status><i class="fas fa-envelope-circle-check"></i> Delivery status</button></div>' : '') + '</div>';
       h += '<div class="rc-seg" data-pfg>' + M.groups.map(function (g) { return '<button type="button" data-g="' + esc(g.id) + '" class="' + (g.id === S.pfGroup ? 'on' : '') + '">' + esc(g.label) + (g.kind === 'year' ? ' <small style="opacity:.75">' + esc(g.sub) + '</small>' : '') + ' <span class="n">' + g.n + '</span></button>'; }).join('') + '</div>';
       h += '<div class="rc-tiles">' + tile('fa-users', 'Ranked', ranked.length, 'of ' + M.rows.length + ' students with marks') +
         tile('fa-chart-simple', 'Group average', avg != null ? num(avg) + '%' : '–', 'overall, all subjects') +
         tile('fa-crown', 'Top of the group', best ? num(best.ov) + '%' : '–', best ? best.card.studentName : '') +
         tile('fa-book', 'Subjects', M.subKeys.length, 'taken in this group') + '</div>';
       /* overall ranking + subject leaders */
-      h += '<div class="rc-pf-cols"><div class="rc-pf-box"><h4><i class="fas fa-ranking-star" style="color:#C9A23F"></i> Overall ranking · ' + esc(M.grp ? M.grp.label : '') + '</h4><div class="rc-scroll"><table class="rc-table"><thead><tr><th>#</th><th>Student</th><th>Overall</th><th style="min-width:110px"></th><th>Grade</th><th>Subjects</th></tr></thead><tbody>' +
+      h += '<div class="rc-pf-cols"><div class="rc-pf-box"><h4><i class="fas fa-ranking-star" style="color:#C9A23F"></i> Overall ranking · ' + esc(M.grp ? M.grp.label : '') + '</h4><div class="rc-scroll"><table class="rc-table"><thead><tr><th>#</th><th>Student</th><th>Overall</th><th style="min-width:110px"></th><th>Grade</th><th>Families</th><th></th></tr></thead><tbody>' +
         M.rows.map(function (r) {
           var p = r.pos ? r.pos.position : null;
           var g = r.ov != null ? gradeFor(r.ov, c.scale) : '';
           return '<tr class="click" data-pf-card="' + esc(r.card.id) + '"><td>' + (p ? '<span class="rc-medal' + (p <= 3 ? ' m' + p : '') + '">' + p + '</span>' : '<span style="color:#5A6E6A">–</span>') + '</td><td><b style="color:#245F5A">' + esc(r.card.studentName) + '</b>' + (M.grp && M.grp.kind === 'ks' && r.card.year != null ? ' <small style="color:#5A6E6A">Y' + r.card.year + '</small>' : '') + '</td>' +
-            '<td><b>' + (r.ov != null ? num(r.ov) + '%' : '–') + '</b></td><td><div class="rc-pf-bar" title="' + esc(r.ov != null ? num(r.ov) + '% overall' : 'No marks') + '"><span style="width:' + (r.ov || 0) + '%"></span></div></td><td><b style="color:#245F5A">' + esc(g || '–') + '</b></td><td>' + Object.keys(r.st.subjects || {}).length + '</td></tr>';
+            '<td><b>' + (r.ov != null ? num(r.ov) + '%' : '–') + '</b></td><td><div class="rc-pf-bar" title="' + esc(r.ov != null ? num(r.ov) + '% overall' : 'No marks') + '"><span style="width:' + (r.ov || 0) + '%"></span></div></td><td><b style="color:#245F5A">' + esc(g || '–') + '</b></td><td>' + (!r.card.released ? '<span class="rc-chip grey"><i class="fas fa-hourglass-half"></i> Not released</span>' : r.card.familyUpdate ? '<span class="rc-chip ok" title="Updated copy sent ' + esc(fmtDate(toDate(r.card.familyUpdate.at))) + '"><i class="fas fa-paper-plane"></i> Updated sent</span>' : '<span class="rc-chip"><i class="fas fa-check"></i> Released</span>') + '</td>' +
+            '<td><button type="button" class="rc-btn sm" data-pf-pdf="' + esc(r.card.id) + '" title="Download ' + esc(r.card.studentName) + '’s report card (PDF)" aria-label="Download PDF"><i class="fas fa-file-pdf"></i></button></td></tr>';
         }).join('') + '</tbody></table></div></div>';
       h += '<div class="rc-pf-box"><h4><i class="fas fa-medal" style="color:#C9A23F"></i> Subject leaders</h4><div class="rc-lead">' + M.subKeys.map(function (k) {
         var list = M.rows.map(function (r) { var x = (r.card.subjects || {})[k]; var z = M.pickS(r.st.subjects[k]); return x && z ? { name: r.card.studentName, pct: x.pct, z: z } : null; }).filter(Boolean)
@@ -1401,6 +1412,39 @@
       };
       var rf = root.querySelector('[data-pf-refresh]');
       if (rf) rf.onclick = function () { busy(rf, 'Updating…', call('standings', { cycleId: c.id }).then(function (r) { toast('Positions updated on ' + r.written + ' of ' + r.cards + ' cards.'); })); };
+      [].forEach.call(root.querySelectorAll('[data-pf-pdf]'), function (b) { b.onclick = function (e) { e.stopPropagation(); downloadPdf(b.dataset.pfPdf, b); }; });
+      [].forEach.call(root.querySelectorAll('[data-pf-send]'), function (b) {
+        b.onclick = function () {
+          var M = pfModel(c, cards), all = b.dataset.pfSend === 'all';
+          var ids = (all ? cards : M.rows.map(function (r) { return r.card; })).filter(function (x) { return x.released; }).map(function (x) { return x.id; });
+          if (!ids.length) return;
+          var where = all ? 'every released card in this period' : (M.grp ? M.grp.label : 'this group');
+          confirmBox('Send the updated report card to ' + ids.length + ' student' + (ids.length === 1 ? '' : 's') + ' and their parents (' + where + ')? Each gets a bell and an email with the new PDF.' + (c.standingsHidden === true ? ' Positions are hidden for this period, so the cards show marks only.' : ''), { title: 'Send updated report cards', confirmLabel: 'Send ' + ids.length }).then(function (ok) {
+            if (!ok) return;
+            var round = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+            busy(b, 'Sending…', call('sendUpdated', { cycleId: c.id, cardIds: all ? null : ids, round: round }).then(function (r) {
+              alertBox('Updated report cards for ' + r.cards + ' student' + (r.cards === 1 ? '' : 's') + ': ' + r.sent + ' message' + (r.sent === 1 ? '' : 's') + ' sent' + (r.held ? ', ' + r.held + ' held by developer mode' : '') + (r.failed ? ', ' + r.failed + ' will be retried automatically' : '') + '. Families see the update on their dashboard straight away.', 'Sent', 'success');
+            }));
+          });
+        };
+      });
+      var dl = root.querySelector('[data-pf-dlall]');
+      if (dl) dl.onclick = function () {
+        var M = pfModel(c, cards), list = M.rows.map(function (r) { return r.card.id; }), i = 0, old = dl.innerHTML;
+        dl.disabled = true;
+        (function next() {
+          if (i >= list.length) { dl.disabled = false; dl.innerHTML = old; toast(list.length + ' report card' + (list.length === 1 ? '' : 's') + ' downloaded.'); return; }
+          dl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (i + 1) + ' of ' + list.length + '…';
+          firebase.functions().httpsCallable('examReportCardPdf')({ cardId: list[i] }).then(function (r) { downloadB64(r.data.base64, r.data.fileName); i++; setTimeout(next, 400); })
+            .catch(function (e) { dl.disabled = false; dl.innerHTML = old; alertBox('Stopped at ' + (i + 1) + ' of ' + list.length + ': ' + errText(e), 'Download', 'error'); });
+        })();
+      };
+      var ds = root.querySelector('[data-pf-status]');
+      if (ds) ds.onclick = function () {
+        busy(ds, 'Checking…', call('deliveries', { cycleId: c.id }).then(function (r) {
+          alertBox(r.sent + ' sent · ' + r.pending + ' waiting · ' + r.failed + ' to retry · ' + r.held + ' held · ' + r.gave_up + ' gave up. These count every report card message in this period (first release and updates).', 'Delivery status', 'info');
+        }));
+      };
       var cv = root.querySelector('[data-pf-csv]');
       if (cv) cv.onclick = function () {
         var M = pfModel(c, cards);
@@ -1683,7 +1727,9 @@
       root.innerHTML = '<div class="rc-bar"><div><h3><i class="fas fa-award" style="color:#C9A23F"></i> Report cards</h3><div class="sub">Signed by the Principal, with every tutor’s comment. View them here or download the PDF.</div></div></div>' +
         list.map(function (c) {
           var ov = c.overall || {};
-          return '<div class="rc-vc"><div class="ic"><i class="fas fa-award"></i></div><div class="t"><b>' + esc(c.cycleTitle || 'Report card') + '</b><small>' + esc([c.term, c.academicYear, c.releasedAt ? 'Released ' + fmtDate(toDate(c.releasedAt)) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
+          var pl = c.standing && !c.standing.hidden ? (c.standing.year || c.standing.keyStage) : null, plIn = c.standing && (c.standing.year ? c.standing.yearLabel : c.standing.keyStageLabel);
+          return '<div class="rc-vc"><div class="ic"><i class="fas fa-award"></i></div><div class="t"><b>' + esc(c.cycleTitle || 'Report card') + '</b><small>' + esc([c.term, c.academicYear, c.releasedAt ? 'Released ' + fmtDate(toDate(c.releasedAt)) : '', c.familyUpdate && c.familyUpdate.at ? 'Updated ' + fmtDate(toDate(c.familyUpdate.at)) : ''].filter(Boolean).join(' · ')) + '</small>' +
+            (pl && pl.of > 1 ? '<small style="color:#245F5A;font-weight:800"><i class="fas fa-ranking-star"></i> ' + esc(ordinal(pl.position) + ' of ' + pl.of + ' overall' + (plIn ? ' in ' + plIn : '')) + '</small>' : '') + '</div>' +
             '<div class="ov"><b>' + (ov.pct != null ? Math.round(ov.pct) + '%' : '–') + '</b><small>' + (ov.grade ? 'Grade ' + esc(ov.grade) : 'Overall') + '</small></div>' +
             '<div style="display:flex;gap:.4rem;flex-wrap:wrap"><button type="button" class="rc-btn sm" data-view="' + esc(c.id) + '"><i class="fas fa-eye"></i> View</button><button type="button" class="rc-btn sm pri" data-pdf="' + esc(c.id) + '"><i class="fas fa-file-pdf"></i> Download PDF</button></div></div>';
         }).join('');

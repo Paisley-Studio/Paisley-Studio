@@ -1150,7 +1150,7 @@ function reportCardTutors({ tutorName, cycle, students }) {
   };
 }
 /* Students and parents: the report card is out, the PDF is attached. */
-function reportCardReleased({ audience, name, student, cycle, card, resent }) {
+function reportCardReleased({ audience, name, student, cycle, card, resent, updated }) {
   const c = cycle || {}, k = card || {};
   const forParent = audience === 'parent';
   const who = (student && student.name) || k.studentName || 'your child';
@@ -1174,14 +1174,15 @@ function reportCardReleased({ audience, name, student, cycle, card, resent }) {
     `<tr style="background:#F1F9F7;"><th align="left" style="${head}">SUBJECT</th><th align="left" style="${head}">MARK</th><th align="left" style="${head}">GRADE</th>${st ? `<th align="left" style="${head}">POSITION${st.yearLabel ? ' (' + esc(st.yearLabel.toUpperCase()) + ')' : ''}</th>` : ''}</tr>${rows}</table>`;
   const title = c.title || 'Report card';
   return {
-    subject: `${resent ? '[Resent] ' : ''}${forParent ? `${firstName(who)}'s report card` : 'Your report card'}: ${title}`,
+    subject: `${resent ? '[Resent] ' : ''}${updated ? 'Updated: ' : ''}${forParent ? `${firstName(who)}'s report card` : 'Your report card'}: ${title}`,
     html: render({
       programme: programmeOf(student),
       preheader: `${title}${ov.pct != null ? ': overall ' + Math.round(ov.pct) + '% (grade ' + ov.grade + ')' : ''}. The report card is attached as a PDF.`,
-      heading: forParent ? `${firstName(who)}'s report card` : 'Your report card',
+      heading: updated ? (forParent ? `${firstName(who)}'s updated report card` : 'Your updated report card') : (forParent ? `${firstName(who)}'s report card` : 'Your report card'),
       intro: `Hi ${esc(firstName(forParent ? name : who))},`,
       body: `
         ${resentNote(resent)}
+        ${updated ? `<p style="margin:0 0 14px;padding:10px 12px;border:1px solid ${BRAND.line};border-radius:8px;">${fa('fa-rotate-left', '#5A6E6A')}<strong>This is an updated copy.</strong> It now shows ${forParent ? 'where ' + esc(firstName(who)) + ' stands' : 'where you stand'} in the class: the position overall and in each subject, with the group’s average. It replaces the copy you had before.</p>` : ''}
         <p style="margin:0 0 14px;">${fa('fa-trophy', BRAND.gold)}The <strong>${esc(title)}</strong> for ${forParent ? `<strong>${esc(who)}</strong>` : 'you'} has been signed by the Principal and released. The full report card, with every tutor's comment, is attached as a PDF and is in the Exams tab of the ${forParent ? 'Parent Portal' : 'portal'}.</p>
         ${detailList([
           c.term || c.academicYear ? ['fa-calendar-day', 'Term', [c.term, c.academicYear].filter(Boolean).join(', ')] : null,

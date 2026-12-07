@@ -1071,6 +1071,49 @@ async function runRelease(who, input) {
   return out;
 }
 
+/* Send the updated report cards (with the latest positions and marks) again to the student and
+   linked parents of released cards: a bell and an email with the fresh PDF, through the same
+   ledger. One `round` per press: the browser sends one id per press, so a retried call never
+   sends twice. cardIds narrows it to some cards (a Year group); none means every released card. */
+async function sendUpdated(who, input) {
+  needAdmin(who);
+  const cycleId = str(input.cycleId, 80);
+  const cRef = db().collection(CYCLES).doc(cycleId);
+  const cs = await cRef.get();
+  if (!cs.exists) throw new HttpsError("not-found", "That report period no longer exists.");
+  const round = str(input.round, 40).replace(/[^\w-]/g, "") || String(E().now());
+  const only = Array.isArray(input.cardIds) ? new Set(input.cardIds.map((x) => str(x, 200)).filter(Boolean)) : null;
+  /* Latest positions first, so the PDF and the email carry them. */
+  await standingsSafe(cycleId);
+  const snap = await db().collection(CARDS).where("cycleId", "==", cycleId).where("released", "==", true).get();
+  const out = { cards: 0, queued: 0, sent: 0, skipped: 0 };
+  for (const d of snap.docs) {
+    if (only && !only.has(d.id)) continue;
+    const card = d.data();
+    const parentIds = (await E().parentsOf(card.studentId)).map((p) => p.id);
+    await d.ref.set({ parentIds, familyUpdate: { round, at: FV().serverTimestamp(), by: who.uid } }, { merge: true });
+    out.cards++;
+    const rows = [{ role: "student", recipientId: card.studentId }].concat(parentIds.map((pid) => ({ role: "parent", recipientId: pid })));
+    for (const r of rows) {
+      const rid = "rcu_" + W.stableId(d.id, r.role, r.recipientId, round);
+      try {
+        await db().collection(DELIV).doc(rid).create({
+          cardId: d.id, cycleId, studentId: card.studentId, role: r.role, recipientId: r.recipientId, update: round,
+          status: "pending", attempts: 0, nextAt: ts(E().now()), createdAt: FV().serverTimestamp()
+        });
+        out.queued++;
+      } catch (e) { if (e && (e.code === 6 || /ALREADY_EXISTS/i.test(String(e.message)))) out.skipped++; else throw e; }
+    }
+  }
+  if (!out.cards) throw new HttpsError("failed-precondition", "No released report cards to send. Release them first: released cards already carry the positions.");
+  await cRef.set({ familyUpdate: { round, at: FV().serverTimestamp(), by: who.uid, cards: out.cards }, updatedAt: FV().serverTimestamp() }, { merge: true });
+  const drained = await drain(cycleId, Date.now() + 380 * 1000);
+  out.sent = drained.sent;
+  out.held = drained.held;
+  out.failed = drained.failed;
+  return out;
+}
+
 /* Send due rows (one cycle, or every cycle for the sweep) until the deadline. */
 async function drain(cycleId, deadline) {
   const now = E().now();
@@ -1127,16 +1170,18 @@ async function deliverOne(row, pdfCache) {
   }
   if (!person) return "sent";
   const first = String(card.studentName || "").split(" ")[0] || "your child";
-  const bell = await E().bell("rcr_" + W.stableId(row.cardId, row.recipientId), row.recipientId, row.role, {
-    type: "exam_report_card", title: row.role === "parent" ? `${first}'s report card is ready` : "Your report card is ready",
-    message: `${cycle.title || "Report card"}${card.overall && card.overall.pct != null ? ": overall " + Math.round(card.overall.pct) + "% (" + card.overall.grade + ")" : ""}. Open Exams > Report cards to view and download it.`,
+  const upd = !!row.update;
+  const bell = await E().bell(upd ? "rcu_" + W.stableId(row.cardId, row.recipientId, row.update) : "rcr_" + W.stableId(row.cardId, row.recipientId), row.recipientId, row.role, {
+    type: "exam_report_card",
+    title: upd ? (row.role === "parent" ? `${first}'s updated report card` : "Your updated report card") : (row.role === "parent" ? `${first}'s report card is ready` : "Your report card is ready"),
+    message: `${cycle.title || "Report card"}${card.overall && card.overall.pct != null ? ": overall " + Math.round(card.overall.pct) + "% (" + card.overall.grade + ")" : ""}${upd ? ", now with class positions" : ""}. Open Exams > Report cards to view and download it.`,
     relatedEntity: "reportCard", relatedEntityId: row.cardId, emailSent: !!person.email, extra: { studentId: card.studentId }
   });
   if (bell === "held") return "held";
   if (!person.email) return "sent";
   if (!pdfCache.has(row.cardId)) pdfCache.set(row.cardId, await pdfOfCard(card, cycle));
   const pdf = pdfCache.get(row.cardId);
-  const m = templates.reportCardReleased({ audience: row.role, name: person.name, student: sd, cycle, card, resent: Number(row.attempts || 0) > 0 });
+  const m = templates.reportCardReleased({ audience: row.role, name: person.name, student: sd, cycle, card, resent: Number(row.attempts || 0) > 0, updated: upd });
   const r = await E().send(person.email, m.subject, m.html, [{ filename: fileName(cycle, card), content: pdf, contentType: "application/pdf" }], undefined, { area: "exams" });
   if (r && r.held) return "held";
   if (!r || !r.sent) {
@@ -1686,6 +1731,7 @@ exports.examReportCards = onCall(
         return computeStandings(id);
       }
       case "excludeStudent": return excludeStudent(who, d);
+      case "sendUpdated": return sendUpdated(who, d);
       case "deliveries": {
         needAdmin(who);
         const snap = await db().collection(DELIV).where("cycleId", "==", str(d.cycleId, 80)).get();
@@ -1770,5 +1816,5 @@ exports.onStudentQualificationForReportCard = onDocumentWritten(
 
 exports._internals = {
   infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
-  inkOk, buildPdf, fileName, standingsOf, statOf, ordinal, shownStanding, computeStandings, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
+  inkOk, buildPdf, fileName, standingsOf, statOf, ordinal, shownStanding, computeStandings, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, sendUpdated, cardId, SCALES, _setEnv
 };
