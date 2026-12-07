@@ -442,3 +442,45 @@ test("the desk marks a student as not having done the exams: the card and its in
   await assert.rejects(X.excludeStudent(ADMIN, { cycleId: "rc_x", studentId: "s2" }), /already been released/);
   assert.equal(db.store.has("reportCards/rc_x__s2"), true);
 });
+
+/* ---------------------------------------------------------- class standing */
+test("class standing: ranked in the Year group and the Key Stage, ties share a place, absent subjects are not ranked", () => {
+  const KS = "Key Stage 3 (Years 7-9)";
+  const mk = (id, year, maths, eng) => ({ id, keyStage: KS, year, subjects: {
+    maths: maths === "ABS" ? { pct: 10, absent: true } : { pct: maths },
+    ...(eng != null ? { english: { pct: eng } } : {})
+  } });
+  const cards = [mk("a", 9, 90, 70), mk("b", 9, 80, 70), mk("c", 9, 80, 50), mk("d", 9, "ABS", 60), mk("e", 8, 95, null)];
+  const st = X.standingsOf(cards, false);
+  /* maths in Year 9: a 90, b 80, c 80 (d absent) -> 1, 2, 2 of 3 */
+  assert.deepEqual([st.get("a"), st.get("b"), st.get("c")].map((x) => x.subjects.maths.year.position), [1, 2, 2]);
+  assert.equal(st.get("a").subjects.maths.year.of, 3);
+  assert.equal(st.get("a").subjects.maths.year.mean, 83.3);
+  assert.equal(st.get("d").subjects.maths, undefined, "an absent subject is not ranked");
+  /* the Year 8 student joins the Key Stage ranking only */
+  assert.equal(st.get("e").subjects.maths.year.of, 1);
+  assert.equal(st.get("a").subjects.maths.keyStage.position, 2);
+  assert.equal(st.get("a").subjects.maths.keyStage.of, 4);
+  /* overall: a 80, b 75, c 65, d 60 in Year 9 */
+  assert.deepEqual(["a", "b", "c", "d"].map((k) => st.get(k).year.position), [1, 2, 3, 4]);
+  assert.equal(st.get("a").yearLabel, "Year 9");
+  assert.equal(st.get("a").keyStageLabel, "KS3");
+  assert.equal(X.ordinal(1) + X.ordinal(2) + X.ordinal(3) + X.ordinal(11) + X.ordinal(22), "1st2nd3rd11th22nd");
+  assert.equal(X.shownStanding({ standing: { hidden: true } }), null);
+  assert.ok(X.shownStanding({ standing: st.get("a") }));
+});
+
+test("standing shows on the PDF and in the family email, and not when the desk hides it", async () => {
+  const card = sampleCard(3);
+  const peers = [card, { ...sampleCard(3), id: "rc_x__s2", studentId: "s2" }];
+  Object.values(peers[1].subjects).forEach((s) => { s.pct = 90; });
+  card.standing = X.standingsOf(peers, false).get(card.id);
+  assert.equal(card.standing.subjects.s0.year.position, 2);
+  const pdf = await X.buildPdf({ card, cycle: CYCLE, ink: {}, generatedAt: new Date() });
+  assert.ok(pdf.length > 8000);
+  const p = templates.reportCardReleased({ audience: "parent", name: "Mrs Kamau", student: { name: "Mesh Kamau" }, cycle: CYCLE, card });
+  assert.match(p.html, /2nd of 2 in Year 10/);
+  assert.match(p.html, /POSITION \(YEAR 10\)/);
+  const hidden = templates.reportCardReleased({ audience: "parent", name: "Mrs Kamau", student: { name: "Mesh Kamau" }, cycle: CYCLE, card: { ...card, standing: { ...card.standing, hidden: true } } });
+  assert.doesNotMatch(hidden.html, /POSITION|2nd of 2/);
+});

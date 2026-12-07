@@ -1801,6 +1801,7 @@ function lmzNotifCategory(n) {
   if (ent === 'unattendedreport' || t === 'unattended_report' || t.indexOf('notice') === 0 || t === 'graded') return 'notices';
   if (ent === 'assignment' || t.indexOf('homework') === 0) return 'homework';
   if (ent === 'exam' || t.indexOf('exam') === 0) return 'exams';
+  if (ent === 'conference' || t.indexOf('conference') === 0) return 'conference';
   if (t.indexOf('ticket') !== -1) return 'tickets';
   if (t.indexOf('message') !== -1) return 'messages';
   if (ent === 'lesson' || t.indexOf('lesson') !== -1 || t.indexOf('classroom') !== -1) return 'classroom';
@@ -1845,7 +1846,7 @@ function mountNotificationBell(containerEl, uid, role, opts) {
   if (!containerEl || !uid) return { unsubscribe: function () {}, markCategoryRead: function () {} };
   lmzInjectBellStyle();
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var ICONS = { homework: 'fa-book-open', exams: 'fa-file-pen', notices: 'fa-bullhorn', tickets: 'fa-headset', messages: 'fa-envelope', classroom: 'fa-chalkboard', other: 'fa-bell' };
+  var ICONS = { homework: 'fa-book-open', exams: 'fa-file-pen', notices: 'fa-bullhorn', tickets: 'fa-headset', messages: 'fa-envelope', classroom: 'fa-chalkboard', conference: 'fa-handshake', other: 'fa-bell' };
 
   containerEl.innerHTML =
     '<div class="lmz-bell"><button type="button" class="icon-btn lmz-bell-btn" title="Notifications" aria-label="Notifications" aria-haspopup="true">' +

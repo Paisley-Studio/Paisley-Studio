@@ -124,6 +124,11 @@ exports.examReportCardSweep           = reportCards.examReportCardSweep;
 exports.onExamGradedForReportCard     = reportCards.onExamGradedForReportCard;
 exports.onStudentQualificationForReportCard = reportCards.onStudentQualificationForReportCard;
 
+// Conference: the desk opens meeting slots, parents book them or queue (functions/conference.js).
+const conference = require("./conference");
+exports.conference                    = conference.conference;
+exports.conferenceReminderSweep       = conference.conferenceReminderSweep;
+
 exports.onResourcePosted              = publishing.onResourcePosted;
 exports.onResourceMessage             = publishing.onResourceMessage;
 exports.backfillAudiences             = publishing.backfillAudiences;

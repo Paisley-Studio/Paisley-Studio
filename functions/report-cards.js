@@ -225,6 +225,116 @@ function overallOf(subjects, scale) {
   return { pct, grade: gradeOf(pct, scale), subjects: list.length };
 }
 
+/* ---------------------------------------------------------
+   Class standing: where a student sits among the others
+   -----------------------------------------------------------
+   Every subject and the overall mark are ranked among the cards of the same period, twice:
+   in the student's Year group (same Key Stage and Year) and in the whole Key Stage. Ties
+   share a place (1, 2, 2, 4). Absent subjects and subjects without a mark are not ranked.
+   Families see only their own child's place and the group's average, highest and lowest
+   marks, never another student's name. The result is stored on each card as `standing`
+   (the student and parents can read only their own card), written by computeStandings at
+   generate, sync, settings, release and on the desk's "Refresh positions". Shown unless
+   the desk switches it off for the period (reportCycles.standingsHidden).
+   js/results/report-cards.js has the same arithmetic for the admin's Performance tab.
+--------------------------------------------------------- */
+function r1(n) { return Math.round(n * 10) / 10; }
+function statOf(values, mine) {
+  if (mine == null || !isFinite(mine) || !values.length) return null;
+  const m = r1(mine), vs = values.map(r1);
+  return {
+    position: 1 + vs.filter((v) => v > m).length,
+    of: vs.length,
+    mean: r1(vs.reduce((a, v) => a + v, 0) / vs.length),
+    top: Math.max(...vs), low: Math.min(...vs)
+  };
+}
+function yearKeyOf(c) { return c.year != null && isFinite(c.year) ? String(c.keyStage || "") + "|" + Number(c.year) : ""; }
+function rankedSubject(s) { return !!s && !s.absent && s.pct != null && isFinite(s.pct); }
+function standingsOf(cards, hidden) {
+  const groups = { year: new Map(), ks: new Map() };
+  const add = (kind, key, sub, pct) => {
+    if (!key || pct == null || !isFinite(pct)) return;
+    const g = groups[kind]; const k = key + "#" + sub;
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push(pct);
+  };
+  cards.forEach((c) => {
+    const yk = yearKeyOf(c), kk = String(c.keyStage || "");
+    const ov = overallOf(c.subjects || {}, "letters").pct;
+    add("year", yk, "", ov); add("ks", kk, "", ov);
+    Object.keys(c.subjects || {}).forEach((k) => {
+      const s = c.subjects[k];
+      if (!rankedSubject(s)) return;
+      add("year", yk, k, s.pct); add("ks", kk, k, s.pct);
+    });
+  });
+  const pick = (kind, key, sub, pct) => (key ? statOf(groups[kind].get(key + "#" + sub) || [], pct) : null);
+  const out = new Map();
+  cards.forEach((c) => {
+    const yk = yearKeyOf(c), kk = String(c.keyStage || "");
+    const ov = overallOf(c.subjects || {}, "letters").pct;
+    const subjects = {};
+    Object.keys(c.subjects || {}).forEach((k) => {
+      const s = c.subjects[k];
+      if (!rankedSubject(s)) return;
+      subjects[k] = { year: pick("year", yk, k, s.pct), keyStage: pick("ks", kk, k, s.pct) };
+    });
+    out.set(c.id, {
+      hidden: !!hidden,
+      yearLabel: c.year != null ? "Year " + c.year : "",
+      keyStageLabel: ksShort(c.keyStage) || "Key Stage",
+      year: pick("year", yk, "", ov),
+      keyStage: pick("ks", kk, "", ov),
+      subjects
+    });
+  });
+  return out;
+}
+/* Work out and store every card's standing in one period. Only cards whose standing
+   changed are written, and only the standing field, so nothing else on a card moves. */
+async function computeStandings(cycleId) {
+  const cs = await db().collection(CYCLES).doc(cycleId).get();
+  if (!cs.exists) return { cards: 0, written: 0 };
+  const hidden = cs.data().standingsHidden === true;
+  const snap = await db().collection(CARDS).where("cycleId", "==", cycleId).get();
+  const cards = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const all = standingsOf(cards, hidden);
+  const writes = [];
+  snap.docs.forEach((d) => {
+    const next = all.get(d.id);
+    const prev = d.data().standing || null;
+    if (prev && canon({ ...prev, at: null }) === canon({ ...next, at: null })) return;
+    writes.push([d.ref, next]);
+  });
+  for (let i = 0; i < writes.length; i += 400) {
+    const b = db().batch();
+    writes.slice(i, i + 400).forEach(([ref, st]) => b.update(ref, { standing: { ...st, at: FV().serverTimestamp() } }));
+    await b.commit();
+  }
+  await db().collection(CYCLES).doc(cycleId).set({ standingsAt: FV().serverTimestamp() }, { merge: true });
+  return { cards: cards.length, written: writes.length, hidden };
+}
+function canon(v) {
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  return JSON.stringify(v === undefined ? null : v);
+}
+async function standingsSafe(cycleId) {
+  try { return await computeStandings(cycleId); } catch (e) { console.warn("reportCards: standings", cycleId, e.message || e); return null; }
+}
+function ordinal(n) {
+  const v = Number(n); if (!isFinite(v)) return "";
+  const t = v % 100;
+  if (t >= 11 && t <= 13) return v + "th";
+  return v + ({ 1: "st", 2: "nd", 3: "rd" }[v % 10] || "th");
+}
+/* What a family is shown: the standing unless the desk switched it off. */
+function shownStanding(card) {
+  const st = card && card.standing;
+  return st && !st.hidden ? st : null;
+}
+
 /* Subjects that leave a card:
    - "Did not sit": the tutor or desk ticks it and the subject is taken off the card
      (kept in reportCycles/{id}.dropped[studentId], so a sync does not bring it back);
@@ -629,6 +739,7 @@ async function runGenerate(who, input, dryRun) {
   for (const w of writes.filter((x) => x[2] === "old")) {
     try { await applyMarks(w[0], w[1], cycle, (k, sub) => keepOldSubject(byId.get(w[1].studentId) || {}, droppedOf(cycleRaw, w[1].studentId), k, sub)); } catch (e) { console.warn("reportCards: sync failed for", w[0].id, e.message || e); }
   }
+  await standingsSafe(cycleId);
   const counts = await cycleCounts(cycleId);
   await cycleRef.set({ counts, lastSync: { at: FV().serverTimestamp(), by: who.uid, ...out }, updatedAt: FV().serverTimestamp() }, { merge: true });
 
@@ -922,6 +1033,8 @@ async function runRelease(who, input) {
   if (!cs.exists) throw new HttpsError("not-found", "That report period no longer exists.");
   if (cs.data().status === "closed") throw new HttpsError("failed-precondition", "This report period is closed.");
   const cycle = cleanCycle(cs.data());
+  /* Positions first, so the released card, its email and its PDF carry them. */
+  await standingsSafe(cycleId);
   const snap = await db().collection(CARDS).where("cycleId", "==", cycleId).get();
   const out = { released: 0, notReady: [], queued: 0, sent: 0 };
   for (const d of snap.docs) {
@@ -1264,6 +1377,66 @@ async function buildPdf({ card, cycle, ink, generatedAt }) {
     y = top - blockH - 10;
   }
 
+  /* Performance in class: the child's place in the Year group and the Key Stage, overall and per
+     subject, with the group's spread (lowest to highest, the average as a tick, the child as a dot). */
+  const st = shownStanding(card);
+  if (st) {
+    const rows = sortedSubjects(card).filter((s) => st.subjects && st.subjects[s.key] && (st.subjects[s.key].year || st.subjects[s.key].keyStage));
+    const tiles = [[st.yearLabel, st.year], [st.keyStageLabel, st.keyStage]].filter((t) => t[0] && t[1]);
+    if (tiles.length || rows.length) {
+      section("PERFORMANCE IN CLASS", 120);
+      if (tiles.length) {
+        const gap = 10, tw = (CW - gap * (tiles.length - 1)) / tiles.length, th = 54;
+        tiles.forEach(([label, x], i) => {
+          const tx = M + i * (tw + gap);
+          page.drawRectangle({ x: tx, y: y - th, width: tw, height: th, color: col(i ? C.paper : C.sage), borderColor: col(C.line), borderWidth: 0.7 });
+          page.drawRectangle({ x: tx, y: y - th, width: 4, height: th, color: col(i ? C.teal : C.gold) });
+          text(page, "OVERALL POSITION IN " + String(label).toUpperCase(), tx + 14, y - 14, 6.8, B, C.muted);
+          const big = ordinal(x.position), sm = " of " + x.of;
+          text(page, big, tx + 14, y - 35, 17, B, C.deep);
+          text(page, sm, tx + 14 + B.widthOfTextAtSize(big, 17) + 2, y - 35, 10, B, C.muted);
+          text(page, clip(R, `Group average ${fmtNum(x.mean)}%  |  highest ${fmtNum(x.top)}%  |  lowest ${fmtNum(x.low)}%`, 7.5, tw - 24), tx + 14, y - 47, 7.5, R, C.muted);
+        });
+        y -= th + 12;
+      }
+      if (rows.length) {
+        const cS = M + 10, cM = M + 168, cP = M + 214, bx0 = M + 292, bx1 = PW - M - 96, cK = PW - M - 10;
+        const head = () => {
+          page.drawRectangle({ x: M, y: y - 16, width: CW, height: 16, color: col(C.sage) });
+          text(page, "SUBJECT", cS, y - 11, 6.5, B, C.deep);
+          text(page, "MARK", cM, y - 11, 6.5, B, C.deep);
+          text(page, "POSITION" + (st.yearLabel ? " (" + st.yearLabel.toUpperCase() + ")" : ""), cP, y - 11, 6.5, B, C.deep);
+          text(page, "SPREAD IN THE GROUP", bx0, y - 11, 6.5, B, C.deep);
+          right(page, "IN " + String(st.keyStageLabel).toUpperCase(), cK, y - 11, 6.5, B, C.deep);
+          y -= 16;
+        };
+        head();
+        rows.forEach((s, i) => {
+          if (need(22)) head();
+          const z = st.subjects[s.key], g = z.year || z.keyStage, k = z.keyStage;
+          if (i % 2) page.drawRectangle({ x: M, y: y - 22, width: CW, height: 22, color: col(C.hi) });
+          text(page, clip(B, s.subjectName || s.key, 8.5, cM - cS - 8), cS, y - 14.5, 8.5, B, C.ink);
+          text(page, fmtNum(s.pct) + "%", cM, y - 14.5, 8.5, B, C.deep);
+          text(page, g ? ordinal(g.position) + " of " + g.of : "-", cP, y - 14.5, 8.5, B, C.ink);
+          if (g) {
+            const X = (v) => bx0 + (bx1 - bx0) * Math.max(0, Math.min(100, v)) / 100, cy = y - 11;
+            page.drawRectangle({ x: bx0, y: cy - 2, width: bx1 - bx0, height: 4, color: col(C.line) });
+            page.drawRectangle({ x: X(g.low), y: cy - 2, width: Math.max(2, X(g.top) - X(g.low)), height: 4, color: col(C.teal), opacity: 0.55 });
+            page.drawRectangle({ x: X(g.mean) - 0.75, y: cy - 6, width: 1.5, height: 12, color: col(C.muted) });
+            page.drawCircle({ x: X(s.pct), y: cy, size: 4.2, color: col(C.deep), borderColor: col(WHITE), borderWidth: 1.2 });
+          }
+          right(page, k ? ordinal(k.position) + " of " + k.of : "-", cK, y - 14.5, 8, R, C.muted);
+          y -= 22;
+        });
+        page.drawLine({ start: { x: M, y }, end: { x: PW - M, y }, thickness: 0.6, color: col(C.line) });
+        y -= 12;
+      }
+      need(14);
+      text(page, "Positions are among the students in this report period; equal marks share a place. No other student is named.", M, y, 7, R, C.muted);
+      y -= 16;
+    }
+  }
+
   /* Grade key */
   const scale = SCALES[cycle.scale] || SCALES.letters;
   section("GRADING KEY", 40);
@@ -1421,7 +1594,7 @@ async function saveSettings(who, d) {
   }
   let sync = null;
   if (marksMoved && cur.data().status !== "closed") sync = await runGenerate(who, { cycleId: id }, false);
-  else await bumpCounts(id);
+  else { await bumpCounts(id); await standingsSafe(id); }
   return { ok: true, cards: n, marksRecalculated: !!sync, sync };
 }
 
@@ -1450,6 +1623,7 @@ async function excludeStudent(who, input) {
   }, { merge: true });
   if (card.exists) await deleteCard(ref);
   await bumpCounts(cycleId);
+  await standingsSafe(cycleId);
   return { ok: true, removed: true };
 }
 
@@ -1501,6 +1675,16 @@ exports.examReportCards = onCall(
         return { ok: true };
       }
       case "settings": return saveSettings(who, d);
+      /* Class positions: work them out again now (any period, released ones too), and/or
+         show or hide them for families (hidden: true | false). */
+      case "standings": {
+        needAdmin(who);
+        const id = str(d.cycleId, 80);
+        const ref = db().collection(CYCLES).doc(id);
+        if (!(await ref.get()).exists) throw new HttpsError("not-found", "That report period no longer exists.");
+        if (typeof d.hidden === "boolean") await ref.set({ standingsHidden: d.hidden, updatedAt: FV().serverTimestamp() }, { merge: true });
+        return computeStandings(id);
+      }
       case "excludeStudent": return excludeStudent(who, d);
       case "deliveries": {
         needAdmin(who);
@@ -1586,5 +1770,5 @@ exports.onStudentQualificationForReportCard = onDocumentWritten(
 
 exports._internals = {
   infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
-  inkOk, buildPdf, fileName, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
+  inkOk, buildPdf, fileName, standingsOf, statOf, ordinal, shownStanding, computeStandings, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, cardId, SCALES, _setEnv
 };

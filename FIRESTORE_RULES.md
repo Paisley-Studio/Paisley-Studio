@@ -55,6 +55,10 @@ user and denied access.
 |---|---|---|---|
 | `enrolments`, `tutors`, `messages`, `newsletter` | anyone | admin | admin |
 | `parentAds` | admin | admin; parents when `status == 'live'` | admin |
+| `conferenceSlots` | functions (`conference` callable) | admin; any parent account (no names on it) | functions |
+| `conferenceLinks` | functions | admin; the parent whose uid is the slot's `bookedBy` | functions |
+| `conferenceBookings` | functions | admin; the booking parent (`parentUid`) | functions |
+| `conferenceQueue` | functions | admin; the waiting parent (`parentUid`) | functions |
 | `parentNewsletters` | admin | admin; parents when `published == true` | admin (sending is the `sendParentNewsletter` callable) |
 | `parentNewsletters/{id}/deliveries` | never (Admin SDK) | admin | never |
 | `parentNewsletterPrefs` | the parent (own uid) | owner, admin | the parent: `emailOptOut`, `lastReadAt`, `updatedAt` only |

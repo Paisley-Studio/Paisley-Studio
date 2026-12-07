@@ -236,6 +236,7 @@
     <button class="nav-item" data-view="announcements" type="button"><i class="fas fa-bullhorn"></i> Announcements <span class="nav-dot" id="navNoticeCount" style="display:none;">0</span></button>
     <button class="nav-item" data-view="chats" type="button"><i class="fas fa-comments"></i> Chats</button>
     <button class="nav-item" data-view="messages" type="button"><i class="fas fa-envelope"></i> Messages <span class="nav-dot" id="msgUnreadDot">0</span></button>
+    <button class="nav-item" data-view="conference" type="button"><i class="fas fa-handshake"></i> Conference <span class="nav-dot" id="navConfCount" style="display:none;">0</span></button>
     <button class="nav-item" data-view="newsletter" type="button"><i class="fas fa-newspaper"></i> Newsletter <span class="nav-dot" id="navNewsCount">0</span></button>
     <a class="nav-item" id="techNav" href="/tech/parent/dashboard.html" style="display:none;text-decoration:none;"><i class="fas fa-wand-magic-sparkles"></i> Paisley Tech Studio</a>
     <div class="signout" id="signOutBtn"><i class="fas fa-arrow-right-from-bracket"></i> Sign out</div>
@@ -357,6 +358,9 @@
       </div>
     </section>
 
+    <!-- Conference: book a meeting with the Studio Desk, or queue for a taken slot (js/conference/conference.js) -->
+    <section class="view" id="view-conference"><div id="conferenceHost"></div></section>
+
     <section class="view" id="view-newsletter">
       <h2>Newsletter</h2>
       <div id="newsletterHost"></div>
@@ -375,7 +379,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="../firebase-config.js"></script>
-<script src="../lms-helpers.js?v=gcse1"></script>
+<script src="../lms-helpers.js?v=conf1"></script>
 <script src="../js/parent/parent-helpers.js?v=gcse1"></script>
 <script src="../js/ui/fast-video.js?v=4"></script>
 <script src="../js/parent/parent-ads.js?v=4"></script>
@@ -478,6 +482,16 @@ function startOffers(){
     const dot = document.getElementById('navNewsCount');
     dot.textContent = n;
     dot.style.display = n ? 'inline-block' : 'none';
+  });
+}
+/* Conference (js/conference/conference.js): mounted once; the child picker follows the switcher. */
+let conferenceTab = null;
+function openConference(){
+  if (conferenceTab || !window.Conference || !currentUser) return;
+  conferenceTab = Conference.mountParent(document.getElementById('conferenceHost'), {
+    uid: currentUser.uid,
+    children: () => children.map(c => ({ id: c.id, name: c.name || 'Student' })),
+    childId: () => currentChild && currentChild.id
   });
 }
 function openNewsletter(){
@@ -597,6 +611,7 @@ document.querySelectorAll('.nav-item[data-view]').forEach(btn=>{
       setTimeout(renderProgress, 0);
     }
     if (btn.dataset.view === 'newsletter') openNewsletter();
+    if (btn.dataset.view === 'conference') openConference();
   });
 });
 
@@ -908,9 +923,9 @@ function startParentWorkFeatures(){
   if(!parentBellMounted){
     parentBellMounted = true;
     mountNotificationBell(document.getElementById('bellHost'), currentUser.uid, 'parent', {
-      navBadges: { exams:'#navExamCount', notices:'#navNoticeCount' },
+      navBadges: { exams:'#navExamCount', notices:'#navNoticeCount', conference:'#navConfCount' },
       navigate: (cat)=>{
-        const view = { homework:'homework', exams:'exams', notices:'announcements', messages:'messages' }[cat];
+        const view = { homework:'homework', exams:'exams', notices:'announcements', messages:'messages', conference:'conference' }[cat];
         const btn = view && document.querySelector('.nav-item[data-view="'+view+'"]'); if(btn) btn.click();
       }
     });
@@ -1013,7 +1028,7 @@ firebase.auth().onAuthStateChanged(function (u) {
   window.__examTtViewer = ExamTimetable.mountViewer(h, { role: 'parent', uid: u.uid, childId: function () { return currentChild && currentChild.id; } });
 });
 </script>
-<script src="/js/results/report-cards.js?v=exclude1"></script>
+<script src="/js/results/report-cards.js?v=standing1"></script>
 <script>
 /* Released report cards (js/results/report-cards.js): view and download the PDF. */
 firebase.auth().onAuthStateChanged(function (u) {
@@ -1022,6 +1037,7 @@ firebase.auth().onAuthStateChanged(function (u) {
   window.__reportCards = ReportCards.mountViewer(h, { role: 'parent', uid: u.uid, childId: function () { return currentChild && currentChild.id; } });
 });
 </script>
+<script src="/js/conference/conference.js?v=1"></script>
 <script src="/js/ui/site-status.js?v=2" defer></script>
 </body>
 </html>

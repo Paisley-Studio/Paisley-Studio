@@ -10,7 +10,9 @@ const admin = read("admin/index.html");
 const nav = [...admin.matchAll(/<button class="nav-item[^"]*" data-view="([a-z]+)"/g)].map((m) => m[1]);
 const baseline = ["dashboard", "studentmgmt", "classroom", "hwmgmt", "exmgmt", "content", "liveclasses", "enrolments", "tutors", "messages", "tickets", "newsletter", "keystages", "settings"];
 const added = nav.filter((n) => baseline.indexOf(n) === -1);
-ok("Admin nav: the ONLY new item is Remote Students", added.length === 1 && added[0] === "remotestudents", "added: " + added.join(","));
+/* Items added since the baseline, each on purpose; a new one must be listed here. */
+const allowedAdded = ["resources", "remotestudents", "tuition", "tech", "diary", "conference", "attendance"];
+ok("Admin nav: only the known added items (Remote Students, Tuition, Tech, Diary, Conference...)", added.includes("remotestudents") && added.every((n) => allowedAdded.includes(n)), "added: " + added.join(","));
 ok("Admin nav: every original item still present", baseline.every((n) => nav.indexOf(n) !== -1));
 ok("Admin nav: no content/publishing/curriculum nav item", !/data-view="(content-?management|publishing|curriculum|contentprep|publishcentre|remoteclassroom|remotehomework)"/i.test(admin));
 ok("Admin nav: no forbidden nav labels", !/nav-item[^>]*>[^<]*<i[^>]*><\/i>\s*(Content Management|Central Publishing|Curriculum Preparation|Content Preparation|Publishing Centre|Remote Classroom|Remote Homework)/i.test(admin));

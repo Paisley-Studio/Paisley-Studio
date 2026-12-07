@@ -64,7 +64,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="../firebase-config.js"></script>
 <script src="../firestore-helpers.js"></script>
-<script src="../lms-helpers.js?v=gcse1"></script>
+<script src="../lms-helpers.js?v=conf1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
 <script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
 <script src="../js/classroom/paper-handins.js?v=hand1"></script>
@@ -459,6 +459,7 @@
 <button class="nav-item" data-view="tech" type="button"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>Paisley Tech Studio</button>
       <button class="nav-item" data-view="exmgmt" type="button"><i class="fas fa-file-pen" aria-hidden="true"></i> Exam Management <span class="nav-badge" id="navCountEx" style="display:none;">0</span></button>
       <button class="nav-item" data-view="diary" type="button"><i class="fas fa-book-open-reader" aria-hidden="true"></i> Guardian Diary</button>
+      <button class="nav-item" data-view="conference" type="button"><i class="fas fa-handshake" aria-hidden="true"></i> Conference</button>
       <button class="nav-item" data-view="attendance" type="button"><i class="fas fa-clipboard-user" aria-hidden="true"></i> Attendance</button>
       
 
@@ -640,6 +641,8 @@
       </section>
 
       <section class="view" id="view-diary"><div id="diaryStaffHost"></div></section>
+      <!-- Conference: meeting slots parents book or queue for (js/conference/conference.js, functions/conference.js) -->
+      <section class="view" id="view-conference"><div id="conferenceHost"></div></section>
 
       <section class="view" id="view-tickets">
         <div class="panel">
@@ -1366,6 +1369,7 @@ const titles = {
   messages: ['Messages', 'Enquiries submitted via the contact form'],
   tickets: ['Student Tickets', 'Help requests raised by students'],
   diary: ['Guardian Diary', 'Which parents have checked their child’s work, class by class, and their comments'],
+  conference: ['Conference', 'Meeting slots parents book with the Studio Desk, bookings and the queue'],
   newsletter: ['Ads & Newsletter', 'Ads on parent dashboards, newsletters to parents, and website subscribers'],
   keystages: ['Key Stages & Fees', 'Pricing, enrolment by stage and subject names'],
   attendance: ['Attendance', 'Daily attendance, tutor rollcall compliance, punctuality strikes and reviews'],
@@ -1575,7 +1579,7 @@ function mountAdminBell(user){
   mountNotificationBell(document.getElementById('bellHost'), user.uid, 'admin', {
     navBadges: { classroom:'#navCountClassroom', homework:'#navCountHw', exams:'#navCountEx' },
     navigate: (cat)=>{
-      const view = { homework:'hwmgmt', exams:'exmgmt', classroom:'classroom', tickets:'tickets', messages:'messages' }[cat];
+      const view = { homework:'hwmgmt', exams:'exmgmt', classroom:'classroom', tickets:'tickets', messages:'messages', conference:'conference' }[cat];
       const btn = view && document.querySelector('.nav-item[data-view="'+view+'"]'); if(btn) btn.click();
     }
   });
@@ -4889,7 +4893,22 @@ function refreshAllNow(){
 </script>
 <script src="/js/timetable/exam-timetable.js?v=3"></script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
-<script src="/js/results/report-cards.js?v=exclude1"></script>
+<script src="/js/results/report-cards.js?v=standing1"></script>
+<script src="/js/conference/conference.js?v=1"></script>
+<script>
+/* Conference: mounted fresh each time the tab opens, so listeners never stack. */
+(function(){
+  var inst = null, btn = document.querySelector('.nav-item[data-view="conference"]');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var u = firebase.auth().currentUser; if(!u || !window.Conference) return;
+    if(inst && inst.destroy) inst.destroy();
+    var host = document.getElementById('conferenceHost'); host.innerHTML = '';
+    inst = Conference.mountAdmin(host, { uid: u.uid });
+  });
+  if(location.hash === '#conference'){ var off = firebase.auth().onAuthStateChanged(function(u){ if(u){ off(); setTimeout(function(){ btn.click(); }, 400); } }); }
+})();
+</script>
 <script>
 /* Admin > Students > Results & Grades > Exam analysis (exams only). */
 (function(){

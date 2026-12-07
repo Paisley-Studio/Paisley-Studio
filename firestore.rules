@@ -782,6 +782,26 @@ service cloud.firestore {
       allow read: if isAdmin() || (resource.data.status == 'live' && isParentAccount());
       allow write: if isAdmin();
     }
+    // Conference (functions/conference.js): the desk opens meeting slots, parents book them or
+    // wait in their queue. Every write goes through the `conference` callable. A slot carries no
+    // names (every parent reads it); its meeting link is readable only by the parent holding it.
+    match /conferenceSlots/{id} {
+      allow read: if isAdmin() || isParentAccount();
+      allow write: if false;
+    }
+    match /conferenceLinks/{id} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && get(/databases/$(database)/documents/conferenceSlots/$(id)).data.get('bookedBy', null) == request.auth.uid);
+      allow write: if false;
+    }
+    match /conferenceBookings/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.parentUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /conferenceQueue/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.parentUid == request.auth.uid);
+      allow write: if false;
+    }
     match /parentNewsletters/{id} {
       allow read: if isAdmin() || (resource.data.published == true && isParentAccount());
       allow write: if isAdmin();

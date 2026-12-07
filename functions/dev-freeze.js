@@ -36,6 +36,7 @@ const AUDIENCES = ["students", "parents", "tutors", "coaches"];
 
 /* Exported function name -> area. Order matters (first match wins). */
 const FN_AREAS = [
+  [/conference/i, "messages"],
   [/tech|guardian/i, "tech"],
   [/tuition/i, "tuition"],
   [/attendance|face/i, "attendance"],
@@ -49,6 +50,7 @@ const FN_AREAS = [
 ];
 /* Notification type -> area, for notifications written outside a known function. */
 const TYPE_AREAS = [
+  [/conference/i, "messages"],
   [/tech|build|mission|showcase|practice|coach|guardian/i, "tech"],
   [/tuition/i, "tuition"],
   [/attendance|unattended|absence|absent|strike|late|register/i, "attendance"],

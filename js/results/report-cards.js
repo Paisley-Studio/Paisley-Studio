@@ -231,6 +231,24 @@
       '.rc-card .sb .bd .cm .wait{color:#9aa9a6;font-style:italic;font-size:.78rem}.rc-card .sb .bd .cm .abs{color:#B7791F;font-weight:800;font-size:.78rem}',
       '.rc-card .sg{border-bottom:1px solid #8a9a97;min-height:40px;display:flex;align-items:flex-end}.rc-card .sg img{max-height:38px;max-width:160px;display:block}',
       '.rc-card .sgn{font-size:.62rem;color:#5A6E6A;margin-top:.2rem}',
+      '.rc-card .pos{display:inline-flex;align-items:center;gap:.25rem;margin-top:.2rem;font-size:.66rem;font-weight:800;color:#8a6d1f;background:#FBF3DC;border-radius:99px;padding:.08rem .45rem;white-space:nowrap}',
+      '.rc-st-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}',
+      '.rc-st-tile{background:#E5F2EF;border:1px solid rgba(38,51,49,.1);border-left:4px solid #C9A23F;padding:10px 14px}.rc-st-tile+.rc-st-tile{background:#F1F9F7;border-left-color:#55BFB3}',
+      '.rc-st-tile small{display:block;font-size:.62rem;font-weight:800;letter-spacing:.07em;color:#5A6E6A}.rc-st-tile b{font-size:1.5rem;color:#245F5A}.rc-st-tile b span{font-size:.85rem;color:#5A6E6A;margin-left:.2rem}.rc-st-tile em{display:block;font-style:normal;font-size:.72rem;color:#5A6E6A}',
+      '.rc-st-tbl{width:100%;border-collapse:collapse;font-size:.8rem}.rc-st-tbl th{text-align:left;font-size:.6rem;letter-spacing:.06em;color:#245F5A;background:#E5F2EF;padding:6px 8px}.rc-st-tbl td{padding:7px 8px;border-bottom:1px solid rgba(38,51,49,.07)}.rc-st-tbl tr:nth-child(even) td{background:#FBFDFC}',
+      '.rc-spread{position:relative;height:16px;min-width:120px}.rc-spread .tr{position:absolute;left:0;right:0;top:6px;height:4px;background:rgba(38,51,49,.1);border-radius:4px}.rc-spread .rg{position:absolute;top:6px;height:4px;background:rgba(85,191,179,.6);border-radius:4px}',
+      '.rc-spread .mn{position:absolute;top:2px;width:2px;height:12px;background:#5A6E6A;margin-left:-1px}.rc-spread .me{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#245F5A;box-shadow:0 0 0 2px #fff}',
+      '.rc-st-note{font-size:.7rem;color:#5A6E6A;margin-top:6px}',
+      '.rc-pf{display:grid;gap:1rem}.rc-pf-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1rem}@media(max-width:980px){.rc-pf-cols{grid-template-columns:1fr}}',
+      '.rc-pf-box{background:#fff;border:1px solid var(--rc-line);border-radius:14px;padding:.9rem 1rem;min-width:0}.rc-pf-box h4{margin:0 0 .6rem;font-size:.92rem;color:var(--rc-deep);display:flex;align-items:center;gap:.45rem}',
+      '.rc-pf-bar{height:8px;background:rgba(38,51,49,.08);border-radius:8px;overflow:hidden;min-width:70px}.rc-pf-bar span{display:block;height:100%;background:var(--rc-teal);border-radius:0 4px 4px 0}',
+      '.rc-medal{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:800;font-size:.75rem;background:var(--rc-sage);color:var(--rc-deep)}.rc-medal.m1{background:#F5C842;color:#4d3b05}.rc-medal.m2{background:#D5DBDE;color:#2f3a3e}.rc-medal.m3{background:#E3B48A;color:#4a2a10}',
+      '.rc-lead{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.6rem}.rc-lead article{border:1px solid var(--rc-line);border-radius:12px;padding:.65rem .75rem;background:var(--rc-paper)}.rc-lead b{color:var(--rc-deep);font-size:.85rem}.rc-lead small{display:block;color:var(--rc-muted);font-size:.7rem;margin-bottom:.35rem}',
+      '.rc-lead ol{margin:0;padding:0;list-style:none;display:grid;gap:.25rem}.rc-lead li{display:flex;align-items:center;gap:.45rem;font-size:.78rem}.rc-lead li span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc-lead li .rc-medal{width:20px;height:20px;font-size:.62rem}',
+      '.rc-heat{border-collapse:separate;border-spacing:2px;font-size:.74rem;min-width:100%}.rc-heat th{font-size:.62rem;letter-spacing:.05em;color:var(--rc-muted);text-align:center;padding:.3rem .35rem;white-space:nowrap}.rc-heat th.nm,.rc-heat td.nm{text-align:left;position:sticky;left:0;background:#fff;z-index:1}',
+      '.rc-heat td{padding:.38rem .4rem;text-align:center;border-radius:6px;white-space:nowrap;font-weight:700}.rc-heat td.nm{font-weight:700;color:var(--rc-deep);cursor:pointer}.rc-heat td.nm:hover{text-decoration:underline}.rc-heat td small{display:block;font-size:.6rem;font-weight:700;opacity:.8}',
+      '.rc-heat-key{display:flex;gap:2px;align-items:center;font-size:.66rem;color:var(--rc-muted);flex-wrap:wrap}.rc-heat-key span{padding:.15rem .45rem;border-radius:4px;font-weight:700}',
+      '.rc-switch{display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:700;color:var(--rc-deep);cursor:pointer}.rc-switch input{width:38px;height:22px;appearance:none;-webkit-appearance:none;background:#cfd8d6;border-radius:22px;position:relative;cursor:pointer;transition:background .2s;margin:0}.rc-switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}.rc-switch input:checked{background:var(--rc-deep)}.rc-switch input:checked::after{left:19px}',
       '.rc-card .key{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:2px}.rc-card .key div{text-align:center;background:#E5F2EF}.rc-card .key div:nth-child(even){background:#F1F9F7}',
       '.rc-card .key b{display:block;color:#fff;background:#245F5A;font-size:.82rem;padding:3px 0}.rc-card .key div:nth-child(even) b{background:#2E6E68}.rc-card .key small{display:block;font-size:.6rem;color:#245F5A;font-weight:800;padding:3px 2px}',
       '.rc-card .pr{position:relative;border:1px solid #D5E4E0;border-left:5px solid #C9A23F;background:#FBFDFC;padding:14px 16px 12px;min-height:150px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:1rem;align-items:center}',
@@ -273,6 +291,63 @@
   }
 
   /* ---------------------------------------------------------- the report card (screen) */
+  /* ---------------------------------------------------------- class standing
+     Same arithmetic as standingsOf in functions/report-cards.js (keep the two in step): every
+     subject and the overall mark ranked in the Year group (Key Stage + Year) and the whole Key
+     Stage, ties share a place, absent or unmarked subjects are not ranked. */
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function statOf(values, mine) {
+    if (mine == null || !isFinite(mine) || !values.length) return null;
+    var m = r1(mine), vs = values.map(r1);
+    return { position: 1 + vs.filter(function (v) { return v > m; }).length, of: vs.length,
+      mean: r1(vs.reduce(function (a, v) { return a + v; }, 0) / vs.length), top: Math.max.apply(null, vs), low: Math.min.apply(null, vs) };
+  }
+  function rankedSub(x) { return !!x && !x.absent && x.pct != null && isFinite(x.pct); }
+  function overallPct(card) {
+    var l = Object.keys(card.subjects || {}).map(function (k) { return card.subjects[k]; }).filter(rankedSub);
+    return l.length ? r1(l.reduce(function (a, x) { return a + x.pct; }, 0) / l.length) : null;
+  }
+  function yearKey(c) { return c.year != null && isFinite(c.year) ? String(c.keyStage || '') + '|' + Number(c.year) : ''; }
+  function standingsOf(cards, hidden) {
+    var G = { year: {}, ks: {} };
+    function add(kind, key, sub, pct) { if (!key || pct == null || !isFinite(pct)) return; var k = key + '#' + sub; (G[kind][k] = G[kind][k] || []).push(pct); }
+    function pick(kind, key, sub, pct) { return key ? statOf(G[kind][key + '#' + sub] || [], pct) : null; }
+    cards.forEach(function (c) {
+      var yk = yearKey(c), kk = String(c.keyStage || ''), ov = overallPct(c);
+      add('year', yk, '', ov); add('ks', kk, '', ov);
+      Object.keys(c.subjects || {}).forEach(function (k) { var x = c.subjects[k]; if (rankedSub(x)) { add('year', yk, k, x.pct); add('ks', kk, k, x.pct); } });
+    });
+    var out = {};
+    cards.forEach(function (c) {
+      var yk = yearKey(c), kk = String(c.keyStage || ''), ov = overallPct(c), subjects = {};
+      Object.keys(c.subjects || {}).forEach(function (k) { var x = c.subjects[k]; if (rankedSub(x)) subjects[k] = { year: pick('year', yk, k, x.pct), keyStage: pick('ks', kk, k, x.pct) }; });
+      out[c.id] = { hidden: !!hidden, yearLabel: c.year != null ? 'Year ' + c.year : '', keyStageLabel: ksShort(c.keyStage) || 'Key Stage', year: pick('year', yk, '', ov), keyStage: pick('ks', kk, '', ov), subjects: subjects };
+    });
+    return out;
+  }
+  function ordinal(n) { var t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')); }
+  function shownStanding(card, o) { var st = o && o.standing !== undefined ? o.standing : card.standing; return st && !st.hidden ? st : null; }
+  function spreadHtml(g, pct) {
+    var c = function (v) { return Math.max(0, Math.min(100, v)); };
+    var tip = 'Group of ' + g.of + ': lowest ' + num(g.low) + '%, average ' + num(g.mean) + '%, highest ' + num(g.top) + '%. This mark: ' + num(pct) + '%.';
+    return '<div class="rc-spread" title="' + esc(tip) + '" role="img" aria-label="' + esc(tip) + '"><span class="tr"></span><span class="rg" style="left:' + c(g.low) + '%;width:' + Math.max(1, c(g.top) - c(g.low)) + '%"></span><span class="mn" style="left:' + c(g.mean) + '%"></span><span class="me" style="left:' + c(pct) + '%"></span></div>';
+  }
+  function standingHtml(card, st) {
+    var rows = subjectsOf(card).filter(function (x) { var z = st.subjects && st.subjects[x.key]; return z && (z.year || z.keyStage); });
+    var tiles = [[st.yearLabel, st.year], [st.keyStageLabel, st.keyStage]].filter(function (t) { return t[0] && t[1]; });
+    if (!rows.length && !tiles.length) return '';
+    var h = '<div class="sec">PERFORMANCE IN CLASS</div>';
+    if (tiles.length) h += '<div class="rc-st-tiles">' + tiles.map(function (t) {
+      return '<div class="rc-st-tile"><small>OVERALL POSITION IN ' + esc(String(t[0]).toUpperCase()) + '</small><b>' + ordinal(t[1].position) + '<span>of ' + t[1].of + '</span></b><em>Group average ' + num(t[1].mean) + '% · highest ' + num(t[1].top) + '% · lowest ' + num(t[1].low) + '%</em></div>';
+    }).join('') + '</div>';
+    if (rows.length) h += '<div class="rc-scroll"><table class="rc-st-tbl"><thead><tr><th>SUBJECT</th><th>MARK</th><th>POSITION' + (st.yearLabel ? ' (' + esc(st.yearLabel.toUpperCase()) + ')' : '') + '</th><th style="min-width:150px">SPREAD IN THE GROUP</th><th>AVERAGE</th><th>IN ' + esc(String(st.keyStageLabel).toUpperCase()) + '</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var z = st.subjects[x.key], g = z.year || z.keyStage, k = z.keyStage;
+        return '<tr><td><b style="color:#245F5A">' + esc(x.subjectName) + '</b></td><td><b>' + num(x.pct) + '%</b></td><td>' + (g ? '<b>' + ordinal(g.position) + '</b> of ' + g.of : '–') + '</td><td>' + (g ? spreadHtml(g, x.pct) : '') + '</td><td>' + (g ? num(g.mean) + '%' : '–') + '</td><td style="color:#5A6E6A">' + (k ? ordinal(k.position) + ' of ' + k.of : '–') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    return h + '<div class="rc-st-note"><i class="fas fa-circle-info"></i> Positions are among the students in this report period; equal marks share a place. The bar runs from the lowest to the highest mark in the group, the line is the average and the dot is this mark. No other student is named.</div>';
+  }
+
   function cardHtml(card, cycle, ink, o) {
     o = o || {};
     ink = ink || {};
@@ -288,13 +363,16 @@
       '<div class="who"><div class="av">' + esc(initials(card.studentName)) + '</div><div class="l"><small>STUDENT</small><h3>' + esc(card.studentName || 'Student') + '</h3><div class="cells">' + cells.map(function (c) { return '<div><span>' + esc(c[0]) + '</span>' + esc(c[1]) + '</div>'; }).join('') + '</div></div>' +
       '<div class="ovr"><small>OVERALL</small><b>' + (ov.pct != null ? Math.round(ov.pct) + '%' : '–') + '</b><span>' + (ov.grade ? 'Grade ' + esc(ov.grade) + ' · ' + descriptor(ov.pct) : 'No marks yet') + '</span></div></div>' +
       '<div class="sec">SUBJECT RESULTS AND TUTOR COMMENTS</div>';
+    var stn = shownStanding(card, o);
     subjectsOf(card).forEach(function (s) {
       var mine = o.mine && o.mine.indexOf(s.key) !== -1;
+      var sz = stn && stn.subjects && stn.subjects[s.key], sg = sz && (sz.year || sz.keyStage);
       var si = ink[s.key] || {};
       var papers = s.markState === 'manual' ? '<span class="man">Score entered by the tutor</span><br>No exam was set in this period' :
         ((s.exams || []).map(function (e) { return esc(e.title) + ': ' + (e.score != null ? num(e.score) + ' / ' + num(e.max) : '<span style="color:#B7791F;font-weight:700">not graded</span>'); }).join('<br>') || '<span style="color:#5A6E6A">No exam in this period</span>');
       var gd = s.absent ? '<div class="gd abs">ABS</div>' : (s.grade ? '<div class="gd">' + esc(s.grade) + '</div>' : '<div class="gd na">' + (s.markState === 'ungraded' ? 'TBC' : '–') + '</div>');
-      var pc = s.absent ? '<b>Did not sit</b>' : '<b>' + (s.pct != null ? num(s.pct) + '%' : '–') + '</b><small>' + (s.score != null ? num(s.score) + ' / ' + num(s.max) : (s.markState === 'none' ? 'No exam' : 'Awaiting grade')) + '</small>';
+      var pc = s.absent ? '<b>Did not sit</b>' : '<b>' + (s.pct != null ? num(s.pct) + '%' : '–') + '</b><small>' + (s.score != null ? num(s.score) + ' / ' + num(s.max) : (s.markState === 'none' ? 'No exam' : 'Awaiting grade')) + '</small>' +
+        (sg && sg.of > 1 ? '<span class="pos" title="Position in ' + esc(sz.year ? stn.yearLabel : stn.keyStageLabel) + ', group average ' + num(sg.mean) + '%"><i class="fas fa-ranking-star"></i> ' + ordinal(sg.position) + ' of ' + sg.of + '</span>' : '');
       var submitted = s.state === 'submitted';
       var showText = submitted || mine || o.showDrafts;
       var cm = s.absent && showText ? '<div class="abs">Did not sit this exam.</div>' : '';
@@ -307,6 +385,7 @@
         '<div class="p">' + papers + '</div><div class="pc">' + pc + '</div>' + gd + '</div>' +
         '<div class="bd"><div class="cm"><small>TUTOR’S COMMENT</small>' + cm + '</div><div><div class="sg">' + sig + '</div><div class="sgn">' + esc(submitted ? (s.submittedByName || s.tutorName || '') + (s.submittedAt ? ' · ' + fmtDate(toDate(s.submittedAt)) : '') : (s.state === 'draft' ? 'Saved, not submitted yet' : 'Not signed yet')) + '</div></div></div></div>';
     });
+    if (stn) h += standingHtml(card, stn);
     h += '<div class="sec">GRADING KEY</div><div class="key">' + scale.map(function (g, i) {
       var hi = i === 0 ? 100 : scale[i - 1][1] - 1;
       return '<div><b>' + esc(g[0]) + '</b><small>' + (g[1] === 0 ? 'below ' + scale[i - 1][1] + '%' : g[1] + '–' + hi + '%') + '</small></div>';
@@ -708,7 +787,7 @@
       if (pdraft) { card.principal = Object.assign({}, card.principal, { remarks: pdraft.remarks }); }
       var host = sh.body.querySelector('.rc-paperwrap');
       var top = sh.body.scrollTop;
-      host.innerHTML = cardHtml(card, o.cycle, ink, { mine: mine, showDrafts: o.who.role === 'admin', principalEdit: o.who.role === 'admin', principalSig: pdraft ? pdraft.signature : undefined, engrave: S.engrave });
+      host.innerHTML = cardHtml(card, o.cycle, ink, { standing: o.standingOf ? o.standingOf(S.card) : undefined, mine: mine, showDrafts: o.who.role === 'admin', principalEdit: o.who.role === 'admin', principalSig: pdraft ? pdraft.signature : undefined, engrave: S.engrave });
       S.engrave = false;
       sh.body.scrollTop = top;
       if (S.tab) { var f = host.querySelector('[data-sk="' + S.tab + '"]'); if (f) f.classList.add('focus'); }
@@ -1171,8 +1250,9 @@
       var gone = Object.keys(c.excluded || {});
       if (gone.length) h += '<div class="rc-note"><i class="fas fa-user-slash"></i><div><b>' + gone.length + ' student' + (gone.length === 1 ? '' : 's') + '</b> removed from this period (did not do the exams). <button type="button" class="rc-btn sm ghost" data-gone>See and restore</button></div></div>';
       if (!S.sig && !closed) h += '<div class="rc-note"><i class="fas fa-signature"></i><div>Tip: sign the first card with <b>Remember my signature</b> ticked. After that you can sign each card with one tap, or <b>Sign and stamp all ready</b> at once.</div></div>';
-      h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button></div>';
+      h += '<div class="rc-seg" data-tabsx><button type="button" data-t="students" class="' + (S.tab === 'students' ? 'on' : '') + '"><i class="fas fa-user-graduate"></i> Students</button><button type="button" data-t="tutors" class="' + (S.tab === 'tutors' ? 'on' : '') + '"><i class="fas fa-chalkboard-user"></i> Tutors</button><button type="button" data-t="performance" class="' + (S.tab === 'performance' ? 'on' : '') + '"><i class="fas fa-ranking-star"></i> Performance</button></div>';
       if (S.tab === 'tutors') h += tutorsTable(cards);
+      else if (S.tab === 'performance') h += performanceHtml(c, cards);
       else {
         var list = cards.filter(function (x) { return passes(x, F); });
         var lanes = [['all', 'All', list.length]].concat(['tutors', 'principal', 'ready', 'released'].map(function (k) { return [k, STATUS[k].label, list.filter(function (x) { return x.status === k; }).length]; }));
@@ -1192,6 +1272,7 @@
       [].forEach.call(root.querySelectorAll('[data-l]'), function (b) { b.onclick = function () { S.lane = b.dataset.l; render(); }; });
       [].forEach.call(root.querySelectorAll('[data-tutor]'), function (r) { r.onclick = function () { F.tutor = r.dataset.tutor; S.tab = 'students'; S.lane = 'all'; render(); }; });
       var gb = root.querySelector('[data-gone]'); if (gb) gb.onclick = function () { removedDialog(c); };
+      if (S.tab === 'performance') bindPerformance(c, cards);
       [].forEach.call(root.querySelectorAll('[data-exclude]'), function (b) {
         b.onclick = function (e) { e.stopPropagation(); var x = cards.filter(function (y) { return y.id === b.dataset.exclude; })[0]; if (x) excludeStudent(c, x, b); };
       });
@@ -1201,6 +1282,7 @@
           var idx = list2.findIndex(function (x) { return x.id === r.dataset.card; });
           openCard({ list: list2.slice(), index: idx, who: { uid: opts.uid, name: opts.name || 'Studio Desk', role: 'admin' }, cycle: c,
             mineOf: function (card) { return subjectsOf(card).map(function (s) { return s.key; }); }, highlightOf: function () { return []; },
+            standingOf: function (card) { return standingsOf(S.cards, c.standingsHidden === true)[card.id] || null; },
             savedSig: function () { return S.sig; }, setSavedSig: function (x) { S.sig = x; },
             onOpenExams: opts.onOpenExams || null });
         };
@@ -1217,6 +1299,123 @@
       return '<div class="rc-row" data-card="' + esc(x.id) + '" role="button" tabindex="0"><div class="rc-av">' + esc(initials(x.studentName)) + '</div>' +
         '<div style="min-width:0"><div class="nm">' + esc(x.studentName) + '</div><div class="mt">' + esc([ksShort(x.keyStage), x.year != null ? 'Year ' + x.year : '', (k.submitted || 0) + ' of ' + (k.subjects || 0) + ' subjects in', x.overall && x.overall.pct != null ? 'overall ' + Math.round(x.overall.pct) + '% ' + x.overall.grade : ''].filter(Boolean).join(' · ')) + '</div><div class="rc-dots">' + dots + '</div></div>' +
         '<div class="end">' + (!x.released && !S.closed ? '<button type="button" class="rc-btn sm ghost" data-exclude="' + esc(x.id) + '" title="Remove this student from the period: no report card"><i class="fas fa-user-slash"></i> Did not do exams</button>' : '') + '<span class="rc-chip ' + st.chip + '"><i class="fas fa-' + st.icon + '"></i> ' + esc(st.label) + '</span><i class="fas fa-chevron-right chev"></i></div></div>';
+    }
+    /* ---------- Performance: every student ranked, overall and per subject, by Year group or Key Stage */
+    function pfGroups(cards) {
+      var g = {};
+      cards.forEach(function (x) {
+        var ks = String(x.keyStage || '');
+        if (x.year != null) { var yk = 'y:' + ks + '|' + x.year; g[yk] = g[yk] || { id: yk, label: 'Year ' + x.year, sub: ksShort(ks), ks: ks, n: 0, kind: 'year', order: (ksNum(ks) || 0) * 100 + Number(x.year) }; g[yk].n++; }
+        var kk = 'k:' + ks; g[kk] = g[kk] || { id: kk, label: 'All ' + (ksShort(ks) || 'students'), sub: 'whole Key Stage', ks: ks, n: 0, kind: 'ks', order: (ksNum(ks) || 0) * 100 + 99 }; g[kk].n++;
+      });
+      return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.order - b.order; });
+    }
+    function heatOf(p) {
+      if (p == null) return ['#fff', '#5A6E6A'];
+      var steps = [[90, '#245F5A', '#fff'], [80, '#3E9E92', '#fff'], [70, '#6FC2B6', '#0f2f2c'], [60, '#97D3CA', '#0f2f2c'], [50, '#BFE3DD', '#1d3b38'], [40, '#DDEFEB', '#263331'], [0, '#F4F7F6', '#263331']];
+      for (var i = 0; i < steps.length; i++) if (p >= steps[i][0]) return [steps[i][1], steps[i][2]];
+      return ['#F4F7F6', '#263331'];
+    }
+    function pfModel(c, cards) {
+      var groups = pfGroups(cards);
+      if (!S.pfGroup || !groups.some(function (g) { return g.id === S.pfGroup; })) S.pfGroup = groups.length ? groups[0].id : '';
+      var grp = groups.filter(function (g) { return g.id === S.pfGroup; })[0];
+      var stAll = standingsOf(cards, false);
+      var inG = !grp ? [] : cards.filter(function (x) { return grp.kind === 'ks' ? String(x.keyStage || '') === grp.ks : 'y:' + String(x.keyStage || '') + '|' + x.year === grp.id; });
+      var pick = function (st) { return grp && grp.kind === 'ks' ? st.keyStage : st.year; };
+      var pickS = function (z) { return z ? (grp && grp.kind === 'ks' ? z.keyStage : z.year) : null; };
+      var rows = inG.map(function (x) { var st = stAll[x.id]; return { card: x, st: st, ov: overallPct(x), pos: pick(st) }; })
+        .sort(function (a, b) { return (a.pos ? a.pos.position : 1e9) - (b.pos ? b.pos.position : 1e9) || String(a.card.studentName).localeCompare(String(b.card.studentName)); });
+      var subs = {};
+      inG.forEach(function (x) { subjectsOf(x).forEach(function (s) { subs[s.key] = subs[s.key] || s.subjectName; }); });
+      var subKeys = Object.keys(subs).sort(function (a, b) { return String(subs[a]).localeCompare(String(subs[b])); });
+      return { groups: groups, grp: grp, rows: rows, subs: subs, subKeys: subKeys, pickS: pickS };
+    }
+    function performanceHtml(c, cards) {
+      if (!cards.length) return '<div class="rc-empty"><i class="fas fa-ranking-star"></i>No report cards yet.</div>';
+      var M = pfModel(c, cards), hidden = c.standingsHidden === true;
+      var ranked = M.rows.filter(function (r) { return r.ov != null; });
+      var avg = ranked.length ? r1(ranked.reduce(function (a, r) { return a + r.ov; }, 0) / ranked.length) : null;
+      var best = ranked[0];
+      var h = '<div class="rc-pf">';
+      h += '<div class="rc-note' + (hidden ? ' warn' : ' ok') + '"><i class="fas fa-' + (hidden ? 'eye-slash' : 'users-viewfinder') + '"></i><div style="flex:1">' +
+        (hidden ? '<b>Positions are hidden from families</b> for this period. Report cards, PDFs and emails show marks only.' : '<b>Families see where their child stands</b>: their position overall and in each subject, in the Year group and the Key Stage, with the group’s average, highest and lowest marks. No other student is ever named to them.') +
+        '<div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.55rem"><label class="rc-switch"><input type="checkbox" data-pf-show' + (hidden ? '' : ' checked') + '> Show positions to families</label>' +
+        '<button type="button" class="rc-btn sm" data-pf-refresh title="Work the positions out again from the latest marks and put them on every card in this period, released ones too"><i class="fas fa-rotate"></i> Update positions on the cards</button>' +
+        '<button type="button" class="rc-btn sm" data-pf-csv><i class="fas fa-file-csv"></i> Download CSV</button>' +
+        (c.standingsAt ? '<span style="font-size:.72rem;color:#5A6E6A">Last put on the cards ' + esc(fmtDate(toDate(c.standingsAt))) + '</span>' : '') + '</div></div></div>';
+      h += '<div class="rc-seg" data-pfg>' + M.groups.map(function (g) { return '<button type="button" data-g="' + esc(g.id) + '" class="' + (g.id === S.pfGroup ? 'on' : '') + '">' + esc(g.label) + (g.kind === 'year' ? ' <small style="opacity:.75">' + esc(g.sub) + '</small>' : '') + ' <span class="n">' + g.n + '</span></button>'; }).join('') + '</div>';
+      h += '<div class="rc-tiles">' + tile('fa-users', 'Ranked', ranked.length, 'of ' + M.rows.length + ' students with marks') +
+        tile('fa-chart-simple', 'Group average', avg != null ? num(avg) + '%' : '–', 'overall, all subjects') +
+        tile('fa-crown', 'Top of the group', best ? num(best.ov) + '%' : '–', best ? best.card.studentName : '') +
+        tile('fa-book', 'Subjects', M.subKeys.length, 'taken in this group') + '</div>';
+      /* overall ranking + subject leaders */
+      h += '<div class="rc-pf-cols"><div class="rc-pf-box"><h4><i class="fas fa-ranking-star" style="color:#C9A23F"></i> Overall ranking · ' + esc(M.grp ? M.grp.label : '') + '</h4><div class="rc-scroll"><table class="rc-table"><thead><tr><th>#</th><th>Student</th><th>Overall</th><th style="min-width:110px"></th><th>Grade</th><th>Subjects</th></tr></thead><tbody>' +
+        M.rows.map(function (r) {
+          var p = r.pos ? r.pos.position : null;
+          var g = r.ov != null ? gradeFor(r.ov, c.scale) : '';
+          return '<tr class="click" data-pf-card="' + esc(r.card.id) + '"><td>' + (p ? '<span class="rc-medal' + (p <= 3 ? ' m' + p : '') + '">' + p + '</span>' : '<span style="color:#5A6E6A">–</span>') + '</td><td><b style="color:#245F5A">' + esc(r.card.studentName) + '</b>' + (M.grp && M.grp.kind === 'ks' && r.card.year != null ? ' <small style="color:#5A6E6A">Y' + r.card.year + '</small>' : '') + '</td>' +
+            '<td><b>' + (r.ov != null ? num(r.ov) + '%' : '–') + '</b></td><td><div class="rc-pf-bar" title="' + esc(r.ov != null ? num(r.ov) + '% overall' : 'No marks') + '"><span style="width:' + (r.ov || 0) + '%"></span></div></td><td><b style="color:#245F5A">' + esc(g || '–') + '</b></td><td>' + Object.keys(r.st.subjects || {}).length + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      h += '<div class="rc-pf-box"><h4><i class="fas fa-medal" style="color:#C9A23F"></i> Subject leaders</h4><div class="rc-lead">' + M.subKeys.map(function (k) {
+        var list = M.rows.map(function (r) { var x = (r.card.subjects || {})[k]; var z = M.pickS(r.st.subjects[k]); return x && z ? { name: r.card.studentName, pct: x.pct, z: z } : null; }).filter(Boolean)
+          .sort(function (a, b) { return a.z.position - b.z.position || String(a.name).localeCompare(String(b.name)); });
+        if (!list.length) return '<article><b>' + esc(M.subs[k]) + '</b><small>No marks yet</small></article>';
+        return '<article><b>' + esc(M.subs[k]) + '</b><small>' + list.length + ' ranked · average ' + num(list[0].z.mean) + '% · range ' + num(list[0].z.low) + '–' + num(list[0].z.top) + '%</small><ol>' +
+          list.slice(0, 3).map(function (e) { return '<li><span class="rc-medal' + (e.z.position <= 3 ? ' m' + e.z.position : '') + '">' + e.z.position + '</span><span class="n">' + esc(e.name) + '</span><b>' + num(e.pct) + '%</b></li>'; }).join('') + '</ol></article>';
+      }).join('') + '</div></div></div>';
+      /* subject-by-subject heat table */
+      var keyCells = [[90, '90+'], [80, '80–89'], [70, '70–79'], [60, '60–69'], [50, '50–59'], [40, '40–49'], [0, 'below 40']].map(function (b) { var hc = heatOf(b[0]); return '<span style="background:' + hc[0] + ';color:' + hc[1] + '">' + b[1] + '%</span>'; }).join('');
+      h += '<div class="rc-pf-box"><h4><i class="fas fa-table-cells" style="color:#55BFB3"></i> Subject by subject</h4><div class="rc-heat-key" style="margin-bottom:.5rem">Mark: ' + keyCells + '<span style="margin-left:.6rem">· the small number is the position in the group</span></div><div class="rc-scroll"><table class="rc-heat"><thead><tr><th class="nm">#&nbsp; Student</th><th>Overall</th>' + M.subKeys.map(function (k) { return '<th>' + esc(M.subs[k]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        M.rows.map(function (r) {
+          var oc = heatOf(r.ov);
+          return '<tr><td class="nm" data-pf-card="' + esc(r.card.id) + '">' + (r.pos ? r.pos.position + '. ' : '') + esc(r.card.studentName) + '</td><td style="background:' + oc[0] + ';color:' + oc[1] + '">' + (r.ov != null ? num(r.ov) + '%' : '–') + '</td>' +
+            M.subKeys.map(function (k) {
+              var x = (r.card.subjects || {})[k];
+              if (!x) return '<td style="color:#B8C4C1">·</td>';
+              if (x.absent) return '<td style="background:#EEF1F0;color:#5A6E6A" title="Did not sit">ABS</td>';
+              if (x.pct == null) return '<td style="background:#fff;color:#B7791F;border:1px dashed #E5D3A8" title="' + esc(x.markState === 'ungraded' ? 'Not graded yet' : 'No exam') + '">' + (x.markState === 'ungraded' ? 'TBC' : '–') + '</td>';
+              var z = M.pickS(r.st.subjects[k]), hc = heatOf(x.pct);
+              return '<td style="background:' + hc[0] + ';color:' + hc[1] + '" title="' + esc(r.card.studentName + ' · ' + M.subs[k] + ': ' + num(x.pct) + '%' + (z ? ', ' + ordinal(z.position) + ' of ' + z.of + ' (average ' + num(z.mean) + '%)' : '')) + '">' + num(x.pct) + '%' + (z ? '<small>' + ordinal(z.position) + '</small>' : '') + '</td>';
+            }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div></div>';
+      return h + '</div>';
+    }
+    function bindPerformance(c, cards) {
+      [].forEach.call(root.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { S.pfGroup = b.dataset.g; render(); }; });
+      [].forEach.call(root.querySelectorAll('[data-pf-card]'), function (r) {
+        r.onclick = function () {
+          var M = pfModel(c, cards), list = M.rows.map(function (x) { return x.card; });
+          var idx = list.findIndex(function (x) { return x.id === r.dataset.pfCard; });
+          openCard({ list: list, index: idx, who: { uid: opts.uid, name: opts.name || 'Studio Desk', role: 'admin' }, cycle: c,
+            mineOf: function (card) { return subjectsOf(card).map(function (s) { return s.key; }); }, highlightOf: function () { return []; },
+            standingOf: function (card) { return standingsOf(S.cards, c.standingsHidden === true)[card.id] || null; },
+            savedSig: function () { return S.sig; }, setSavedSig: function (x) { S.sig = x; }, onOpenExams: opts.onOpenExams || null });
+        };
+      });
+      var sw = root.querySelector('[data-pf-show]');
+      if (sw) sw.onchange = function () {
+        var show = sw.checked; sw.disabled = true;
+        call('standings', { cycleId: c.id, hidden: !show }).then(function (r) { toast(show ? 'Positions are shown to families (' + r.cards + ' cards).' : 'Positions are hidden from families.'); })
+          .catch(function (e) { sw.checked = !show; alertBox(errText(e), 'Positions', 'error'); }).then(function () { sw.disabled = false; });
+      };
+      var rf = root.querySelector('[data-pf-refresh]');
+      if (rf) rf.onclick = function () { busy(rf, 'Updating…', call('standings', { cycleId: c.id }).then(function (r) { toast('Positions updated on ' + r.written + ' of ' + r.cards + ' cards.'); })); };
+      var cv = root.querySelector('[data-pf-csv]');
+      if (cv) cv.onclick = function () {
+        var M = pfModel(c, cards);
+        var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var lines = [['Position', 'Student', 'Key Stage', 'Year', 'Overall %'].concat(M.subKeys.reduce(function (a, k) { return a.concat([M.subs[k] + ' %', M.subs[k] + ' position']); }, []))];
+        M.rows.forEach(function (r) {
+          lines.push([r.pos ? r.pos.position : '', r.card.studentName, ksShort(r.card.keyStage), r.card.year, r.ov].concat(M.subKeys.reduce(function (a, k) {
+            var x = (r.card.subjects || {})[k], z = M.pickS(r.st.subjects[k]);
+            return a.concat([x ? (x.absent ? 'ABS' : x.pct) : '', z ? z.position + ' of ' + z.of : '']);
+          }, [])));
+        });
+        var blob = new Blob(['\ufeff' + lines.map(function (l) { return l.map(q).join(','); }).join('\r\n')], { type: 'text/csv' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (c.title + ' - ' + (M.grp ? M.grp.label : 'positions')).replace(/[^\w\- ]+/g, '') + '.csv';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      };
     }
     function tutorsTable(cards) {
       var T = {};

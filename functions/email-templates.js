@@ -1118,6 +1118,13 @@ function rcDate(d) {
   return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 /* Tutors: the desk has generated report cards; check grades, comment, sign, submit. */
+/* "3rd of 24 in Year 9, 7th of 70 in KS3": the card's class standing, unless the desk hid it. */
+function rcOrdinal(n) { const t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')); }
+function rcPlace(st) {
+  if (!st || st.hidden) return '';
+  return [[st.year, st.yearLabel], [st.keyStage, st.keyStageLabel]].filter((x) => x[0] && x[1] && x[0].of > 1)
+    .map((x) => `${rcOrdinal(x[0].position)} of ${x[0].of} in ${x[1]}`).join(', ');
+}
 function reportCardTutors({ tutorName, cycle, students }) {
   const c = cycle || {};
   const n = Number(students || 0);
@@ -1151,11 +1158,20 @@ function reportCardReleased({ audience, name, student, cycle, card, resent }) {
   const subjects = Object.values(k.subjects || {}).sort((a, b) => String(a.subjectName).localeCompare(String(b.subjectName)));
   const cell = 'padding:8px 10px;border-bottom:1px solid #E3EEEB;vertical-align:top;';
   const head = `padding:8px 10px;font-size:11px;letter-spacing:.06em;color:${BRAND.deep};`;
+  const st = k.standing && !k.standing.hidden ? k.standing : null;
+  const keyOf = {}; Object.keys(k.subjects || {}).forEach((key) => { keyOf[key] = k.subjects[key]; });
+  const placeOf = (s) => {
+    const key = Object.keys(keyOf).find((x) => keyOf[x] === s);
+    const z = st && st.subjects && st.subjects[key];
+    const g = z && (z.year || z.keyStage);
+    return g && g.of > 1 ? `${rcOrdinal(g.position)} of ${g.of}<br><span style="font-size:11px;color:${BRAND.muted};">average ${Math.round(g.mean)}%</span>` : '&ndash;';
+  };
   const rows = subjects.map((s) => `<tr><td style="${cell}"><strong style="color:${BRAND.deep};">${esc(s.subjectName)}</strong></td>` +
     `<td style="${cell}white-space:nowrap;">${s.absent ? 'Did not sit' : (s.pct != null ? Math.round(s.pct) + '%' : '&ndash;')}</td>` +
-    `<td style="${cell}white-space:nowrap;font-weight:800;color:${BRAND.deep};">${s.absent ? 'ABS' : esc(s.grade || '–')}</td></tr>`).join('');
+    `<td style="${cell}white-space:nowrap;font-weight:800;color:${BRAND.deep};">${s.absent ? 'ABS' : esc(s.grade || '–')}</td>` +
+    (st ? `<td style="${cell}white-space:nowrap;">${s.absent ? '&ndash;' : placeOf(s)}</td>` : '') + `</tr>`).join('');
   const table = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #E3EEEB;margin:0 0 14px;font-size:14px;">` +
-    `<tr style="background:#F1F9F7;"><th align="left" style="${head}">SUBJECT</th><th align="left" style="${head}">MARK</th><th align="left" style="${head}">GRADE</th></tr>${rows}</table>`;
+    `<tr style="background:#F1F9F7;"><th align="left" style="${head}">SUBJECT</th><th align="left" style="${head}">MARK</th><th align="left" style="${head}">GRADE</th>${st ? `<th align="left" style="${head}">POSITION${st.yearLabel ? ' (' + esc(st.yearLabel.toUpperCase()) + ')' : ''}</th>` : ''}</tr>${rows}</table>`;
   const title = c.title || 'Report card';
   return {
     subject: `${resent ? '[Resent] ' : ''}${forParent ? `${firstName(who)}'s report card` : 'Your report card'}: ${title}`,
@@ -1170,11 +1186,77 @@ function reportCardReleased({ audience, name, student, cycle, card, resent }) {
         ${detailList([
           c.term || c.academicYear ? ['fa-calendar-day', 'Term', [c.term, c.academicYear].filter(Boolean).join(', ')] : null,
           ov.pct != null ? ['fa-star', 'Overall', `${Math.round(ov.pct)}% (grade ${ov.grade})`] : null,
+          rcPlace(k.standing) ? ['fa-trophy', 'Position', rcPlace(k.standing)] : null,
           c.nextTermBegins ? ['fa-calendar-day', 'Next term begins', rcDate(c.nextTermBegins)] : null
         ])}
         ${subjects.length ? table : ''}
         <p style="margin:0;font-size:13px;color:${BRAND.muted};">${forParent ? 'Talk it through together: celebrate what went well and agree one or two things to work on next term.' : 'Read your tutors’ comments: they say what went well and what to work on next.'}</p>`,
       cta: { label: forParent ? 'Open the Parent Portal' : portalCta(student), url: forParent ? PORTALS.parent : studentPortal(student) }
+    })
+  };
+}
+
+/* ---------------------------------------------------------
+   Conference: a parent's booked meeting with the Studio Desk (functions/conference.js).
+   via: 'book' (they booked it), 'queue' (they were next in line and the slot opened),
+   'link' (the desk changed the meeting link), 'reminder' (about an hour before).
+--------------------------------------------------------- */
+function conferenceBooked({ name, booking, when, link, via }) {
+  const b = booking || {};
+  const head = {
+    book: 'Your conference is booked',
+    queue: 'Good news: your conference slot is ready',
+    link: 'New meeting link for your conference',
+    reminder: `Your conference starts at ${b.start}`
+  }[via] || 'Your conference is booked';
+  const lead = {
+    book: 'Your conference with Paisley Studio is booked. Keep this email: the meeting link is below.',
+    queue: 'You were next in the queue and the slot you wanted is now yours. The meeting link is below.',
+    link: 'The Studio Desk changed the meeting link for your conference. Please use the new link below.',
+    reminder: 'This is a reminder that your conference with Paisley Studio starts soon. Join with the link below a minute or two early.'
+  }[via] || '';
+  const linkBox = link
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 16px;border:1px solid #E3ECEA;border-radius:10px;background:${BRAND.paper};"><tr><td style="padding:12px 14px;">
+         <div style="font-size:11px;letter-spacing:.06em;color:${BRAND.muted};font-weight:700;margin-bottom:4px;">MEETING LINK</div>
+         <a href="${esc(link)}" target="_blank" style="font-size:14px;font-weight:700;color:${BRAND.deep};word-break:break-all;">${esc(link)}</a>
+       </td></tr></table>`
+    : `<p style="margin:0 0 14px;color:${BRAND.muted};">The Studio Desk will add the meeting link soon; it will appear in Conference in the Parent Portal.</p>`;
+  return {
+    subject: `${via === 'reminder' ? 'Reminder: ' : ''}${head.replace(/^Good news: /, '')}: ${b.date ? fmtDateShort(new Date(b.date + 'T12:00:00+03:00')) : ''} at ${b.start || ''}`,
+    html: render({
+      programme: 'staff',
+      preheader: `${when}${b.studentName ? ' about ' + b.studentName : ''}.`,
+      heading: head,
+      intro: `Hi ${esc(firstName(name))},`,
+      body: `
+        <p style="margin:0 0 14px;">${fa('fa-circle-check', '#2EB872')}${esc(lead)}</p>
+        ${detailList([
+          ['fa-calendar-day', 'When', when],
+          b.title ? ['fa-tag', 'Meeting', b.title] : null,
+          b.host ? ['fa-chalkboard-user', 'With', b.host] : null,
+          b.studentName ? ['fa-user-check', 'About', b.studentName] : null,
+          b.topic ? ['fa-align-left', 'Your note', b.topic] : null
+        ])}
+        ${linkBox}
+        <p style="margin:0;font-size:13px;color:${BRAND.muted};">${via === 'reminder' ? 'If you can no longer come, cancel in Conference so the next parent can have the slot.' : 'A calendar invitation is attached. Can’t make it? Cancel in Conference in the Parent Portal so the next parent in the queue gets the slot.'}</p>`,
+      cta: link ? { label: 'Join the meeting', url: link } : { label: 'Open the Parent Portal', url: PORTALS.parent }
+    })
+  };
+}
+function conferenceCancelled({ name, booking, when, reason }) {
+  const b = booking || {};
+  return {
+    subject: `Conference cancelled: ${b.date ? fmtDateShort(new Date(b.date + 'T12:00:00+03:00')) : ''} at ${b.start || ''}`,
+    html: render({
+      programme: 'staff',
+      preheader: `${when}. Please book another time in the Parent Portal.`,
+      heading: 'Your conference was cancelled',
+      intro: `Hi ${esc(firstName(name))},`,
+      body: `
+        <p style="margin:0 0 14px;">${fa('fa-calendar-xmark')}The Studio Desk had to cancel your conference${b.studentName ? ' about <strong>' + esc(b.studentName) + '</strong>' : ''}. We are sorry for the change.</p>
+        ${detailList([['fa-calendar-day', 'Was', when], reason ? ['fa-align-left', 'Reason', reason] : null])}
+        <p style="margin:0;">Please choose another time in Conference in the Parent Portal.</p>`,
+      cta: { label: 'Book another time', url: PORTALS.parent }
     })
   };
 }
@@ -1362,6 +1444,8 @@ module.exports = {
     examResultsReleased,
     reportCardTutors,
     reportCardReleased,
+    conferenceBooked,
+    conferenceCancelled,
     attendanceNotice
   }
 };
