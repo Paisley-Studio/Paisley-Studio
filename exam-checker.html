@@ -13,7 +13,7 @@
 
   gtag('config', 'G-ENF7YHKMDY');
 </script>
-  <meta name="description" content="Paisley Studio Exam Checker. Choose your exam board and subjects to see Cambridge and Pearson Edexcel exam fees, paper dates and registration deadlines, then print your child's exam timetable." />
+  <meta name="description" content="Paisley Studio Exam Checker. Choose your exam board and subjects to see Cambridge and Pearson Edexcel exam fees, paper dates and registration deadlines, then download your child's exam timetable as a PDF." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://paisleystudio.online/exam-checker" />
 
@@ -26,7 +26,7 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Exam Checker | Paisley Studio" />
-  <meta name="twitter:description" content="Exam fees, paper dates and a printable timetable for your child's exams." />
+  <meta name="twitter:description" content="Exam fees, paper dates and a downloadable PDF timetable for your child's exams." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -448,8 +448,7 @@
       #printSheet { display:block; font-family:var(--font); color:#1d2725; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     }
     .ps-head { background:#245F5A; color:#fff; border-radius:10px; padding:14px 18px; display:flex; align-items:center; gap:16px; }
-    .ps-logo { background:#fff; border-radius:8px; padding:6px 10px; }
-    .ps-logo img { height:40px; width:auto; }
+    .ps-logo img { height:64px; width:auto; display:block; }
     .ps-head h1 { color:#fff; font-size:20px; letter-spacing:0; }
     .ps-head p { font-size:11px; color:rgba(255,255,255,.85); }
     .ps-meta { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }
@@ -517,7 +516,7 @@
       <div class="animate-slide-up">
         <span class="section-label"><i class="fas fa-clipboard-check"></i> Exam Checker</span>
         <h1>Exam fees and dates, <span class="highlight">in one place</span>.</h1>
-        <p class="lead">Choose your child's exam board and subjects. See what each exam costs, when every paper sits and when registration closes, then print the plan or turn it into a timetable.</p>
+        <p class="lead">Choose your child's exam board and subjects. See what each exam costs, when every paper sits and when registration closes, then turn it into a timetable and download it as a PDF.</p>
         <div class="hero-actions">
           <a href="#checker" class="btn btn-primary"><i class="fas fa-arrow-down"></i> Start checking</a>
           <a href="#timetable" class="btn btn-ghost"><i class="fas fa-calendar-days"></i> My timetable</a>
@@ -535,7 +534,7 @@
         <ul class="hero-steps">
           <li><i class="fas fa-building-columns"></i> Pick the exam board you use</li>
           <li><i class="fas fa-layer-group"></i> Add the subjects your child sits</li>
-          <li><i class="fas fa-print"></i> Print the plan and timetable</li>
+          <li><i class="fas fa-file-pdf"></i> Download the plan as a PDF</li>
         </ul>
       </div>
     </div>
@@ -586,10 +585,10 @@
           </div>
           <div class="plan-body" id="planBody"></div>
           <div class="plan-foot">
-            <input id="childName" class="input" type="text" maxlength="60" placeholder="Child's name (for the printout)" aria-label="Child's name">
+            <input id="childName" class="input" type="text" maxlength="60" placeholder="Child's name (for the PDF)" aria-label="Child's name">
             <div class="plan-actions">
               <a href="#timetable" class="btn btn-primary wide" id="goTimetable"><i class="fas fa-calendar-days"></i> View timetable</a>
-              <button class="btn btn-ghost" id="printBtn"><i class="fas fa-print"></i> Print</button>
+              <button class="btn btn-ghost" id="printBtn"><i class="fas fa-file-pdf"></i> Download PDF</button>
               <button class="btn btn-ghost" id="icsBtn"><i class="fas fa-calendar-plus"></i> Calendar</button>
               <button class="btn btn-ghost" id="shareBtn"><i class="fas fa-link"></i> Share</button>
               <button class="btn btn-ghost" id="clearBtn"><i class="fas fa-trash-can"></i> Clear</button>
@@ -613,7 +612,7 @@
           <button data-view="cal" role="tab"><i class="fas fa-calendar"></i> Calendar</button>
         </div>
         <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-          <button class="btn btn-ghost btn-sm" id="printBtn2"><i class="fas fa-print"></i> Print plan</button>
+          <button class="btn btn-ghost btn-sm" id="printBtn2"><i class="fas fa-file-pdf"></i> Download PDF</button>
           <button class="btn btn-primary btn-sm" id="icsBtn2"><i class="fas fa-calendar-plus"></i> Add to my calendar</button>
         </div>
       </div>
@@ -1171,7 +1170,7 @@ var ExamChecker = (function () {
       return n ? boardOf(bn).label + ' ' + s.session + ': normal fees until ' + fmtDate(n.date, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     }).filter(Boolean);
     $('printSheet').innerHTML =
-      '<div class="ps-head"><div class="ps-logo"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="Paisley Studio"></div>' +
+      '<div class="ps-head"><div class="ps-logo"><img src="/img/paisley-logo-clear.png" alt="Paisley Studio"></div>' +
       '<div><h1>Exam plan' + (S.name ? ': ' + esc(S.name) : '') + '</h1><p>Paisley Studio Exam Checker &middot; paisleystudio.online/exam-checker</p></div></div>' +
       '<div class="ps-meta"><div>Country<b>' + esc(S.country) + '</b></div><div>Exam board' + (Object.keys(boards).length > 1 ? 's' : '') + '<b>' + esc(Object.keys(boards).map(function (b) { return boardOf(b).label; }).join(', ')) + '</b></div>' +
       '<div>Entries<b>' + opts.length + '</b></div><div>Total fees<b>' + money(planTotal()) + '</b></div></div>' +
@@ -1186,6 +1185,225 @@ var ExamChecker = (function () {
       '. Confirm your final entries, fees and times with the British Council before paying. Printed ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.</div>';
   }
   function printPlan() { if (!S.plan.length) return; buildPrint(); setTimeout(function () { window.print(); }, 60); }
+
+  /* ---------- PDF: built like the report cards (pdf-lib, Quicksand, the clear logo on the deep band) ---------- */
+  var PDF_LIBS = [
+    ['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'PDFLib'],
+    ['https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js', 'fontkit']
+  ];
+  function loadLib(l) {
+    if (window[l[1]]) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = l[0]; s.onload = res;
+      s.onerror = function () { rej(new Error('Could not load ' + l[0])); };
+      document.head.appendChild(s);
+    });
+  }
+  function bytes(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).catch(function () { return null; }); }
+
+  async function buildPdf() {
+    await Promise.all(PDF_LIBS.map(loadLib));
+    var L = window.PDFLib, got = await Promise.all([bytes('/fonts/Quicksand-Regular.ttf'), bytes('/fonts/Quicksand-Bold.ttf'), bytes('/img/paisley-logo-clear.png')]);
+    var doc = await L.PDFDocument.create(), R, B, logo = null;
+    if (got[0] && got[1] && window.fontkit) {
+      doc.registerFontkit(window.fontkit);
+      R = await doc.embedFont(got[0], { subset: true }); B = await doc.embedFont(got[1], { subset: true });
+    } else { R = await doc.embedFont(L.StandardFonts.Helvetica); B = await doc.embedFont(L.StandardFonts.HelveticaBold); }
+    if (got[2]) { try { logo = await doc.embedPng(got[2]); } catch (e) { logo = null; } }
+    doc.setTitle('Exam plan' + (S.name ? ' - ' + S.name : '') + ' - Paisley Studio'); doc.setAuthor('Paisley Studio');
+
+    var K = { teal: [85, 191, 179], deep: [36, 95, 90], sage: [229, 242, 239], paper: [241, 249, 247], ink: [38, 51, 49], muted: [90, 110, 106], line: [213, 228, 224], gold: [201, 162, 63], red: [197, 48, 48], soft: [159, 201, 194], white: [255, 255, 255] };
+    var col = function (c) { return L.rgb(c[0] / 255, c[1] / 255, c[2] / 255); };
+    var PW = 595.28, PH = 841.89, M = 38, CW = PW - 2 * M, FOOT = 58, pages = [], page, y;
+    var fits = function (f, t) { try { f.widthOfTextAtSize(t, 10); return true; } catch (e) { return false; } };
+    var clean = function (f, t) {
+      t = String(t == null ? '' : t).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+      return fits(f, t) ? t : t.split('').filter(function (ch) { return fits(f, ch); }).join('');
+    };
+    var text = function (t, x, yy, size, f, c) { page.drawText(clean(f, t), { x: x, y: yy, size: size, font: f, color: col(c || K.ink) }); };
+    var right = function (t, xr, yy, size, f, c) { var s = clean(f, t); page.drawText(s, { x: xr - f.widthOfTextAtSize(s, size), y: yy, size: size, font: f, color: col(c || K.ink) }); };
+    var fit = function (f, t, size, maxW, min) { var s = clean(f, t), z = size; while (z > (min || 6) && f.widthOfTextAtSize(s, z) > maxW) z -= 0.25; return z; };
+    var wrap = function (f, t, size, maxW) {
+      var out = [], cur = '';
+      clean(f, t).split(' ').forEach(function (w) { var n = cur ? cur + ' ' + w : w; if (f.widthOfTextAtSize(n, size) <= maxW) cur = n; else { if (cur) out.push(cur); cur = w; } });
+      if (cur) out.push(cur); return out.length ? out : [''];
+    };
+    var rrect = function (x, top, w, h, r, o) { page.drawSvgPath('M ' + r + ' 0 H ' + (w - r) + ' Q ' + w + ' 0 ' + w + ' ' + r + ' V ' + (h - r) + ' Q ' + w + ' ' + h + ' ' + (w - r) + ' ' + h + ' H ' + r + ' Q 0 ' + h + ' 0 ' + (h - r) + ' V ' + r + ' Q 0 0 ' + r + ' 0 Z', Object.assign({ x: x, y: top }, o)); };
+
+    var opts = planOptions(), all = sittings();
+    var dated = all.filter(function (s) { return s.date; }).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+    var undated = all.filter(function (s) { return !s.date; });
+    var clash = {}; findClashes().forEach(function (k) { clash[k] = 1; });
+    var boards = {}; opts.forEach(function (o) { boards[o.board] = o.session; });
+    var boardLine = Object.keys(boards).map(function (b) { return boardOf(b).label + ' ' + boards[b]; }).join('   |   ');
+    var TITLE = 'EXAM PLAN AND TIMETABLE';
+
+    function firstPage() {
+      page = doc.addPage([PW, PH]); pages.push(page);
+      var BH = 136;
+      page.drawRectangle({ x: 0, y: PH - BH, width: PW, height: BH, color: col(K.deep) });
+      page.drawCircle({ x: PW - 54, y: PH - 22, size: 96, color: col(K.teal), opacity: 0.16 });
+      page.drawCircle({ x: PW - 54, y: PH - 22, size: 66, borderColor: col(K.sage), borderWidth: 0.7, borderOpacity: 0.22 });
+      page.drawCircle({ x: PW - 182, y: PH - 116, size: 24, color: col(K.teal), opacity: 0.13 });
+      page.drawCircle({ x: PW - 130, y: PH - 128, size: 7, color: col(K.gold), opacity: 0.55 });
+      page.drawRectangle({ x: 0, y: PH - BH - 6, width: PW, height: 6, color: col(K.teal) });
+      page.drawRectangle({ x: 0, y: PH - BH - 8, width: PW, height: 2, color: col(K.gold) });
+      var lw = 140, lh = 100, lx = M - 10, lt = PH - 18;
+      if (logo) { var w = Math.min(lw, (logo.width / logo.height) * 84), hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: lx + (lw - w) / 2, y: lt - lh + (lh - hh) / 2, width: w, height: hh }); }
+      else text('PAISLEY STUDIO', lx + 20, lt - lh / 2 - 4, 11, B, K.white);
+      var tx = lx + lw + 22, tw = PW - M - tx;
+      text('PAISLEY STUDIO  |  EXAM CHECKER', tx, PH - 38, 8, B, K.teal);
+      text(TITLE, tx, PH - 66, fit(B, TITLE, 24, tw, 16), B, K.white);
+      var who = S.name ? S.name : 'Your exam plan';
+      text(who, tx, PH - 87, fit(B, who, 12, tw, 8), B, K.sage);
+      if (boardLine) text(boardLine, tx, PH - 103, fit(R, boardLine, 9, tw, 6), R, K.sage);
+      text('Exam fees and paper dates  |  paisleystudio.online/exam-checker', tx, PH - 121, 7.5, R, K.soft);
+      y = PH - BH - 8 - 22;
+    }
+    function nextPage() {
+      page = doc.addPage([PW, PH]); pages.push(page);
+      page.drawRectangle({ x: 0, y: PH - 50, width: PW, height: 50, color: col(K.deep) });
+      page.drawRectangle({ x: 0, y: PH - 54, width: PW, height: 4, color: col(K.teal) });
+      page.drawCircle({ x: PW - 40, y: PH - 6, size: 44, color: col(K.teal), opacity: 0.16 });
+      if (logo) { var w = Math.min(68, (logo.width / logo.height) * 40), hh = (logo.height / logo.width) * w; page.drawImage(logo, { x: M - 6, y: PH - 47 + (44 - hh) / 2, width: w, height: hh }); }
+      text(TITLE, M + 72, PH - 25, 11, B, K.white);
+      text(boardLine, M + 72, PH - 38, 8, R, K.sage);
+      if (S.name) right(S.name, PW - M, PH - 30, 9.5, B, K.sage);
+      y = PH - 76;
+    }
+    function need(h) { if (y - h < FOOT + 10) { nextPage(); return true; } return false; }
+    function section(title, minAfter) {
+      need(30 + (minAfter || 40));
+      text(title.toUpperCase(), M, y - 10, 10, B, K.deep);
+      page.drawRectangle({ x: M, y: y - 17, width: 28, height: 2.5, color: col(K.teal) });
+      y -= 28;
+    }
+    /* cols: [{t, w, right}]; rows: [{c: [cells], bold, color: [per-cell colour or null]}] */
+    function table(cols, rows) {
+      var size = 8.5, lh = 11, pad = 6;
+      function head() {
+        page.drawRectangle({ x: M, y: y - 18, width: CW, height: 18, color: col(K.sage) });
+        var x = M; cols.forEach(function (c) { if (c.right) right(c.t.toUpperCase(), x + c.w - pad, y - 12, 7, B, K.deep); else text(c.t.toUpperCase(), x + pad, y - 12, 7, B, K.deep); x += c.w; });
+        y -= 18;
+      }
+      head();
+      rows.forEach(function (r, i) {
+        var f = r.bold ? B : R;
+        var lines = r.c.map(function (v, j) { return cols[j].right ? [clean(f, v)] : wrap(f, v, size, cols[j].w - 2 * pad); });
+        var h = Math.max.apply(null, lines.map(function (l) { return l.length; })) * lh + 8;
+        if (need(h)) head();
+        if (i % 2) page.drawRectangle({ x: M, y: y - h, width: CW, height: h, color: col(K.paper) });
+        if (r.rule) page.drawRectangle({ x: M, y: y - 0.6, width: CW, height: 0.6, color: col(K.line) });
+        var x = M;
+        lines.forEach(function (l, j) {
+          var c = (r.color && r.color[j]) || K.ink, cf = (r.strong && r.strong[j]) ? B : f;
+          l.forEach(function (s, k) { var yy = y - 12 - k * lh; if (cols[j].right) right(s, x + cols[j].w - pad, yy, size, cf, c); else text(s, x + pad, yy, size, cf, c); });
+          x += cols[j].w;
+        });
+        y -= h;
+      });
+      page.drawRectangle({ x: M, y: y, width: CW, height: 0.8, color: col(K.line) });
+    }
+
+    firstPage();
+
+    /* summary tiles */
+    var tiles = [['COUNTRY', S.country], ['EXAM BOARD' + (Object.keys(boards).length > 1 ? 'S' : ''), Object.keys(boards).length > 1 ? Object.keys(boards).map(function (b) { return boardOf(b).label.replace(/ International$|^Pearson /, ''); }).join(' + ') : boardOf(Object.keys(boards)[0]).label],
+      ['ENTRIES', opts.length + ' subject' + (opts.length === 1 ? '' : 's') + '  |  ' + dated.length + ' paper' + (dated.length === 1 ? '' : 's')], ['TOTAL FEES', money(planTotal())]];
+    var gap = 10, tw = (CW - gap * 3) / 4;
+    tiles.forEach(function (t, i) {
+      var x = M + i * (tw + gap), last = i === 3;
+      rrect(x, y, tw, 50, 8, last ? { color: col(K.deep) } : { color: col(K.white), borderColor: col(K.line), borderWidth: 1 });
+      if (!last) page.drawRectangle({ x: x, y: y - 50 + 8, width: 3, height: 34, color: col(K.teal) });
+      text(t[0], x + 12, y - 17, 6.5, B, last ? K.teal : K.muted);
+      text(t[1], x + 12, y - 36, fit(B, t[1], 12, tw - 22, 6.5), B, last ? K.white : K.deep);
+    });
+    y -= 50 + 24;
+
+    section('Entries and fees', 60);
+    table([{ t: 'Subject', w: 150 }, { t: 'Level', w: 62 }, { t: 'Board', w: 92 }, { t: 'Session', w: 82 }, { t: 'Entry code', w: 58 }, { t: 'Fee', w: CW - 444, right: true }],
+      opts.map(function (o) { return { c: [titleCase(o.subject), levelName(o.level), boardOf(o.board).label, o.session, o.code, o.fee > 0 ? money(o.fee) : 'No separate fee'] }; }));
+    need(26);
+    page.drawRectangle({ x: M, y: y - 1.6, width: CW, height: 1.6, color: col(K.deep) });
+    text('Total', M + 6, y - 16, 10.5, B, K.deep); right(money(planTotal()), PW - M - 6, y - 16, 10.5, B, K.deep);
+    y -= 34;
+
+    var dl = Object.keys(boards).map(function (bn) {
+      var s = sessionsOf(bn).filter(function (x) { return x.session === boards[bn]; })[0];
+      return s ? { t: boardOf(bn).label + '  ' + s.session, items: s.timeline } : null;
+    }).filter(Boolean);
+    if (dl.length) {
+      section('Registration deadlines', 40);
+      dl.forEach(function (d) {
+        need(18 + d.items.length * 13);
+        text(d.t, M, y - 10, 9.5, B, K.ink); y -= 18;
+        d.items.forEach(function (t) {
+          var open = /open/i.test(t.event), label = open ? 'Registration opens' : t.event.replace(/^normal$/i, 'Normal') + ' fees until';
+          page.drawCircle({ x: M + 5, y: y - 7, size: 2.6, color: col(t.current ? K.teal : K.line) });
+          text(label, M + 14, y - 10, 8.5, t.current ? B : R, t.current ? K.deep : K.ink);
+          right(fmtDate(t.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + (t.current ? '  (now)' : ''), M + 300, y - 10, 8.5, t.current ? B : R, t.current ? K.deep : K.ink);
+          y -= 13;
+        });
+        y -= 8;
+      });
+      y -= 6;
+    }
+
+    section('Timetable', 50);
+    if (dated.length) {
+      var lastDate = '';
+      table([{ t: 'Date', w: 100 }, { t: 'Session', w: 78 }, { t: 'Subject', w: 130 }, { t: 'Paper', w: 151 }, { t: 'Code', w: CW - 459 }],
+        dated.map(function (s) {
+          var c = clash[s.date + s.time], first = s.date !== lastDate; lastDate = s.date;
+          return { c: [first ? fmtDate(s.date) : '', slotName(s.time) + (c ? ' - clash' : ''), titleCase(s.o.subject), s.paper, s.o.code], rule: first, strong: [true, !!c], color: [K.deep, c ? K.red : null] };
+        }));
+      y -= 14;
+    } else { text('No paper dates yet for these entries.', M, y - 10, 9, R, K.muted); y -= 24; }
+
+    if (undated.length) {
+      section('No set date', 30);
+      text('Coursework, practical endorsements or marks carried forward. The exam centre gives these deadlines.', M, y - 8, 8, R, K.muted); y -= 18;
+      table([{ t: 'Subject', w: 170 }, { t: 'Component', w: 259 }, { t: 'Code', w: CW - 429 }],
+        undated.map(function (s) { return { c: [titleCase(s.o.subject), s.paper, s.o.code] }; }));
+      y -= 14;
+    }
+
+    /* the note */
+    var note = 'Fees and dates come from the British Council school exams site for ' + S.country + ' (normal-stage fees), as at ' +
+      fmtDate(C.collectedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' }) + '. Late entries cost more. Confirm your final entries, fees and times with the British Council before paying.';
+    var nl = wrap(R, note, 8, CW - 28);
+    need(nl.length * 11 + 20);
+    rrect(M, y, CW, nl.length * 11 + 16, 8, { color: col(K.paper), borderColor: col(K.line), borderWidth: 0.8 });
+    page.drawRectangle({ x: M, y: y - nl.length * 11 - 16 + 6, width: 3, height: nl.length * 11 + 4, color: col(K.gold) });
+    nl.forEach(function (l, i) { text(l, M + 14, y - 13 - i * 11, 8, R, K.ink); });
+
+    /* footer on every page */
+    var made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    pages.forEach(function (p, i) {
+      page = p;
+      p.drawRectangle({ x: M, y: FOOT - 18, width: CW, height: 0.8, color: col(K.teal) });
+      text('Paisley Studio Exam Checker  |  paisleystudio.online/exam-checker  |  Made ' + made, M, FOOT - 32, 7.5, R, K.muted);
+      right('Page ' + (i + 1) + ' of ' + pages.length, PW - M, FOOT - 32, 7.5, B, K.deep);
+    });
+    return doc.save();
+  }
+
+  function pdfName() { return ('Exam plan' + (S.name ? ' - ' + S.name : '') + ' - Paisley Studio').replace(/[\\/:*?"<>|]+/g, '') + '.pdf'; }
+  function downloadPdf(btn) {
+    if (!S.plan.length || btn.disabled) return;
+    var old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing PDF';
+    buildPdf().then(function (data) {
+      var url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+      var a = document.createElement('a'); a.href = url; a.download = pdfName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('PDF downloaded', 'fa-file-pdf');
+    }).catch(function (e) {
+      console.error('[exam-checker] PDF', e);
+      toast('The PDF could not be made, opening print instead', 'fa-triangle-exclamation');
+      printPlan();
+    }).then(function () { btn.disabled = false; btn.innerHTML = old; });
+  }
 
   function downloadIcs() {
     var all = sittings().filter(function (s) { return s.date; });
@@ -1277,7 +1495,7 @@ var ExamChecker = (function () {
     $('cmpOpen').addEventListener('click', openModal);
     $('childName').value = S.name;
     $('childName').addEventListener('input', function () { S.name = this.value.trim(); save(); });
-    ['printBtn', 'printBtn2'].forEach(function (id) { $(id).addEventListener('click', printPlan); });
+    ['printBtn', 'printBtn2'].forEach(function (id) { $(id).addEventListener('click', function () { downloadPdf(this); }); });
     ['icsBtn', 'icsBtn2'].forEach(function (id) { $(id).addEventListener('click', downloadIcs); });
     $('shareBtn').addEventListener('click', shareLink);
     var armed = 0;
