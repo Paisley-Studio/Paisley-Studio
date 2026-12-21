@@ -38,23 +38,23 @@
     img,svg{max-width:100%;display:block}a{color:inherit;text-decoration:none}:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     .skip{position:absolute;left:-999px;top:0;background:var(--gold);padding:.6rem 1rem;z-index:3000;font-weight:800}.skip:focus{left:8px;top:8px}
     .container{width:min(1180px,100% - 2.4rem);margin:0 auto}
-    h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--brand-deep)}
+    h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--brand-deep-text, var(--brand-deep))}
     h2{font-size:clamp(1.8rem,4.4vw,3rem)}
-    .eyebrow{display:inline-flex;gap:.5rem;align-items:center;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-deep);background:var(--sage);padding:.4rem .9rem;border-radius:50px}
+    .eyebrow{display:inline-flex;gap:.5rem;align-items:center;font-size:.74rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-deep-text, var(--brand-deep));background:var(--sage);padding:.4rem .9rem;border-radius:50px}
     
     /* Buttons */
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:2px solid transparent;border-radius:50px;padding:.6rem 1.2rem;font:inherit;font-weight:800;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:all .35s var(--ease)}
     .btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand-deep);transform:translateY(-3px) scale(1.02);box-shadow:0 10px 24px rgba(85,191,179,.3)}
     .btn-gold{background:var(--gold);color:#3b2d00}.btn-gold:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 10px 24px rgba(245,200,66,.4)}
-    .btn-ghost{background:transparent;border-color:var(--line);color:var(--brand-deep);background:#fff}.btn-ghost:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-3px)}
+    .btn-ghost{background:transparent;border-color:var(--line);color:var(--brand-deep-text, var(--brand-deep));background:var(--surface)}.btn-ghost:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-3px)}
     
     /* Header */
     .site-header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
     .header-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 0; position: relative; z-index: 1002;}
-    .logo{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.15rem;color:var(--brand-deep)}.logo b{background:var(--brand);color:#04231f;border-radius:7px;padding:.05rem .5rem;font-size:.85rem}
+    .logo{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.15rem;color:var(--brand-deep-text, var(--brand-deep))}.logo b{background:var(--brand);color:#04231f;border-radius:7px;padding:.05rem .5rem;font-size:.85rem}
     
-    .main-nav{display:flex;gap:1.5rem}.main-nav a{font-weight:700;font-size:.86rem;color:var(--brand-deep);position:relative}.main-nav a:hover{color:var(--brand)}
-    .header-cta{display:flex;gap:1rem;align-items:center}.header-cta .signin{font-weight:800;font-size:.85rem;color:var(--brand-deep)}.header-cta .btn{padding:.45rem .95rem;font-size:.68rem}
+    .main-nav{display:flex;gap:1.5rem}.main-nav a{font-weight:700;font-size:.86rem;color:var(--brand-deep-text, var(--brand-deep));position:relative}.main-nav a:hover{color:var(--brand)}
+    .header-cta{display:flex;gap:1rem;align-items:center}.header-cta .signin{font-weight:800;font-size:.85rem;color:var(--brand-deep-text, var(--brand-deep))}.header-cta .btn{padding:.45rem .95rem;font-size:.68rem}
     
     /* Menu Toggle Button (Hamburger -> X) */
     .menu-toggle {
@@ -62,7 +62,7 @@
       background: transparent;
       border: none;
       font-size: 1.5rem;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       cursor: pointer;
       padding: 0.4rem;
       border-radius: 8px;
@@ -80,7 +80,7 @@
       top: 100%;
       left: 0;
       right: 0;
-      background: #fff;
+      background: var(--surface);
       z-index: 1001;
       padding: 0 1.5rem;
       max-height: 0;
@@ -101,7 +101,7 @@
       padding: 0.8rem 0;
       font-weight: 700;
       font-size: 0.95rem;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       border-bottom: 1px solid var(--line);
       transition: color 0.2s, padding-left 0.2s;
     }
@@ -128,7 +128,7 @@
       text-align: center;
       font-weight: 800;
       font-size: 0.85rem;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       padding: 0.4rem;
       border-bottom: none;
     }
@@ -162,17 +162,17 @@
     .page-hero h1{font-size:clamp(2rem,4.6vw,3.2rem);margin:.9rem 0 .6rem}.page-hero h1 em{font-style:normal;color:var(--brand)}
     .page-hero .lead{font-size:clamp(.98rem,1.6vw,1.12rem);font-weight:600;color:var(--muted);max-width:34rem;margin:0 auto}
     .hero-pills{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-top:1.1rem}
-    .hero-pills span{background:#fff;border:1px solid var(--line);border-radius:50px;padding:.3rem .8rem;font-size:.74rem;font-weight:800;color:var(--brand-deep)}.hero-pills i{color:var(--brand);margin-right:.35rem}
+    .hero-pills span{background:var(--surface);border:1px solid var(--line);border-radius:50px;padding:.3rem .8rem;font-size:.74rem;font-weight:800;color:var(--brand-deep-text, var(--brand-deep))}.hero-pills i{color:var(--brand);margin-right:.35rem}
     
     /* Programmes Grid */
     .progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;max-width:1020px;margin:0 auto;padding-bottom:1rem;align-items:stretch}
-    .pg{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.1rem 1.15rem 1.25rem;display:flex;flex-direction:column;transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .3s;position:relative}
+    .pg{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:1.1rem 1.15rem 1.25rem;display:flex;flex-direction:column;transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .3s;position:relative}
     .pg:hover{transform:translateY(-8px);box-shadow:0 26px 54px rgba(36,95,90,.16);border-color:var(--brand)}
     
     .pg .pic{width:46px;height:46px;border-radius:14px;background:var(--brand);color:#04231f;display:grid;place-items:center;font-size:1.3rem;margin-bottom:.7rem;transition:transform .45s var(--ease)}
     .pg:hover .pic{transform:scale(1.12) rotate(8deg)}
     
-    .tag{align-self:flex-start;font-size:.6rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-radius:50px;padding:.22rem .65rem;background:var(--sage);color:var(--brand-deep);margin-bottom:.6rem}
+    .tag{align-self:flex-start;font-size:.6rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;border-radius:50px;padding:.22rem .65rem;background:var(--sage);color:var(--brand-deep-text, var(--brand-deep));margin-bottom:.6rem}
     
     .pg h2{font-size:1.35rem}.pg .for{font-size:.88rem;font-weight:700;color:var(--muted);margin:.2rem 0 .7rem}
     .pg ul{list-style:none;display:grid;gap:.4rem;margin-bottom:1rem;flex:1}
@@ -216,20 +216,20 @@
     }
 
     /* Comparison Table */
-    .cmp{background:#fff;border-radius:26px;border:1px solid var(--line);overflow-x:auto;margin-top:2.4rem}
-    .cmp table{width:100%;border-collapse:collapse;min-width:560px;font-weight:700;font-size:.92rem}.cmp th,.cmp td{padding:.9rem 1.1rem;text-align:left;border-top:1px solid var(--line)}.cmp th{background:var(--sage);color:var(--brand-deep);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;border-top:0}.cmp td:first-child{color:var(--brand-deep)}
+    .cmp{background:var(--surface);border-radius:26px;border:1px solid var(--line);overflow-x:auto;margin-top:2.4rem}
+    .cmp table{width:100%;border-collapse:collapse;min-width:560px;font-weight:700;font-size:.92rem}.cmp th,.cmp td{padding:.9rem 1.1rem;text-align:left;border-top:1px solid var(--line)}.cmp th{background:var(--sage);color:var(--brand-deep-text, var(--brand-deep));font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;border-top:0}.cmp td:first-child{color:var(--brand-deep-text, var(--brand-deep))}
     
     /* Sections & Grids */
     section{padding:clamp(3rem,7vw,5.5rem) 0}
-    .alt{background:#fff;border-block:1px solid var(--line)}
+    .alt{background:var(--surface);border-block:1px solid var(--line)}
     .sec-head{text-align:center;max-width:40rem;margin:0 auto 2rem}.sec-head h2{font-size:clamp(1.5rem,3.2vw,2.2rem);margin-top:.7rem}.sec-head p{color:var(--muted);font-weight:600;margin-top:.6rem}
     
     .stagegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
-    .sg{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.1rem;transition:all .4s var(--ease)}.sg:hover{transform:translateY(-6px);border-color:var(--brand);box-shadow:0 16px 36px rgba(36,95,90,.12)}
-    .sg b{display:block;color:var(--brand-deep);font-size:1rem}.sg small{color:var(--muted);font-weight:700;font-size:.74rem}.sg p{font-size:.84rem;font-weight:600;color:var(--muted);margin-top:.4rem}
+    .sg{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1.1rem;transition:all .4s var(--ease)}.sg:hover{transform:translateY(-6px);border-color:var(--brand);box-shadow:0 16px 36px rgba(36,95,90,.12)}
+    .sg b{display:block;color:var(--brand-deep-text, var(--brand-deep));font-size:1rem}.sg small{color:var(--muted);font-weight:700;font-size:.74rem}.sg p{font-size:.84rem;font-weight:600;color:var(--muted);margin-top:.4rem}
     
     .how{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;counter-reset:h}
-    .hw{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.1rem;position:relative;transition:all .4s var(--ease)}.hw:hover{transform:translateY(-6px);box-shadow:0 16px 36px rgba(36,95,90,.12)}
+    .hw{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.1rem;position:relative;transition:all .4s var(--ease)}.hw:hover{transform:translateY(-6px);box-shadow:0 16px 36px rgba(36,95,90,.12)}
     .hw::before{counter-increment:h;content:counter(h);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#04231f;font-weight:800;font-size:.85rem;margin-bottom:.7rem}
     .hw h3{font-size:1rem}.hw p{font-size:.84rem;font-weight:600;color:var(--muted);margin-top:.3rem}
     
@@ -239,8 +239,8 @@
     
     /* FAQ */
     .faq{max-width:760px;margin:0 auto;display:grid;gap:.7rem}
-    .faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:.85rem 1.1rem;transition:border-color .3s}.faq details[open]{border-color:var(--brand)}
-    .faq summary{cursor:pointer;font-weight:800;color:var(--brand-deep);font-size:.95rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+    .faq details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.85rem 1.1rem;transition:border-color .3s}.faq details[open]{border-color:var(--brand)}
+    .faq summary{cursor:pointer;font-weight:800;color:var(--brand-deep-text, var(--brand-deep));font-size:.95rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
     .faq summary::after{content:"+";font-size:1.2rem;color:var(--brand);transition:transform .3s}.faq details[open] summary::after{transform:rotate(45deg)}
     .faq p{margin-top:.6rem;font-size:.9rem;font-weight:600;color:var(--muted)}
     
@@ -290,6 +290,8 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://paisleystudio.online/"}, {"@type": "ListItem", "position": 2, "name": "Programmes", "item": "https://paisleystudio.online/programmes"}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList", "name": "Paisley Studio programmes", "itemListElement": [{"@type": "ListItem", "position": 1, "item": {"@type": "Course", "name": "CBC Tuition, Grades 1-12", "description": "Revision lessons, tutor marking and parent tracking for the Competency Based Curriculum.", "url": "https://paisleystudio.online/tuition.html", "provider": {"@type": "EducationalOrganization", "name": "Paisley Studio", "url": "https://paisleystudio.online/"}}}, {"@type": "ListItem", "position": 2, "item": {"@type": "Course", "name": "Online IGCSE and A-Level", "description": "Live classes, mock exams and marked homework for IGCSE and A-Level.", "url": "https://paisleystudio.online/key-stage-4.html", "provider": {"@type": "EducationalOrganization", "name": "Paisley Studio", "url": "https://paisleystudio.online/"}}}, {"@type": "ListItem", "position": 3, "item": {"@type": "Course", "name": "AI-Led Digital Literacy (Paisley Tech Studio)", "description": "Project-based AI literacy for kids and teens, with no coding needed.", "url": "https://paisleystudio.online/tech.html", "provider": {"@type": "EducationalOrganization", "name": "Paisley Studio", "url": "https://paisleystudio.online/"}}}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What programmes does Paisley Studio offer?", "acceptedAnswer": {"@type": "Answer", "text": "Paisley Studio offers three online programmes: IGCSE and A-Level preparation, CBC tuition for Grades 1 to 12, and AI-led digital literacy (Paisley Tech Studio) for kids and teens."}}, {"@type": "Question", "name": "Can my child study from outside Kenya?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. All programmes are fully online, so learners can join live classes from any country with a stable internet connection."}}, {"@type": "Question", "name": "Is CBC tuition suitable for every grade?", "acceptedAnswer": {"@type": "Answer", "text": "CBC tuition covers Grades 1 to 12, with revision lessons, tutor-marked work and parent tracking for each learner."}}, {"@type": "Question", "name": "Does my child need coding experience for the AI programme?", "acceptedAnswer": {"@type": "Answer", "text": "No. Paisley Tech Studio is beginner friendly. A friendly coach guides learners to think, create and build with AI, with no coding needed."}}, {"@type": "Question", "name": "How do I enrol?", "acceptedAnswer": {"@type": "Answer", "text": "Choose a programme, press its enrol or explore button and follow the registration steps. You can also contact the team for help choosing the right fit."}}, {"@type": "Question", "name": "Can my child take more than one programme?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Many families combine programmes, for example CBC tuition alongside AI digital literacy."}}]}</script>
+  <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <script src="/js/ui/theme.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main-content">Skip to content</a>

@@ -104,7 +104,7 @@
       animation: fadeInUp 0.4s ease forwards;
     }
     .fee-display h4 {
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       margin-bottom: 0.5rem;
       font-size: 1rem;
     }
@@ -124,7 +124,7 @@
     }
     .fee-display .fee-row .amount {
       font-weight: 700;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
     }
     .fee-display .fee-row .amount-usd {
       font-size: 0.8rem;
@@ -279,7 +279,7 @@
       gap:0.5rem;
       font-size:.78rem;
       font-weight:700;
-      color:var(--brand-deep);
+      color:var(--brand-deep-text, var(--brand-deep));
       margin-bottom:.85rem;
       letter-spacing:.08em;
       text-transform:uppercase;
@@ -325,7 +325,7 @@
     .btn-success:hover { background:#239B5E; transform:translateY(-3px); box-shadow:0 10px 30px rgba(46,184,114,.3); }
 
     .link-underline {
-      position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep);
+      position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep-text, var(--brand-deep));
       padding-bottom:2px;
       text-transform:uppercase;
       letter-spacing:.06em;
@@ -929,6 +929,8 @@
     .final-cta .btn-primary { background:var(--brand); color:#fff; position:relative; z-index:1; }
     .final-cta .btn-primary:hover { background:var(--brand-soft); transform:translateY(-3px); box-shadow:0 10px 30px rgba(85,191,179,.3); }
   </style>
+  <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <script src="/js/ui/theme.js?v=1"></script>
 </head>
 <body>
 

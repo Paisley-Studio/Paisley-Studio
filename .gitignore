@@ -73,3 +73,5 @@ serviceAccountKey.json
 
 # dataconnect generated files
 .dataconnect
+# Reference copy of another project (PAMELA): never commit or deploy it with Paisley
+PAMELA-WEB-APP/

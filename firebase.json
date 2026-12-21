@@ -27,6 +27,7 @@
       "ATTENDANCE_RECOGNITION.md",
       "ADVANCED_IDE.md",
       "paisley-ad/**",
+      "PAMELA-WEB-APP/**",
       "**/*.zip",
       "**/*.mp4"
     ],

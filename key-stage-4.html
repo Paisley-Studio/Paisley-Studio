@@ -178,7 +178,7 @@
       gap:0.5rem;
       font-size:.78rem;
       font-weight:700;
-      color:var(--brand-deep);
+      color:var(--brand-deep-text, var(--brand-deep));
       margin-bottom:.85rem;
       letter-spacing:.08em;
       text-transform:uppercase;
@@ -222,7 +222,7 @@
     .btn-ghost:hover { border-color:var(--brand); color:var(--brand); transform:translateY(-3px); }
 
     .link-underline {
-      position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep);
+      position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep-text, var(--brand-deep));
       padding-bottom:2px;
       text-transform:uppercase;
       letter-spacing:.06em;
@@ -493,7 +493,7 @@
       margin-top: .5rem;
       font-size: .7rem;
       font-weight: 700;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       background: var(--paper);
       padding: .2rem .7rem;
       border-radius: 12px;
@@ -619,7 +619,7 @@
     .fee-card .fee-amount-kes {
       font-size: 2.5rem;
       font-weight: 800;
-      color: var(--brand-deep);
+      color: var(--brand-deep-text, var(--brand-deep));
       margin: .2rem 0;
     }
     .fee-card .fee-amount-kes span {
@@ -820,6 +820,8 @@
     .final-cta .btn-primary { background:var(--brand); color:#fff; position:relative; z-index:1; }
     .final-cta .btn-primary:hover { background:var(--brand-soft); transform:translateY(-3px); box-shadow:0 10px 30px rgba(85,191,179,.3); }
   </style>
+  <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <script src="/js/ui/theme.js?v=1"></script>
 </head>
 <body>
 
