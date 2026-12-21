@@ -1,7 +1,7 @@
 // Paisley Studio Service Worker
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
-const CACHE_NAME = 'paisley-studio-v15-diary2'; // bumped: Guardian Diary cards, filters, exams by subject
+const CACHE_NAME = 'paisley-studio-v16-examchecker'; // bumped: JSON data (exam fees) is network-first
 const CACHE_URLS = ['./', './index.html'];
 
 // Hosts that must NEVER be intercepted by the service worker.
@@ -89,8 +89,9 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 5a) Network-first for scripts/styles so helper files (lms-helpers.js etc.) never go stale
-  if (/\.(js|css)(\?|$)/.test(new URL(url).pathname + new URL(url).search)) {
+  // 5a) Network-first for scripts/styles/data so helper files (lms-helpers.js etc.) and data
+  //     files (data/exam-fees.json) never go stale
+  if (/\.(js|css|json)(\?|$)/.test(new URL(url).pathname + new URL(url).search)) {
     event.respondWith(
       fetch(event.request)
         .then(response => {

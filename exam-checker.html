@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Checker: Fees, Dates and Timetable | Paisley Studio</title>
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ENF7YHKMDY"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-ENF7YHKMDY');
+</script>
+  <meta name="description" content="Paisley Studio Exam Checker. Choose your exam board and subjects to see Cambridge and Pearson Edexcel exam fees, paper dates and registration deadlines, then print your child's exam timetable." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://paisleystudio.online/exam-checker" />
+
+  <meta property="og:title" content="Exam Checker: Fees, Dates and Timetable | Paisley Studio" />
+  <meta property="og:description" content="See exam fees, paper dates and registration deadlines for Cambridge and Pearson Edexcel, and build your child's exam timetable." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://paisleystudio.online/exam-checker" />
+  <meta name="theme-color" content="#245F5A" />
+<link rel="manifest" href="/manifest.json" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Exam Checker | Paisley Studio" />
+  <meta name="twitter:description" content="Exam fees, paper dates and a printable timetable for your child's exams." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
+  <style>
+    :root {
+      --brand: #55BFB3;
+      --brand-deep: #245F5A;
+      --brand-soft: #7BCBC2;
+      --paper: #F1F9F7;
+      --surface: #FFFFFF;
+      --sage: #E5F2EF;
+      --ink: #263331;
+      --muted: #5A6E6A;
+      --line: rgba(38,51,49,.10);
+      --line-soft: rgba(38,51,49,.06);
+      --dark: #0F1A14;
+      --dark-line: rgba(255,255,255,.10);
+      --dark-muted: #8FA8A2;
+      --gold: #F5C842;
+      --danger: #C53030;
+      --ok: #2EB872;
+      --font: 'Quicksand', sans-serif;
+      --container: 1160px;
+      --pad: 7rem;
+      --pad-sm: 3.4rem;
+      --ease: cubic-bezier(.16,1,.3,1);
+    }
+
+    /* ===== Paisley motion (same as the public pages) ===== */
+    @keyframes slideInUp { from { opacity:0; transform:translateY(50px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes scaleIn { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+    @keyframes floatY { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-12px); } }
+    @keyframes cardIn { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+    @keyframes popIn { 0% { opacity:0; transform:scale(.9); } 60% { opacity:1; transform:scale(1.03); } 100% { transform:scale(1); } }
+    @keyframes pulseRing { 0% { box-shadow:0 0 0 0 rgba(85,191,179,.45); } 100% { box-shadow:0 0 0 12px rgba(85,191,179,0); } }
+    @keyframes shimmer { from { background-position:-400px 0; } to { background-position:400px 0; } }
+    .animate-slide-up { animation: slideInUp 0.7s var(--ease) both; }
+    .animate-scale { animation: scaleIn 0.7s var(--ease) both; }
+    .animate-float { animation: floatY 3s ease-in-out infinite; }
+
+    .reveal { opacity:0; transform:translateY(50px); transition:all 0.8s var(--ease); will-change:transform,opacity; }
+    .reveal.in { opacity:1; transform:translateY(0); }
+    .reveal-left { opacity:0; transform:translateX(-70px); transition:all 0.8s var(--ease); }
+    .reveal-left.in { opacity:1; transform:translateX(0); }
+    .reveal-scale { opacity:0; transform:scale(0.9); transition:all 0.8s var(--ease); }
+    .reveal-scale.in { opacity:1; transform:scale(1); }
+    @media(prefers-reduced-motion:reduce){
+      .reveal, .reveal-left, .reveal-scale { opacity:1; transform:none; transition:none; }
+      *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; transition-duration:.01ms !important; }
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { scroll-behavior:smooth; }
+    body { font-family:var(--font); color:var(--ink); background:var(--paper); -webkit-font-smoothing:antialiased; line-height:1.6; overflow-x:hidden; }
+    img { max-width:100%; display:block; }
+    a { color:inherit; text-decoration:none; }
+    ul { list-style:none; }
+    button, input, select { font-family:var(--font); }
+    button { cursor:pointer; }
+    h1,h2,h3,h4 { font-weight:800; letter-spacing:-.02em; color:var(--ink); }
+
+    .container { max-width:var(--container); margin:0 auto; padding:0 1.75rem; }
+    .section { padding:var(--pad) 0; position:relative; }
+    @media(max-width:900px){ .section { padding:var(--pad-sm) 0; } }
+
+    .section-label { display:inline-flex; align-items:center; gap:.5rem; font-size:.78rem; font-weight:700; color:var(--brand-deep); margin-bottom:.85rem; letter-spacing:.08em; text-transform:uppercase; }
+    .section-label i { color:var(--brand); font-size:.7rem; }
+    .section-heading { font-size:clamp(1.6rem,2.7vw,2.3rem); line-height:1.15; max-width:34rem; font-weight:800; }
+    .section-sub { color:var(--muted); font-size:1.02rem; max-width:36rem; margin-top:.9rem; }
+
+    .skip-link { position:absolute; left:-999px; top:0; background:var(--brand); color:#fff; padding:.7rem 1.1rem; z-index:2000; font-weight:600; }
+    .skip-link:focus { left:1rem; top:1rem; border-radius:4px; }
+
+    .btn { display:inline-flex; align-items:center; gap:.6rem; font-weight:700; font-size:.85rem; padding:.85rem 1.8rem; border-radius:50px; border:1px solid transparent; transition:all .4s cubic-bezier(.4,0,.2,1); cursor:pointer; text-transform:uppercase; letter-spacing:.06em; }
+    .btn-primary { background:var(--brand); color:#fff; }
+    .btn-primary:hover { background:var(--brand-deep); transform:translateY(-3px) scale(1.02); box-shadow:0 10px 30px rgba(85,191,179,.3); }
+    .btn-ghost { background:transparent; border-color:var(--line); color:var(--ink); }
+    .btn-ghost:hover { border-color:var(--brand); color:var(--brand); transform:translateY(-3px); }
+    .btn-sm { padding:.55rem 1.05rem; font-size:.7rem; }
+    .btn[disabled] { opacity:.45; pointer-events:none; }
+
+    .link-underline { position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep); padding-bottom:2px; text-transform:uppercase; letter-spacing:.06em; transition:all .3s ease; display:inline-flex; align-items:center; gap:.3rem; }
+    .link-underline::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:2px; background:var(--brand); transform:scaleX(1); transform-origin:left; transition:all .3s ease; }
+    .link-underline:hover::after { transform:scaleX(0); }
+    .link-underline:hover { color:var(--brand); }
+
+    /* ===== Header (homepage) ===== */
+    .site-header { position:fixed; top:0; left:0; right:0; z-index:1000; background:rgba(241,249,247,.92); backdrop-filter:blur(12px); border-bottom:1px solid transparent; transition:all .4s ease; }
+    .site-header.scrolled { border-bottom-color:var(--line); box-shadow:0 4px 20px rgba(0,0,0,.04); }
+    .header-inner { display:flex; align-items:center; justify-content:space-between; padding:1.15rem 0; gap:1rem; }
+    .logo { display:flex; align-items:center; gap:.7rem; }
+    .logo-img { width:100px; height:55px; border-radius:10px; object-fit:cover; flex-shrink:0; transition:all .3s ease; }
+    .logo:hover .logo-img { transform:scale(1.05) rotate(-4deg); }
+    .logo-word { font-weight:800; font-size:1.15rem; letter-spacing:-.01em; color:var(--ink); }
+    .logo-word span { display:block; font-size:.58rem; font-weight:600; letter-spacing:.1em; color:var(--muted); margin-top:-2px; text-transform:uppercase; }
+    .main-nav { display:flex; align-items:center; gap:1.5rem; flex-wrap:nowrap; }
+    .main-nav a { font-weight:700; font-size:.78rem; color:var(--ink); position:relative; padding:.3rem 0; text-transform:uppercase; letter-spacing:.06em; transition:all .3s ease; white-space:nowrap; }
+    .main-nav a::after { content:""; position:absolute; left:0; bottom:-2px; width:0; height:2px; background:var(--brand); transition:all .3s ease; }
+    .main-nav a:hover::after, .main-nav a.active::after { width:100%; }
+    .main-nav a:hover, .main-nav a.active { color:var(--brand); }
+    .header-cta { display:flex; align-items:center; gap:1rem; flex-shrink:0; }
+    .nav-toggle { display:none; background:none; border:none; font-size:1.4rem; color:var(--ink); }
+    .mobile-nav { position:fixed; inset:0; background:var(--paper); z-index:1100; display:flex; flex-direction:column; padding:1.5rem 1.75rem; transform:translateX(100%); transition:transform .32s cubic-bezier(.4,0,.2,1); overflow-y:auto; }
+    .mobile-nav.open { transform:translateX(0); }
+    .mobile-nav .close-btn { align-self:flex-end; background:none; border:none; font-size:1.6rem; color:var(--ink); }
+    .mobile-nav a { font-size:1.1rem; font-weight:600; padding:.8rem 0; border-bottom:1px solid var(--line); color:var(--ink); }
+    .mobile-cta-group { display:flex; flex-direction:column; gap:.4rem; margin-top:1rem; }
+    .mobile-cta-group a { border:none; }
+    .mobile-cta-group .btn { justify-content:center; margin-top:.6rem; }
+    @media(max-width:1080px){ .main-nav, .header-cta { display:none; } .nav-toggle { display:block; } }
+
+    /* ===== Hero ===== */
+    .page-hero { padding-top:8.5rem; padding-bottom:4.5rem; background:linear-gradient(180deg, var(--paper) 0%, var(--sage) 100%); position:relative; overflow:hidden; }
+    .page-hero::before { content:''; position:absolute; top:-40%; right:-15%; width:560px; height:560px; background:radial-gradient(circle, rgba(85,191,179,0.10), transparent 70%); border-radius:50%; pointer-events:none; }
+    .hero-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:3rem; align-items:center; position:relative; z-index:1; }
+    @media(max-width:900px){ .hero-grid { grid-template-columns:1fr; gap:2.2rem; } }
+    .page-hero h1 { font-size:clamp(2.3rem,4.4vw,3.5rem); line-height:1.08; }
+    .page-hero h1 .highlight { color:var(--brand); position:relative; }
+    .page-hero h1 .highlight::after { content:''; position:absolute; bottom:2px; left:0; right:0; height:8px; background:rgba(85,191,179,.2); border-radius:4px; z-index:-1; }
+    .page-hero p.lead { color:var(--muted); font-size:1.05rem; max-width:34rem; margin-top:1rem; line-height:1.7; }
+    .hero-actions { display:flex; gap:1rem; margin-top:2rem; flex-wrap:wrap; }
+    .hero-card { background:var(--surface); border:1px solid var(--line-soft); border-radius:18px; padding:1.6rem; box-shadow:0 24px 60px rgba(36,95,90,.10); position:relative; }
+    .hero-card h3 { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; color:var(--brand-deep); display:flex; align-items:center; gap:.5rem; }
+    .hero-card h3 i { color:var(--brand); }
+    .hero-stats { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin-top:1rem; }
+    .hero-stat { background:var(--paper); border-radius:12px; padding:.9rem 1rem; }
+    .hero-stat b { display:block; font-size:1.55rem; font-weight:800; color:var(--ink); line-height:1.1; }
+    .hero-stat span { font-size:.78rem; color:var(--muted); font-weight:600; }
+    .hero-steps { margin-top:1.1rem; display:flex; flex-direction:column; gap:.55rem; }
+    .hero-steps li { display:flex; gap:.7rem; align-items:center; font-size:.9rem; font-weight:600; }
+    .hero-steps li i { width:30px; height:30px; border-radius:50%; background:var(--sage); color:var(--brand-deep); display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; flex-shrink:0; }
+    .hero-badge { position:absolute; top:-14px; right:18px; background:var(--brand-deep); color:#fff; font-size:.7rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:.35rem .8rem; border-radius:50px; display:inline-flex; gap:.4rem; align-items:center; }
+
+    /* ===== Steps ===== */
+    .step-head { display:flex; align-items:center; gap:.9rem; margin-bottom:1.3rem; }
+    .step-num { width:38px; height:38px; border-radius:50%; background:var(--brand); color:#fff; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 8px 20px rgba(85,191,179,.35); }
+    .step-head h2 { font-size:clamp(1.3rem,2.2vw,1.65rem); }
+    .step-head p { color:var(--muted); font-size:.9rem; }
+
+    .where-row { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:1.2rem; }
+    .field { display:flex; flex-direction:column; gap:.35rem; }
+    .field label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .select, .input { appearance:none; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.75rem 1rem; font-size:.95rem; font-weight:600; color:var(--ink); transition:border-color .3s ease, box-shadow .3s ease; }
+    .select { padding-right:2.4rem; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23245F5A' stroke-width='2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 1rem center; min-width:220px; }
+    .select:focus, .input:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px rgba(85,191,179,.15); }
+
+    .boards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+    @media(max-width:860px){ .boards { grid-template-columns:1fr; } }
+    .board-card { --bc:#0F766E; --bs:#E6F1EF; --bl:#BFD9D5; text-align:left; background:var(--surface); border:2px solid var(--line-soft); border-radius:16px; padding:1.25rem 1.3rem; display:flex; flex-direction:column; gap:.6rem; transition:all .4s var(--ease); position:relative; overflow:hidden; animation:cardIn .6s var(--ease) both; }
+    .board-card::before { content:''; position:absolute; inset:0 0 auto 0; height:4px; background:var(--bc); transform:scaleX(0); transform-origin:left; transition:transform .5s var(--ease); }
+    .board-card:hover:not([disabled]) { transform:translateY(-4px); box-shadow:0 14px 34px rgba(36,95,90,.10); border-color:var(--bl); }
+    .board-card.on { border-color:var(--bc); box-shadow:0 14px 34px rgba(36,95,90,.12); }
+    .board-card.on::before { transform:scaleX(1); }
+    .board-card[disabled] { opacity:.55; cursor:not-allowed; }
+    .board-top { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+    .board-icon { width:44px; height:44px; border-radius:12px; background:var(--bs); color:var(--bc); display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; }
+    .board-check { width:26px; height:26px; border-radius:50%; border:2px solid var(--line); display:inline-flex; align-items:center; justify-content:center; color:transparent; font-size:.7rem; transition:all .3s ease; }
+    .board-card.on .board-check { background:var(--bc); border-color:var(--bc); color:#fff; animation:popIn .4s var(--ease); }
+    .board-card h3 { font-size:1.08rem; }
+    .board-meta { font-size:.82rem; color:var(--muted); font-weight:600; display:flex; flex-wrap:wrap; gap:.35rem .9rem; }
+    .board-meta i { color:var(--bc); margin-right:.25rem; }
+
+    .chip { display:inline-flex; align-items:center; gap:.3rem; padding:.16rem .6rem; border-radius:99px; font-size:.68rem; font-weight:800; background:#E6F1EF; color:#245F5A; border:1px solid #BFD9D5; white-space:nowrap; }
+    .chip.b-edexcel { background:#FDECEC; color:#9B2C2C; border-color:#F2C4C4; }
+    .chip.b-oxford_aqa { background:#F1ECFB; color:#5B3A9E; border-color:#D8CBF2; }
+    .chip.soft { background:var(--paper); color:var(--muted); border-color:var(--line); }
+    .chip.warn { background:#FFF6DD; color:#8A6100; border-color:#F3DE9D; }
+    .dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:#0F766E; flex-shrink:0; }
+    .dot.b-edexcel { background:#C53030; } .dot.b-oxford_aqa { background:#6B3FC4; }
+
+    /* deadlines */
+    .deadlines { margin-top:1.3rem; background:var(--surface); border:1px solid var(--line-soft); border-radius:16px; padding:1.2rem 1.4rem; }
+    .deadlines-head { display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:.92rem; flex-wrap:wrap; }
+    .deadlines-head i { color:var(--brand); }
+    .track { display:flex; margin-top:1.1rem; position:relative; }
+    .track::before { content:''; position:absolute; top:9px; left:9px; right:9px; height:3px; background:var(--sage); border-radius:3px; }
+    .track-step { flex:1; position:relative; padding-right:.6rem; }
+    .track-step .node { display:block; width:20px; height:20px; border-radius:50%; background:var(--surface); border:3px solid var(--brand-soft); position:relative; z-index:1; }
+    .track-step.past .node { background:var(--brand-soft); }
+    .track-step.now .node { background:var(--brand); border-color:var(--brand); animation:pulseRing 1.6s ease-out infinite; }
+    .track-step b { display:block; font-size:.86rem; margin-top:.5rem; }
+    .track-step span { font-size:.76rem; color:var(--muted); font-weight:600; }
+    .track-step.now b { color:var(--brand-deep); }
+    @media(max-width:600px){ .track { flex-direction:column; gap:.8rem; } .track::before { top:9px; bottom:9px; left:9px; right:auto; width:3px; height:auto; } .track-step { display:grid; grid-template-columns:20px 1fr; column-gap:.7rem; } .track-step b { margin-top:0; } .track-step span { grid-column:2; } }
+
+    /* ===== Checker layout ===== */
+    .checker { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:1.6rem; align-items:start; }
+    @media(max-width:1080px){ .checker { grid-template-columns:1fr; } }
+    .toolbar { display:flex; gap:.8rem; flex-wrap:wrap; align-items:center; margin-bottom:1.1rem; }
+    .pills { display:flex; gap:.45rem; flex-wrap:wrap; }
+    .pill { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:50px; padding:.5rem 1rem; font-size:.8rem; font-weight:700; transition:all .3s ease; display:inline-flex; align-items:center; gap:.4rem; }
+    .pill small { font-weight:700; color:var(--muted); font-size:.7rem; }
+    .pill:hover { border-color:var(--brand); color:var(--brand-deep); }
+    .pill.on { background:var(--brand-deep); border-color:var(--brand-deep); color:#fff; }
+    .pill.on small { color:rgba(255,255,255,.7); }
+    .search { position:relative; flex:1; min-width:220px; }
+    .search i { position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--muted); font-size:.85rem; }
+    .search .input { width:100%; padding-left:2.5rem; }
+
+    .subjects { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:.9rem; }
+    .subject-card { text-align:left; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:1rem 1.1rem; display:flex; flex-direction:column; gap:.45rem; transition:all .35s var(--ease); animation:cardIn .5s var(--ease) both; position:relative; }
+    .subject-card:hover { transform:translateY(-4px); box-shadow:0 12px 30px rgba(85,191,179,.14); border-color:var(--brand); }
+    .subject-card h4 { font-size:1rem; line-height:1.25; padding-right:1.6rem; }
+    .subject-card .codes { font-size:.75rem; font-weight:700; color:var(--muted); letter-spacing:.03em; }
+    .subject-card .price { font-size:.82rem; color:var(--muted); font-weight:600; margin-top:auto; }
+    .subject-card .price b { font-size:1.05rem; color:var(--ink); font-weight:800; }
+    .subject-card .row { display:flex; gap:.35rem; flex-wrap:wrap; align-items:center; }
+    .subject-card .in-plan { position:absolute; top:.9rem; right:.9rem; width:24px; height:24px; border-radius:50%; background:var(--ok); color:#fff; font-size:.68rem; display:inline-flex; align-items:center; justify-content:center; animation:popIn .4s var(--ease); }
+    .empty { grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--muted); background:var(--surface); border:1px dashed var(--line); border-radius:14px; }
+    .empty i { font-size:1.8rem; color:var(--brand-soft); display:block; margin-bottom:.6rem; }
+    .skeleton { height:128px; border-radius:14px; background:linear-gradient(90deg, #fff 0%, var(--sage) 50%, #fff 100%); background-size:800px 100%; animation:shimmer 1.3s linear infinite; }
+
+    /* ===== Plan panel ===== */
+    .plan { position:sticky; top:96px; background:var(--surface); border:1px solid var(--line-soft); border-radius:18px; box-shadow:0 18px 50px rgba(36,95,90,.08); overflow:hidden; display:flex; flex-direction:column; max-height:calc(100vh - 120px); }
+    .plan-head { flex-shrink:0; background:var(--brand-deep); color:#fff; padding:1.1rem 1.25rem; position:relative; overflow:hidden; }
+    .plan-head::after { content:''; position:absolute; right:-40px; top:-60px; width:180px; height:180px; border-radius:50%; background:radial-gradient(circle, rgba(123,203,194,.35), transparent 70%); }
+    .plan-head h3 { color:#fff; font-size:1.05rem; display:flex; align-items:center; gap:.5rem; }
+    .plan-head p { font-size:.78rem; color:rgba(255,255,255,.75); margin-top:.15rem; }
+    .plan-total { margin-top:.8rem; display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; position:relative; z-index:1; }
+    .plan-total span { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:rgba(255,255,255,.75); font-weight:700; }
+    .plan-total b { font-size:1.6rem; font-weight:800; }
+    .plan-close { display:none; position:absolute; right:1rem; top:1rem; z-index:2; background:rgba(255,255,255,.14); border:none; color:#fff; width:34px; height:34px; border-radius:50%; }
+    .plan-body { padding:1rem 1.1rem; overflow-y:auto; flex:1; min-height:120px; }
+    .plan-empty { text-align:center; color:var(--muted); font-size:.88rem; padding:1.4rem .5rem; }
+    .plan-empty i { font-size:1.6rem; color:var(--brand-soft); display:block; margin-bottom:.5rem; animation:floatY 3s ease-in-out infinite; }
+    .plan-item { display:grid; grid-template-columns:auto 1fr auto auto; gap:.6rem; align-items:center; padding:.65rem 0; border-bottom:1px solid var(--line-soft); animation:cardIn .45s var(--ease) both; }
+    .plan-item:last-child { border-bottom:none; }
+    .plan-item .t { font-weight:700; font-size:.86rem; line-height:1.25; }
+    .plan-item .t small { display:block; color:var(--muted); font-weight:600; font-size:.72rem; }
+    .plan-item .f { font-weight:800; font-size:.84rem; white-space:nowrap; }
+    .icon-btn { background:none; border:none; color:var(--muted); width:28px; height:28px; border-radius:50%; transition:all .25s ease; display:inline-flex; align-items:center; justify-content:center; }
+    .icon-btn:hover { background:#FDECEC; color:var(--danger); }
+    .plan-facts { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.9rem; }
+    .plan-facts div { background:var(--paper); border-radius:10px; padding:.55rem .7rem; font-size:.74rem; color:var(--muted); font-weight:600; }
+    .plan-facts b { display:block; color:var(--ink); font-size:.92rem; }
+    .plan-note { margin-top:.8rem; font-size:.78rem; color:var(--muted); background:#FFF6DD; border-radius:10px; padding:.6rem .75rem; display:flex; gap:.5rem; }
+    .plan-note i { color:#B7860B; margin-top:.15rem; }
+    .plan-foot { flex-shrink:0; padding:1rem 1.1rem; border-top:1px solid var(--line-soft); display:flex; flex-direction:column; gap:.6rem; background:var(--surface); }
+    .plan-foot .input { width:100%; font-size:.85rem; padding:.6rem .85rem; }
+    .plan-actions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+    .plan-actions .btn { justify-content:center; padding:.6rem .6rem; font-size:.68rem; }
+    .plan-actions .wide { grid-column:1/-1; }
+    .plan-fab { display:none; }
+    @media(max-width:1080px){
+      .plan { position:fixed; left:0; right:0; bottom:0; top:auto; z-index:1200; border-radius:22px 22px 0 0; max-height:86vh; transform:translateY(105%); transition:transform .45s var(--ease); }
+      .plan.open { transform:translateY(0); }
+      .plan-close { display:inline-flex; align-items:center; justify-content:center; }
+      .plan-fab { display:flex; position:fixed; left:1rem; right:1rem; bottom:1rem; z-index:1150; background:var(--brand-deep); color:#fff; border:none; border-radius:50px; padding:.85rem 1.2rem; align-items:center; justify-content:space-between; font-weight:700; box-shadow:0 14px 34px rgba(15,26,20,.3); transition:transform .4s var(--ease); }
+      .plan-fab b { font-weight:800; }
+      .plan-fab.bump { animation:popIn .45s var(--ease); }
+      body.sheet-open .plan-fab { transform:translateY(160%); }
+    }
+    .scrim { position:fixed; inset:0; background:rgba(15,26,20,.45); backdrop-filter:blur(3px); z-index:1190; opacity:0; visibility:hidden; transition:all .35s ease; }
+    .scrim.on { opacity:1; visibility:visible; }
+
+    /* ===== Subject drawer ===== */
+    .drawer { position:fixed; top:0; right:0; bottom:0; width:min(560px,100%); background:var(--paper); z-index:1300; transform:translateX(102%); transition:transform .5s var(--ease); display:flex; flex-direction:column; box-shadow:-20px 0 60px rgba(15,26,20,.18); }
+    .drawer.open { transform:none; }
+    .drawer-head { background:var(--surface); padding:1.3rem 1.4rem 1.1rem; border-bottom:1px solid var(--line-soft); }
+    .drawer-head .top { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; }
+    .drawer-head h3 { font-size:1.35rem; line-height:1.2; margin-top:.45rem; }
+    .drawer-head p { font-size:.84rem; color:var(--muted); margin-top:.5rem; }
+    .round-btn { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); display:inline-flex; align-items:center; justify-content:center; transition:all .3s ease; flex-shrink:0; }
+    .round-btn:hover { border-color:var(--brand); color:var(--brand); transform:rotate(90deg); }
+    .drawer-body { overflow-y:auto; padding:1.1rem 1.4rem 6rem; flex:1; }
+    .unit-title { font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--brand-deep); margin:1.1rem 0 .55rem; display:flex; align-items:center; gap:.5rem; }
+    .unit-title:first-child { margin-top:0; }
+    .opt { background:var(--surface); border:2px solid var(--line-soft); border-radius:14px; padding:1rem 1.1rem; margin-bottom:.7rem; transition:all .35s var(--ease); animation:cardIn .45s var(--ease) both; }
+    .opt:hover { border-color:var(--bl,#BFD9D5); }
+    .opt.chosen { border-color:var(--ok); box-shadow:0 10px 26px rgba(46,184,114,.12); }
+    .opt-top { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; }
+    .opt-code { font-weight:800; font-size:.98rem; }
+    .opt-code small { display:block; font-weight:600; color:var(--muted); font-size:.74rem; }
+    .opt-fee { text-align:right; font-weight:800; font-size:1.12rem; white-space:nowrap; }
+    .opt-fee small { display:block; font-size:.68rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .opt-fee.zero { font-size:.82rem; color:var(--muted); }
+    .tags { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.55rem; }
+    .papers { margin-top:.7rem; display:flex; flex-direction:column; gap:.35rem; }
+    .paper { display:grid; grid-template-columns:auto 1fr auto; gap:.55rem; align-items:center; font-size:.82rem; padding:.45rem .6rem; background:var(--paper); border-radius:9px; }
+    .paper i { color:var(--brand); font-size:.78rem; }
+    .paper .when { font-weight:700; color:var(--brand-deep); font-size:.76rem; white-space:nowrap; text-align:right; }
+    .paper .when.tbc { color:var(--muted); }
+    .opt-actions { display:flex; gap:.5rem; margin-top:.85rem; flex-wrap:wrap; }
+    .btn-add { background:var(--brand); color:#fff; }
+    .btn-add:hover { background:var(--brand-deep); transform:translateY(-2px); }
+    .btn-added { background:var(--ok); color:#fff; }
+    .btn-added:hover { background:var(--danger); }
+    .btn-cmp { background:transparent; border-color:var(--line); color:var(--ink); }
+    .btn-cmp.on { border-color:var(--brand-deep); color:var(--brand-deep); background:var(--sage); }
+    .hint { background:var(--surface); border-left:3px solid var(--brand); border-radius:8px; padding:.7rem .9rem; font-size:.82rem; color:var(--muted); margin-bottom:1rem; display:flex; gap:.6rem; }
+    .hint i { color:var(--brand); margin-top:.2rem; }
+
+    /* ===== Timetable ===== */
+    .tt-tools { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin:1.6rem 0 1.2rem; }
+    .seg { display:inline-flex; background:var(--surface); border:1px solid var(--line); border-radius:50px; padding:4px; }
+    .seg button { border:none; background:none; padding:.5rem 1.1rem; border-radius:50px; font-weight:700; font-size:.78rem; color:var(--muted); transition:all .3s ease; display:inline-flex; gap:.4rem; align-items:center; }
+    .seg button.on { background:var(--brand-deep); color:#fff; }
+    .tt-empty { text-align:center; padding:3.5rem 1rem; background:var(--surface); border:1px dashed var(--line); border-radius:16px; color:var(--muted); }
+    .tt-empty i { font-size:2rem; color:var(--brand-soft); display:block; margin-bottom:.7rem; }
+    .tt-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; margin-bottom:1.3rem; }
+    @media(max-width:760px){ .tt-summary { grid-template-columns:1fr 1fr; } }
+    .tt-summary div { background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:.9rem 1rem; animation:cardIn .5s var(--ease) both; }
+    .tt-summary b { display:block; font-size:1.25rem; font-weight:800; }
+    .tt-summary span { font-size:.76rem; color:var(--muted); font-weight:600; }
+    .tt-summary .bad b { color:var(--danger); }
+    .tt-month { font-size:.8rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--brand-deep); margin:1.4rem 0 .6rem; display:flex; align-items:center; gap:.6rem; }
+    .tt-month::after { content:''; flex:1; height:1px; background:var(--line); }
+    .tt-head, .tt-row { display:grid; grid-template-columns:110px 1fr 1fr; gap:.6rem; }
+    .tt-head { font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; font-weight:800; color:var(--muted); padding:0 .2rem .3rem; }
+    .tt-head i { color:var(--brand); margin-right:.3rem; }
+    .tt-row { margin-bottom:.6rem; animation:cardIn .45s var(--ease) both; }
+    .tt-date { background:var(--brand-deep); color:#fff; border-radius:12px; padding:.6rem .7rem; display:flex; flex-direction:column; justify-content:center; line-height:1.15; }
+    .tt-date b { font-size:1.4rem; font-weight:800; }
+    .tt-date span { font-size:.72rem; color:rgba(255,255,255,.8); font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .tt-cell { background:var(--surface); border:1px solid var(--line-soft); border-radius:12px; padding:.55rem .65rem; display:flex; flex-direction:column; gap:.4rem; min-height:58px; }
+    .tt-cell.free { background:transparent; border-style:dashed; }
+    .tt-cell.clash { border:2px solid var(--danger); background:#FFF7F7; }
+    .tt-paper { border-left:4px solid #0F766E; padding:.15rem 0 .15rem .55rem; font-size:.8rem; line-height:1.3; }
+    .tt-paper.b-edexcel { border-left-color:#C53030; } .tt-paper.b-oxford_aqa { border-left-color:#6B3FC4; }
+    .tt-paper b { display:block; font-size:.84rem; }
+    .tt-paper small { color:var(--muted); font-weight:600; }
+    .clash-tag { align-self:flex-start; background:var(--danger); color:#fff; font-size:.64rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:.12rem .5rem; border-radius:50px; display:inline-flex; gap:.3rem; align-items:center; }
+    @media(max-width:640px){ .tt-head { display:none; } .tt-row { grid-template-columns:1fr; } .tt-date { flex-direction:row; gap:.6rem; align-items:baseline; } .tt-cell.free { display:none; } .tt-cell::before { content:attr(data-slot); font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); } }
+
+    .cal { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:1.2rem; }
+    .cal-month { background:var(--surface); border:1px solid var(--line-soft); border-radius:16px; padding:1rem; animation:cardIn .5s var(--ease) both; }
+    .cal-month h4 { font-size:1rem; margin-bottom:.6rem; display:flex; justify-content:space-between; }
+    .cal-month h4 small { font-size:.74rem; color:var(--muted); font-weight:700; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+    .cal-dow { font-size:.64rem; font-weight:800; color:var(--muted); text-align:center; text-transform:uppercase; padding-bottom:.2rem; }
+    .cal-day { min-width:0; overflow:hidden; min-height:54px; border-radius:8px; background:var(--paper); padding:.25rem; font-size:.7rem; font-weight:700; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
+    .cal-day.out { background:transparent; }
+    .cal-day.has { background:var(--sage); color:var(--ink); }
+    .cal-day.clash { box-shadow:inset 0 0 0 2px var(--danger); }
+    .cal-day i { font-style:normal; display:block; border-radius:4px; padding:1px 3px; font-size:.58rem; color:#fff; background:#0F766E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cal-day i.b-edexcel { background:#C53030; } .cal-day i.b-oxford_aqa { background:#6B3FC4; }
+
+    .undated { margin-top:1.4rem; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:1rem 1.2rem; }
+    .undated h4 { font-size:.92rem; display:flex; gap:.5rem; align-items:center; }
+    .undated h4 i { color:var(--brand); }
+    .undated p { font-size:.8rem; color:var(--muted); margin:.2rem 0 .6rem; }
+    .undated li { font-size:.84rem; padding:.35rem 0; border-bottom:1px solid var(--line-soft); display:flex; gap:.6rem; align-items:center; }
+    .undated li:last-child { border-bottom:none; }
+
+    /* ===== Compare ===== */
+    .cmp-bar { position:fixed; left:50%; bottom:1.2rem; transform:translate(-50%,180%); z-index:1350; background:var(--dark); color:#fff; border-radius:50px; padding:.55rem .6rem .55rem 1.2rem; display:flex; align-items:center; gap:.8rem; box-shadow:0 18px 40px rgba(15,26,20,.35); transition:transform .5s var(--ease); max-width:calc(100% - 2rem); }
+    .cmp-bar.on { transform:translate(-50%,0); }
+    .cmp-bar .lbl { font-size:.78rem; font-weight:700; color:var(--dark-muted); white-space:nowrap; }
+    .cmp-chips { display:flex; gap:.35rem; overflow-x:auto; scrollbar-width:none; }
+    .cmp-chips::-webkit-scrollbar { display:none; }
+    .cmp-chips span { background:rgba(255,255,255,.1); border-radius:50px; padding:.25rem .65rem; font-size:.74rem; font-weight:700; white-space:nowrap; display:inline-flex; gap:.35rem; align-items:center; }
+    .cmp-chips button { background:none; border:none; color:var(--dark-muted); font-size:.7rem; }
+    @media(max-width:1080px){ .cmp-bar { bottom:5rem; } body.plan-open .cmp-bar { transform:translate(-50%,300%); } }
+    @media(max-width:520px){ .cmp-bar .lbl { display:none; } .cmp-bar { padding-left:.6rem; } }
+    .modal { position:fixed; inset:0; z-index:1400; display:flex; align-items:center; justify-content:center; padding:1rem; visibility:hidden; }
+    .modal.open { visibility:visible; }
+    .modal .scrim { z-index:0; }
+    .modal.open .scrim { opacity:1; visibility:visible; }
+    .modal-card { position:relative; z-index:1; background:var(--paper); border-radius:20px; width:min(1100px,100%); max-height:90vh; overflow:auto; transform:translateY(30px) scale(.97); opacity:0; transition:all .45s var(--ease); }
+    .modal.open .modal-card { transform:none; opacity:1; }
+    .modal-head { position:sticky; top:0; background:var(--surface); padding:1.1rem 1.4rem; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line-soft); z-index:2; }
+    .modal-head h3 { font-size:1.2rem; display:flex; gap:.5rem; align-items:center; }
+    .modal-head h3 i { color:var(--brand); }
+    .cmp-grid { display:grid; gap:1rem; padding:1.3rem 1.4rem 1.6rem; }
+    .cmp-col { background:var(--surface); border:1px solid var(--line-soft); border-radius:16px; padding:1.1rem; display:flex; flex-direction:column; gap:.7rem; animation:cardIn .5s var(--ease) both; }
+    .cmp-col h4 { font-size:1.05rem; line-height:1.25; }
+    .cmp-fee { font-size:1.5rem; font-weight:800; }
+    .cmp-fee.best { color:var(--ok); }
+    .cmp-kv { display:flex; justify-content:space-between; font-size:.82rem; padding:.35rem 0; border-bottom:1px solid var(--line-soft); gap:.6rem; }
+    .cmp-kv span { color:var(--muted); font-weight:600; }
+    .cmp-kv b { text-align:right; }
+
+    /* toast */
+    .toast { position:fixed; left:50%; top:96px; transform:translate(-50%,-30px); opacity:0; z-index:1500; background:var(--ink); color:#fff; border-radius:50px; padding:.7rem 1.2rem; font-size:.85rem; font-weight:700; display:flex; align-items:center; gap:.55rem; transition:all .45s var(--ease); pointer-events:none; box-shadow:0 14px 30px rgba(15,26,20,.25); max-width:calc(100% - 2rem); }
+    .toast.on { transform:translate(-50%,0); opacity:1; }
+    .toast i { color:var(--brand-soft); }
+
+    .source { margin-top:2.2rem; display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+    @media(max-width:860px){ .source { grid-template-columns:1fr; } }
+    .source div { background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:1.1rem 1.2rem; font-size:.86rem; color:var(--muted); }
+    .source b { display:flex; align-items:center; gap:.5rem; color:var(--ink); font-size:.92rem; margin-bottom:.3rem; }
+    .source b i { color:var(--brand); }
+
+    /* ===== CTA + footer (same as the public pages) ===== */
+    .final-cta { background:var(--brand-deep); color:#fff; border-radius:14px; padding:3.4rem 2.5rem; margin:0 auto; max-width:var(--container); display:flex; align-items:center; justify-content:space-between; gap:2rem; flex-wrap:wrap; position:relative; overflow:hidden; }
+    .final-cta::before { content:''; position:absolute; top:-50%; right:-20%; width:400px; height:400px; background:radial-gradient(circle,rgba(85,191,179,0.06),transparent); border-radius:50%; pointer-events:none; }
+    .final-cta h2 { color:#fff; font-size:clamp(1.5rem,2.6vw,2rem); max-width:28rem; position:relative; z-index:1; }
+    .final-cta p { color:rgba(255,255,255,.78); margin-top:.6rem; max-width:28rem; font-size:.96rem; position:relative; z-index:1; }
+    .final-cta .btn-primary:hover { background:var(--brand-soft); }
+    .site-footer { background:#0A1410; color:var(--dark-muted); padding:3.6rem 0 1.6rem; border-top:3px solid var(--brand); }
+    .footer-top { display:grid; grid-template-columns:2fr 1fr 1fr 1.5fr; gap:2.5rem; padding-bottom:2.6rem; border-bottom:1px solid var(--dark-line); }
+    @media(max-width:900px){ .footer-top { grid-template-columns:1fr 1fr; } }
+    @media(max-width:560px){ .footer-top { grid-template-columns:1fr; } }
+    .footer-brand .logo-word { color:#fff; }
+    .footer-brand .logo-word span { color:var(--dark-muted); }
+    .footer-brand p { margin-top:1rem; max-width:22rem; font-size:.9rem; }
+    .contact-info { margin-top:1.2rem; display:flex; flex-direction:column; gap:.5rem; }
+    .contact-info a { color:var(--dark-muted); font-size:.88rem; display:flex; align-items:center; gap:.6rem; transition:all .3s ease; }
+    .contact-info a:hover { color:var(--brand-soft); }
+    .contact-info a i { color:var(--brand); width:20px; }
+    .footer-col h6 { color:#fff; font-size:.78rem; font-weight:700; margin-bottom:1rem; text-transform:uppercase; letter-spacing:.08em; }
+    .footer-col a { display:block; color:var(--dark-muted); font-size:.9rem; padding:.32rem 0; transition:all .3s ease; }
+    .footer-col a:hover { color:var(--brand-soft); padding-left:.25rem; }
+    .footer-bottom { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.6rem; padding-top:1.6rem; font-size:.82rem; }
+    .scroll-top-btn { position:fixed; bottom:24px; right:24px; z-index:999; width:48px; height:48px; border-radius:50%; background:var(--brand); color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:1.2rem; box-shadow:0 10px 30px rgba(85,191,179,.3); opacity:0; visibility:hidden; transform:translateY(14px); transition:all .4s ease; }
+    .scroll-top-btn.visible { opacity:1; visibility:visible; transform:translateY(0); }
+    .scroll-top-btn:hover { background:var(--brand-deep); transform:translateY(-3px) scale(1.05); }
+    @media(max-width:1080px){ .scroll-top-btn { display:none; } }
+
+    /* ===== Printout (letterhead like the exam timetable and report cards) ===== */
+    #printSheet { display:none; }
+    @media print {
+      @page { size:A4; margin:12mm; }
+      body { background:#fff; }
+      body > *:not(#printSheet) { display:none !important; }
+      #printSheet { display:block; font-family:var(--font); color:#1d2725; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+    .ps-head { background:#245F5A; color:#fff; border-radius:10px; padding:14px 18px; display:flex; align-items:center; gap:16px; }
+    .ps-logo { background:#fff; border-radius:8px; padding:6px 10px; }
+    .ps-logo img { height:40px; width:auto; }
+    .ps-head h1 { color:#fff; font-size:20px; letter-spacing:0; }
+    .ps-head p { font-size:11px; color:rgba(255,255,255,.85); }
+    .ps-meta { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }
+    .ps-meta div { border:1px solid #D7E6E3; border-radius:8px; padding:6px 9px; font-size:10px; color:#5A6E6A; }
+    .ps-meta b { display:block; font-size:12.5px; color:#1d2725; }
+    .ps-h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#245F5A; margin:14px 0 6px; }
+    .ps-table { width:100%; border-collapse:collapse; font-size:10.5px; }
+    .ps-table th { background:#E5F2EF; color:#245F5A; text-align:left; padding:5px 7px; font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; }
+    .ps-table td { padding:5px 7px; border-bottom:1px solid #E3ECEA; vertical-align:top; }
+    .ps-table tr { page-break-inside:avoid; }
+    .ps-table .num { text-align:right; white-space:nowrap; }
+    .ps-table tfoot td { font-weight:800; font-size:12px; border-top:2px solid #245F5A; border-bottom:none; }
+    .ps-clash { color:#C53030; font-weight:800; }
+    .ps-foot { margin-top:14px; font-size:9px; color:#5A6E6A; border-top:1px solid #D7E6E3; padding-top:6px; }
+  </style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    <a href="index.html" class="logo" aria-label="Paisley Studio home">
+      <img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="Paisley Studio Logo" class="logo-img" width="38" height="38">
+      <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Primary">
+      <a href="subjects.html">Subjects</a>
+      <a href="academic-calendar.html">Academic Calendar</a>
+      <a href="exam-checker.html" class="active" aria-current="page">Exam Checker</a>
+      <a href="why-paisley.html">Why Paisley</a>
+    </nav>
+    <div class="header-cta">
+      <a href="parent/index.html" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
+      <a href="programmes.html" class="btn btn-primary">Explore</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"><i class="fas fa-bars"></i></button>
+  </div>
+</header>
+
+<!-- ===== MOBILE NAV ===== -->
+<div class="mobile-nav" id="mobileNav">
+  <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
+  <a href="subjects.html">Subjects</a>
+  <a href="key-stage-2.html">Key Stage 2</a>
+  <a href="key-stage-3.html">Key Stage 3</a>
+  <a href="key-stage-4.html">Key Stage 4</a>
+  <a href="key-stage-5.html">Key Stage 5</a>
+  <a href="academic-calendar.html">Academic Calendar</a>
+  <a href="exam-checker.html">Exam Checker</a>
+  <a href="why-paisley.html">Why Paisley</a>
+  <div class="mobile-cta-group">
+    <a href="student/index.html" class="link-underline"><i class="fas fa-user-graduate"></i> Student Login</a>
+    <a href="parent/index.html" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
+    <a href="programmes.html" class="btn btn-primary">Explore</a>
+  </div>
+</div>
+
+<main id="main-content">
+
+  <!-- ===== HERO ===== -->
+  <section class="page-hero">
+    <div class="container hero-grid">
+      <div class="animate-slide-up">
+        <span class="section-label"><i class="fas fa-clipboard-check"></i> Exam Checker</span>
+        <h1>Exam fees and dates, <span class="highlight">in one place</span>.</h1>
+        <p class="lead">Choose your child's exam board and subjects. See what each exam costs, when every paper sits and when registration closes, then print the plan or turn it into a timetable.</p>
+        <div class="hero-actions">
+          <a href="#checker" class="btn btn-primary"><i class="fas fa-arrow-down"></i> Start checking</a>
+          <a href="#timetable" class="btn btn-ghost"><i class="fas fa-calendar-days"></i> My timetable</a>
+        </div>
+      </div>
+      <div class="hero-card animate-scale" style="animation-delay:.15s">
+        <span class="hero-badge"><i class="fas fa-rotate"></i> <span id="heroUpdated">Live prices</span></span>
+        <h3><i class="fas fa-chart-simple"></i> What is inside</h3>
+        <div class="hero-stats">
+          <div class="hero-stat"><b id="statOptions">…</b><span>exam options priced</span></div>
+          <div class="hero-stat"><b id="statSubjects">…</b><span>subjects</span></div>
+          <div class="hero-stat"><b id="statBoards">…</b><span>exam boards</span></div>
+          <div class="hero-stat"><b id="statCurrency">…</b><span>local fees</span></div>
+        </div>
+        <ul class="hero-steps">
+          <li><i class="fas fa-building-columns"></i> Pick the exam board you use</li>
+          <li><i class="fas fa-layer-group"></i> Add the subjects your child sits</li>
+          <li><i class="fas fa-print"></i> Print the plan and timetable</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== STEP 1: BOARD ===== -->
+  <section class="section" id="checker" style="padding-bottom:3rem">
+    <div class="container">
+      <div class="step-head reveal">
+        <span class="step-num">1</span>
+        <div><h2>Where and which exam board?</h2><p>Fees are set by the British Council in each country, in local currency.</p></div>
+      </div>
+      <div class="where-row reveal">
+        <div class="field">
+          <label for="country">Country</label>
+          <select id="country" class="select" aria-label="Country"></select>
+        </div>
+      </div>
+      <div class="boards" id="boards">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+      <div class="deadlines" id="deadlines" hidden></div>
+    </div>
+  </section>
+
+  <!-- ===== STEP 2: SUBJECTS + PLAN ===== -->
+  <section class="section" style="padding-top:2rem; background:var(--sage)" id="subjectsSection">
+    <div class="container">
+      <div class="step-head reveal">
+        <span class="step-num">2</span>
+        <div><h2>Choose the subjects</h2><p>Open a subject to see its options, fees and paper dates, then add it to your plan.</p></div>
+      </div>
+      <div class="checker">
+        <div>
+          <div class="toolbar">
+            <div class="pills" id="levels"></div>
+            <div class="search"><i class="fas fa-magnifying-glass"></i><input id="q" class="input" type="search" placeholder="Search a subject or code, e.g. Physics or 0625" aria-label="Search subjects"></div>
+          </div>
+          <div class="subjects" id="subjects"></div>
+        </div>
+
+        <aside class="plan" id="plan" aria-label="Your exam plan">
+          <div class="plan-head">
+            <button class="plan-close" id="planClose" aria-label="Close plan"><i class="fas fa-chevron-down"></i></button>
+            <h3><i class="fas fa-clipboard-list"></i> Your exam plan</h3>
+            <p id="planSub">Nothing added yet</p>
+            <div class="plan-total"><span>Total fees</span><b id="planTotal">0</b></div>
+          </div>
+          <div class="plan-body" id="planBody"></div>
+          <div class="plan-foot">
+            <input id="childName" class="input" type="text" maxlength="60" placeholder="Child's name (for the printout)" aria-label="Child's name">
+            <div class="plan-actions">
+              <a href="#timetable" class="btn btn-primary wide" id="goTimetable"><i class="fas fa-calendar-days"></i> View timetable</a>
+              <button class="btn btn-ghost" id="printBtn"><i class="fas fa-print"></i> Print</button>
+              <button class="btn btn-ghost" id="icsBtn"><i class="fas fa-calendar-plus"></i> Calendar</button>
+              <button class="btn btn-ghost" id="shareBtn"><i class="fas fa-link"></i> Share</button>
+              <button class="btn btn-ghost" id="clearBtn"><i class="fas fa-trash-can"></i> Clear</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== STEP 3: TIMETABLE ===== -->
+  <section class="section" id="timetable">
+    <div class="container">
+      <div class="step-head reveal">
+        <span class="step-num">3</span>
+        <div><h2>Your exam timetable</h2><p>Every paper in your plan, by date and session. Clashes are flagged in red.</p></div>
+      </div>
+      <div class="tt-tools">
+        <div class="seg" role="tablist">
+          <button class="on" data-view="list" role="tab"><i class="fas fa-list"></i> By date</button>
+          <button data-view="cal" role="tab"><i class="fas fa-calendar"></i> Calendar</button>
+        </div>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="printBtn2"><i class="fas fa-print"></i> Print plan</button>
+          <button class="btn btn-primary btn-sm" id="icsBtn2"><i class="fas fa-calendar-plus"></i> Add to my calendar</button>
+        </div>
+      </div>
+      <div id="tt"></div>
+
+      <div class="source reveal">
+        <div><b><i class="fas fa-circle-info"></i> Where the prices come from</b><span id="srcLine">Fees and paper dates are read from the British Council school exams registration site for your country.</span></div>
+        <div><b><i class="fas fa-clock"></i> Register on time</b>The fees shown are the normal-stage fees. Registering in a late stage may cost more, so register before the normal deadline.</div>
+        <div><b><i class="fas fa-shield-halved"></i> Always confirm</b>Registration happens with the British Council. Check your final entries and fees there before you pay.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CTA ===== -->
+  <section style="padding:0 0 var(--pad) 0;">
+    <div class="container">
+      <div class="final-cta reveal-scale">
+        <div>
+          <h2>Want your child ready for these exams?</h2>
+          <p>Paisley Studio prepares IGCSE, AS and A Level students with live classes, qualified tutors and marked work, from anywhere.</p>
+        </div>
+        <a href="enrolment.html" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Enrol Now</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="logo-word">Paisley Studio<span>British Curriculum Online</span></span>
+        <p>An online homeschooling solution delivering the National Curriculum for England from Key Stage 2 through Key Stage 5, with IGCSE and A-Level preparation.</p>
+        <div class="contact-info">
+          <a href="mailto:info@paisleystudio.online"><i class="fas fa-envelope"></i> info@paisleystudio.online</a>
+          <a href="tel:+254729981933"><i class="fas fa-phone"></i> +254 729 981 933</a>
+          <a href="#"><i class="fas fa-map-marker-alt"></i> Nairobi, Kenya</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h6>Key Stages</h6>
+        <a href="key-stage-2.html">Key Stage 2</a>
+        <a href="key-stage-3.html">Key Stage 3</a>
+        <a href="key-stage-4.html">Key Stage 4</a>
+        <a href="key-stage-5.html">Key Stage 5</a>
+      </div>
+      <div class="footer-col">
+        <h6>Site</h6>
+        <a href="how-it-works.html">How It Works</a>
+        <a href="enrolment.html">Enrolment</a>
+        <a href="academic-calendar.html">Academic Calendar</a>
+        <a href="exam-checker.html">Exam Checker</a>
+        <a href="subjects.html">Subjects</a>
+      </div>
+      <div class="footer-col">
+        <h6>Connect</h6>
+        <a href="index.html#contact">Contact Us</a>
+        <a href="parent/index.html">Parent Portal</a>
+        <a href="student/index.html">Student Login</a>
+        <a href="teach-with-us.html">Teach With Us</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="yearNow"></span> Paisley Studio. All rights reserved.</span>
+      <span>British Curriculum Online, Homeschooling Reimagined</span>
+    </div>
+  </div>
+</footer>
+
+<button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top"><i class="fas fa-arrow-up"></i></button>
+
+<!-- Mobile plan button, subject drawer, compare -->
+<button class="plan-fab" id="planFab"><span><i class="fas fa-clipboard-list"></i> My plan <b id="fabCount">(0)</b></span><b id="fabTotal"></b></button>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Subject options" aria-hidden="true"></aside>
+<div class="cmp-bar" id="cmpBar">
+  <span class="lbl"><i class="fas fa-code-compare"></i> Compare</span>
+  <div class="cmp-chips" id="cmpChips"></div>
+  <button class="btn btn-primary btn-sm" id="cmpOpen">Compare</button>
+</div>
+<div class="modal" id="cmpModal" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
+    <div class="modal-head"><h3 id="cmpTitle"><i class="fas fa-code-compare"></i> Compare exams</h3><button class="round-btn" data-close aria-label="Close"><i class="fas fa-times"></i></button></div>
+    <div class="cmp-grid" id="cmpGrid"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printSheet"></div>
+
+<script>
+document.getElementById('yearNow').textContent = new Date().getFullYear();
+var header = document.getElementById('siteHeader');
+window.addEventListener('scroll', function () {
+  header.classList.toggle('scrolled', window.scrollY > 20);
+  document.getElementById('scrollTopBtn').classList.toggle('visible', window.scrollY > 400);
+});
+document.getElementById('scrollTopBtn').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+var navToggle = document.getElementById('navToggle'), mobileNav = document.getElementById('mobileNav');
+navToggle.addEventListener('click', function () { mobileNav.classList.add('open'); navToggle.setAttribute('aria-expanded', 'true'); });
+document.getElementById('navClose').addEventListener('click', function () { mobileNav.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); });
+mobileNav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { mobileNav.classList.remove('open'); }); });
+var revealObserver = new IntersectionObserver(function (entries) {
+  entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal, .reveal-left, .reveal-scale').forEach(function (el) { revealObserver.observe(el); });
+</script>
+
+<script>
+/* ============================================================
+   EXAM CHECKER
+   Data: /data/exam-fees.json, collected from the British Council school exams site
+   by Paisley Quant (scripts/bc_exam_fees/collect.py) and published here.
+   Everything runs in the browser; the plan is kept in localStorage on this device.
+   ============================================================ */
+var ExamChecker = (function () {
+  var DATA_URL = '/data/exam-fees.json';
+  var STORE = 'pz-exam-checker';
+  var MAX_COMPARE = 4;
+  var BOARDS = [
+    { name: 'Cambridge International', id: 'cambridge', short: 'C', label: 'Cambridge International', icon: 'fa-building-columns', c: '#0F766E', s: '#E6F1EF', l: '#BFD9D5' },
+    { name: 'Edexcel', id: 'edexcel', short: 'E', label: 'Pearson Edexcel', icon: 'fa-book-open', c: '#C53030', s: '#FDECEC', l: '#F2C4C4' },
+    { name: 'OxfordAQA', id: 'oxford_aqa', short: 'O', label: 'OxfordAQA', icon: 'fa-feather-pointed', c: '#6B3FC4', s: '#F1ECFB', l: '#D8CBF2' }
+  ];
+  var LEVEL_NAME = { 'AS-Level': 'AS Level', 'O-Level': 'O Level', 'International Advanced Level': 'International A Level', 'GCE': 'GCE AS and A Level' };
+  var LEVEL_ORDER = ['IGCSE', 'O-Level', 'AS-Level', 'A Level', 'GCE', 'International Advanced Level'];
+  var KEEP_UPPER = /^(AS|AL|A2|IAS|IAL|ICT|II|III|IV|CF|UK|USA|AM|PM|GCE|IGCSE|EU)$/;
+
+  var S = { data: null, country: '', board: '', level: 'all', q: '', plan: [], compare: [], name: '', view: 'list' };
+  var C = null;            // current country's data
+  var byKey = {};          // option key -> option
+  var families = [];       // subjects shown as cards
+  var openFamily = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var boardOf = function (name) { return BOARDS.filter(function (b) { return b.name === name; })[0] || BOARDS[0]; };
+  var keyOf = function (o) { return o.board + '|' + o.session + '|' + o.code; };
+  var levelName = function (l) { return LEVEL_NAME[l] || l; };
+  var money = function (n) { return (C ? C.currency : '') + ' ' + Math.round(Number(n) || 0).toLocaleString('en-GB'); };
+  var titleCase = function (s) {
+    return String(s || '').toLowerCase().replace(/[a-z0-9][a-z0-9'.]*/g, function (w) {
+      return KEEP_UPPER.test(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1);
+    });
+  };
+  var optionName = function (n) { return titleCase(n).replace(/\bOpt(?:ion)?\.?\s+([A-Za-z0-9]{1,3})$/, function (m, x) { return 'Option ' + x.toUpperCase(); }); };
+  var paperName = function (n) { return titleCase(String(n || '').replace(/\(\s*not defined\s*\)/ig, '').replace(/\s+/g, ' ').trim()); };
+  var day = function (iso) { return new Date(iso + 'T00:00:00'); };
+  var fmtDate = function (iso, o) { return day(iso).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+  var slotName = function (t) { return t === 'AM' ? 'Morning' : t === 'PM' ? 'Afternoon' : 'Time to be confirmed'; };
+
+  function toast(msg, icon) {
+    var t = $('toast');
+    t.innerHTML = '<i class="fas ' + (icon || 'fa-circle-check') + '"></i> ' + esc(msg);
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+
+  function countUp(el, to, fmt) {
+    var from = Number(el.dataset.v || 0), start = performance.now(), dur = 600;
+    el.dataset.v = to;
+    (function step(now) {
+      var p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(step);
+    })(start);
+  }
+
+  /* ---------- options and subjects ---------- */
+  function isAward(o) { return o.level === 'International Advanced Level' && /^[XY]/.test(o.code) && !o.papers.length; }
+
+  function familyOf(o) {
+    if (o.level === 'International Advanced Level') {
+      var base = o.subject.replace(/\s+\d+$/, '');
+      return { key: o.board + '|' + o.session + '|' + o.level + '|' + base, name: base };
+    }
+    return { key: o.board + '|' + o.session + '|' + o.level + '|' + o.subjectCode, name: o.subject };
+  }
+
+  function tagsOf(o) {
+    var t = [], all = o.papers.map(function (p) { return p.name.toUpperCase(); }).join(' | ');
+    if (isAward(o)) t.push(o.code.charAt(0) === 'X' ? 'IAS award' : 'IAL award');
+    if (/EXTENDED/.test(all)) t.push('Extended');
+    if (/\bCORE\b/.test(all) && !/CORE PRACTICAL/.test(all)) t.push('Core');
+    if (/ALTERNATIVE TO PRACTICAL/.test(all)) t.push('Alternative to practical');
+    else if (/PRACTICAL TEST|PRACTICAL SKILLS|PRACTICAL/.test(all)) t.push('Practical');
+    if (/COURSEWORK|COMPONENT 3 NEA|NEA|PORTFOLIO|PROJECT/.test(all)) t.push('Coursework');
+    if (/SPEAKING|ORAL/.test(all)) t.push('Speaking');
+    if (/LISTENING/.test(all)) t.push('Listening');
+    if (/\bCF\b|CARRIED|CARRY/.test(all)) t.push('Marks carried forward');
+    return t;
+  }
+
+  function buildCountry() {
+    C = S.data.countries[S.country];
+    byKey = {};
+    C.options.forEach(function (o) { byKey[keyOf(o)] = o; });
+    var map = {};
+    C.options.forEach(function (o) {
+      var f = familyOf(o);
+      if (!map[f.key]) map[f.key] = { key: f.key, name: f.name, board: o.board, session: o.session, level: o.level, codes: [], options: [] };
+      var fam = map[f.key];
+      fam.options.push(o);
+      if (fam.codes.indexOf(o.subjectCode) === -1) fam.codes.push(o.subjectCode);
+    });
+    families = Object.keys(map).map(function (k) {
+      var f = map[k];
+      var paid = f.options.filter(function (o) { return o.fee > 0; }).map(function (o) { return o.fee; });
+      f.minFee = paid.length ? Math.min.apply(null, paid) : 0;
+      f.units = f.level === 'International Advanced Level';
+      f.search = (f.name + ' ' + f.codes.join(' ') + ' ' + f.options.map(function (o) { return o.code; }).join(' ')).toLowerCase();
+      return f;
+    }).sort(function (a, b) { return a.name.localeCompare(b.name) || a.codes[0].localeCompare(b.codes[0]); });
+    S.plan = S.plan.filter(function (k) { return byKey[k]; });
+    S.compare = S.compare.filter(function (k) { return byKey[k]; });
+  }
+
+  function sessionsOf(boardName) { return (C.sessions || []).filter(function (s) { return s.board === boardName && C.options.some(function (o) { return o.board === boardName && o.session === s.session; }); }); }
+  function stageText(t) {
+    if (/opens/i.test(t.event)) return 'Registration opens';
+    if (/^normal$/i.test(t.event)) return 'Normal fees until';
+    var m = /late stage\s*(\d+)/i.exec(t.event);
+    return m ? 'Late stage ' + m[1] + ' until' : t.event;
+  }
+
+  /* ---------- rendering ---------- */
+  function renderHero() {
+    var total = 0, fams = 0, boards = {};
+    Object.keys(S.data.countries).forEach(function (c) { total += S.data.countries[c].options.length; });
+    fams = families.length;
+    C.options.forEach(function (o) { boards[o.board] = 1; });
+    countUp($('statOptions'), total, function (v) { return Math.round(v).toLocaleString('en-GB'); });
+    countUp($('statSubjects'), fams, function (v) { return Math.round(v); });
+    countUp($('statBoards'), Object.keys(boards).length, function (v) { return Math.round(v); });
+    $('statCurrency').textContent = C.currency;
+    $('heroUpdated').textContent = 'Updated ' + fmtDate(C.collectedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' });
+    $('srcLine').textContent = 'Fees and paper dates are read from the British Council school exams registration site for ' + S.country + ', last on ' + fmtDate(C.collectedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+  }
+
+  function renderBoards() {
+    $('boards').innerHTML = BOARDS.map(function (b, i) {
+      var opts = C.options.filter(function (o) { return o.board === b.name; });
+      var sess = sessionsOf(b.name).map(function (s) { return s.session; });
+      if (!sess.length) opts.forEach(function (o) { if (sess.indexOf(o.session) === -1) sess.push(o.session); });
+      var subj = families.filter(function (f) { return f.board === b.name; }).length;
+      var on = S.board === b.name, off = !opts.length;
+      return '<button class="board-card' + (on ? ' on' : '') + '" data-board="' + esc(b.name) + '"' + (off ? ' disabled' : '') +
+        ' style="--bc:' + b.c + ';--bs:' + b.s + ';--bl:' + b.l + ';animation-delay:' + (i * .08) + 's" aria-pressed="' + on + '">' +
+        '<div class="board-top"><span class="board-icon"><i class="fas ' + b.icon + '"></i></span><span class="board-check"><i class="fas fa-check"></i></span></div>' +
+        '<h3>' + esc(b.label) + '</h3>' +
+        (off ? '<div class="board-meta">Not offered in ' + esc(S.country) + ' this session</div>'
+             : '<div class="board-meta"><span><i class="fas fa-calendar"></i>' + esc(sess.join(', ')) + '</span><span><i class="fas fa-book"></i>' + subj + ' subjects</span><span><i class="fas fa-tags"></i>' + opts.length + ' options</span></div>') +
+        '</button>';
+    }).join('');
+  }
+
+  function renderDeadlines() {
+    var box = $('deadlines'), sess = sessionsOf(S.board);
+    if (!sess.length) { box.hidden = true; return; }
+    var today = new Date().toISOString().slice(0, 10);
+    box.hidden = false;
+    box.innerHTML = sess.map(function (s) {
+      var normal = s.timeline.filter(function (t) { return /^normal$/i.test(t.event); })[0];
+      var past = normal && normal.date < today;
+      return '<div class="deadlines-head"><i class="fas fa-hourglass-half"></i> ' + esc(boardOf(S.board).label + ' · ' + s.session) +
+        (normal ? '<span class="chip ' + (past ? 'warn' : '') + '">' + (past ? 'Normal deadline has passed' : 'Register by ' + fmtDate(normal.date, { day: 'numeric', month: 'short', year: 'numeric' }) + ' for normal fees') + '</span>' : '') +
+        '</div><div class="track">' + s.timeline.map(function (t) {
+          var cls = t.current ? 'now' : (t.date < today ? 'past' : '');
+          return '<div class="track-step ' + cls + '"><span class="node"></span><b>' + esc(stageText(t)) + '</b><span>' + fmtDate(t.date, { day: 'numeric', month: 'short', year: 'numeric' }) + '</span></div>';
+        }).join('') + '</div>';
+    }).join('<div style="height:1rem"></div>');
+  }
+
+  function boardFamilies() { return families.filter(function (f) { return f.board === S.board; }); }
+
+  function renderLevels() {
+    var fams = boardFamilies(), counts = {};
+    fams.forEach(function (f) { counts[f.level] = (counts[f.level] || 0) + 1; });
+    var levels = Object.keys(counts).sort(function (a, b) { return LEVEL_ORDER.indexOf(a) - LEVEL_ORDER.indexOf(b); });
+    if (S.level !== 'all' && !counts[S.level]) S.level = 'all';
+    $('levels').innerHTML = '<button class="pill' + (S.level === 'all' ? ' on' : '') + '" data-level="all">All levels <small>' + fams.length + '</small></button>' +
+      levels.map(function (l) { return '<button class="pill' + (S.level === l ? ' on' : '') + '" data-level="' + esc(l) + '">' + esc(levelName(l)) + ' <small>' + counts[l] + '</small></button>'; }).join('');
+  }
+
+  // Cambridge IGCSE syllabuses numbered 09xx are the 9-1 graded versions (0972 Physics is 0625 graded 9-1).
+  function gradeChip(f) {
+    if (f.board !== 'Cambridge International' || f.level !== 'IGCSE') return '';
+    return /^09\d\d$/.test(f.codes[0]) ? '<span class="chip soft">Graded 9-1</span>' : '<span class="chip soft">Graded A*-G</span>';
+  }
+
+  function inPlan(f) { return f.options.some(function (o) { return S.plan.indexOf(keyOf(o)) !== -1; }); }
+
+  function renderSubjects() {
+    var q = S.q.trim().toLowerCase();
+    var list = boardFamilies().filter(function (f) { return (S.level === 'all' || f.level === S.level) && (!q || f.search.indexOf(q) !== -1); });
+    var b = boardOf(S.board);
+    if (!list.length) {
+      $('subjects').innerHTML = '<div class="empty"><i class="fas fa-magnifying-glass"></i>No subject matches "' + esc(S.q) + '". Try a shorter word or the subject code.</div>';
+      return;
+    }
+    $('subjects').innerHTML = list.map(function (f, i) {
+      var codes = f.units ? (f.codes.filter(function (c) { return /^W/.test(c); }).length + ' units') : f.codes.join(', ');
+      return '<button class="subject-card" data-family="' + esc(f.key) + '" style="animation-delay:' + Math.min(i * .025, .5) + 's">' +
+        (inPlan(f) ? '<span class="in-plan" title="In your plan"><i class="fas fa-check"></i></span>' : '') +
+        '<h4>' + esc(f.name) + '</h4>' +
+        '<div class="row"><span class="chip b-' + b.id + '">' + esc(levelName(f.level)) + '</span>' + gradeChip(f) + '<span class="codes">' + esc(codes) + '</span></div>' +
+        '<div class="price">' + (f.minFee ? (f.units ? 'Per unit from ' : (f.options.length > 1 ? 'From ' : '')) + '<b>' + money(f.minFee) + '</b>' : 'No separate fee listed') +
+        ' &middot; ' + f.options.length + ' option' + (f.options.length === 1 ? '' : 's') + '</div>' +
+        '</button>';
+    }).join('');
+  }
+
+  /* ---------- subject drawer ---------- */
+  function optCard(o, i) {
+    var k = keyOf(o), chosen = S.plan.indexOf(k) !== -1, cmp = S.compare.indexOf(k) !== -1;
+    var tags = tagsOf(o);
+    var b = boardOf(o.board);
+    return '<div class="opt' + (chosen ? ' chosen' : '') + '" style="--bl:' + b.l + ';animation-delay:' + Math.min(i * .04, .6) + 's">' +
+      '<div class="opt-top"><div class="opt-code">' + esc(o.code) + '<small>' + esc(optionName(o.option)) + '</small></div>' +
+      (o.fee > 0 ? '<div class="opt-fee"><small>Exam fee</small>' + money(o.fee) + '</div>'
+                 : '<div class="opt-fee zero" title="The British Council lists this entry with no separate fee">No separate fee</div>') + '</div>' +
+      (tags.length ? '<div class="tags">' + tags.map(function (t) { return '<span class="chip soft">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      (o.papers.length ? '<div class="papers">' + o.papers.map(function (p) {
+        return '<div class="paper"><i class="fas ' + (p.date ? 'fa-file-lines' : 'fa-folder-open') + '"></i><span>' + esc(paperName(p.name)) + '</span>' +
+          (p.date ? '<span class="when">' + fmtDate(p.date) + ' &middot; ' + slotName(p.time) + '</span>' : '<span class="when tbc">No set date</span>') + '</div>';
+      }).join('') + '</div>' : (isAward(o) ? '<div class="papers"><div class="paper"><i class="fas fa-award"></i><span>Claims the ' + (o.code.charAt(0) === 'X' ? 'International AS' : 'International A Level') + ' qualification once the units are sat. No papers of its own.</span><span></span></div></div>' : '')) +
+      '<div class="opt-actions">' +
+        '<button class="btn btn-sm ' + (chosen ? 'btn-added' : 'btn-add') + '" data-toggle="' + esc(k) + '">' + (chosen ? '<i class="fas fa-check"></i> In plan' : '<i class="fas fa-plus"></i> Add to plan') + '</button>' +
+        '<button class="btn btn-sm btn-cmp' + (cmp ? ' on' : '') + '" data-compare="' + esc(k) + '"><i class="fas fa-code-compare"></i> ' + (cmp ? 'Comparing' : 'Compare') + '</button>' +
+      '</div></div>';
+  }
+
+  function groupTitle(f, code, opts) {
+    if (!f.units) return f.codes.length > 1 ? esc(code) : '';
+    var first = opts[0];
+    if (/^X/.test(code)) return '<i class="fas fa-award"></i> International AS award &middot; ' + esc(code);
+    if (/^Y/.test(code)) return '<i class="fas fa-award"></i> International A Level award &middot; ' + esc(code);
+    var n = (/\s(\d+)$/.exec(first.subject) || [])[1];
+    return '<i class="fas fa-puzzle-piece"></i> Unit ' + esc(n || '') + ' &middot; ' + esc(code);
+  }
+
+  function renderDrawer() {
+    var f = openFamily; if (!f) return;
+    var b = boardOf(f.board);
+    var groups = {}, order = [];
+    f.options.forEach(function (o) { if (!groups[o.subjectCode]) { groups[o.subjectCode] = []; order.push(o.subjectCode); } groups[o.subjectCode].push(o); });
+    order.sort(function (a, c) { var aw = /^[XY]/.test(a) ? 1 : 0, cw = /^[XY]/.test(c) ? 1 : 0; return aw - cw || a.localeCompare(c); });
+    var hint = f.units
+      ? 'Each unit is entered and paid for on its own. Add the units your child will sit, and the award code in the session they finish.'
+      : (f.options.length > 1 ? 'Pick one option. Options differ in the papers sat (for example Core or Extended, a practical test or the alternative paper), so check with your child\'s teacher.' : 'This subject has one entry option.');
+    var n = 0;
+    $('drawer').innerHTML =
+      '<div class="drawer-head"><div class="top"><div><span class="chip b-' + b.id + '"><span class="dot b-' + b.id + '"></span> ' + esc(b.label) + '</span> <span class="chip soft">' + esc(levelName(f.level)) + '</span> <span class="chip soft">' + esc(f.session) + '</span> ' + gradeChip(f) +
+      '<h3>' + esc(f.name) + '</h3></div><button class="round-btn" id="drawerClose" aria-label="Close"><i class="fas fa-times"></i></button></div>' +
+      '<p>' + (f.minFee ? (f.units ? 'Units from ' : 'From ') + '<b>' + money(f.minFee) + '</b> &middot; ' : '') + f.options.length + ' option' + (f.options.length === 1 ? '' : 's') + '</p></div>' +
+      '<div class="drawer-body"><div class="hint"><i class="fas fa-lightbulb"></i><span>' + hint + '</span></div>' +
+      order.map(function (code) {
+        var t = groupTitle(f, code, groups[code]);
+        return (t ? '<div class="unit-title">' + t + '</div>' : '') + groups[code].map(function (o) { return optCard(o, n++); }).join('');
+      }).join('') + '</div>';
+    $('drawerClose').onclick = closeDrawer;
+  }
+
+  function openDrawer(key) {
+    openFamily = families.filter(function (f) { return f.key === key; })[0];
+    if (!openFamily) return;
+    renderDrawer();
+    $('drawer').classList.add('open'); $('drawer').setAttribute('aria-hidden', 'false');
+    $('scrim').classList.add('on'); document.body.classList.add('sheet-open');
+    setTimeout(function () { var c = $('drawerClose'); if (c) c.focus(); }, 300);
+  }
+  function closeDrawer() {
+    openFamily = null;
+    $('drawer').classList.remove('open'); $('drawer').setAttribute('aria-hidden', 'true');
+    if (!$('plan').classList.contains('open')) { $('scrim').classList.remove('on'); document.body.classList.remove('sheet-open'); }
+  }
+
+  /* ---------- plan ---------- */
+  function planOptions() {
+    return S.plan.map(function (k) { return byKey[k]; }).filter(Boolean).sort(function (a, b) {
+      return a.board.localeCompare(b.board) || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level) || a.subject.localeCompare(b.subject) || a.code.localeCompare(b.code);
+    });
+  }
+  function planTotal() { return planOptions().reduce(function (s, o) { return s + (Number(o.fee) || 0); }, 0); }
+
+  function toggle(k) {
+    var o = byKey[k]; if (!o) return;
+    var i = S.plan.indexOf(k);
+    if (i !== -1) { S.plan.splice(i, 1); toast('Removed ' + o.code + ' from your plan', 'fa-circle-minus'); }
+    else {
+      // One option per exam code: the others under the same code are alternative routes.
+      var replaced = S.plan.filter(function (x) { var p = byKey[x]; return p && p.board === o.board && p.session === o.session && p.level === o.level && p.subjectCode === o.subjectCode; });
+      S.plan = S.plan.filter(function (x) { return replaced.indexOf(x) === -1; });
+      S.plan.push(k);
+      toast(replaced.length ? 'Swapped ' + byKey[replaced[0]].code + ' for ' + o.code : 'Added ' + titleCase(o.subject) + ' (' + o.code + ')', 'fa-circle-check');
+      var fab = $('planFab'); fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump');
+    }
+    save(); refreshAll();
+  }
+
+  function renderPlan() {
+    var opts = planOptions(), total = planTotal();
+    var papers = [], boards = {};
+    opts.forEach(function (o) { boards[o.board] = 1; o.papers.forEach(function (p) { if (p.date) papers.push(p.date); }); });
+    papers.sort();
+    $('planSub').textContent = opts.length ? opts.length + ' entr' + (opts.length === 1 ? 'y' : 'ies') + ' · ' + Object.keys(boards).map(function (b) { return boardOf(b).label; }).join(' + ') : 'Nothing added yet';
+    countUp($('planTotal'), total, money);
+    $('fabCount').textContent = '(' + opts.length + ')';
+    $('fabTotal').textContent = opts.length ? money(total) : '';
+    if (!opts.length) {
+      $('planBody').innerHTML = '<div class="plan-empty"><i class="fas fa-clipboard"></i>Open a subject and press <b>Add to plan</b>. Your total, dates and timetable build here.</div>';
+    } else {
+      var clashes = findClashes().length;
+      var deadlines = Object.keys(boards).map(function (bn) {
+        var s = sessionsOf(bn)[0], n = s && s.timeline.filter(function (t) { return /^normal$/i.test(t.event); })[0];
+        return n ? boardOf(bn).label + ': register by ' + fmtDate(n.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      }).filter(Boolean);
+      $('planBody').innerHTML = opts.map(function (o) {
+        var b = boardOf(o.board);
+        return '<div class="plan-item"><span class="dot b-' + b.id + '"></span><div class="t">' + esc(titleCase(o.subject)) + '<small>' + esc(levelName(o.level)) + ' &middot; ' + esc(o.code) + '</small></div>' +
+          '<span class="f">' + (o.fee > 0 ? money(o.fee) : '-') + '</span><button class="icon-btn" data-remove="' + esc(keyOf(o)) + '" aria-label="Remove ' + esc(o.code) + '"><i class="fas fa-xmark"></i></button></div>';
+      }).join('') +
+      '<div class="plan-facts"><div><b>' + papers.length + '</b>dated papers</div><div><b>' + (clashes ? '<span style="color:var(--danger)">' + clashes + '</span>' : '0') + '</b>clashes</div>' +
+      (papers.length ? '<div><b>' + fmtDate(papers[0], { day: 'numeric', month: 'short' }) + '</b>first paper</div><div><b>' + fmtDate(papers[papers.length - 1], { day: 'numeric', month: 'short' }) + '</b>last paper</div>' : '') + '</div>' +
+      (deadlines.length ? '<div class="plan-note"><i class="fas fa-hourglass-half"></i><span>' + deadlines.map(esc).join('<br>') + '</span></div>' : '');
+    }
+    ['printBtn', 'icsBtn', 'shareBtn', 'clearBtn', 'printBtn2', 'icsBtn2'].forEach(function (id) { $(id).disabled = !opts.length; });
+  }
+
+  /* ---------- timetable ---------- */
+  function sittings() {
+    var out = [];
+    planOptions().forEach(function (o) { o.papers.forEach(function (p) { out.push({ date: p.date, time: p.time, paper: paperName(p.name), o: o }); }); });
+    return out;
+  }
+  function findClashes() {
+    var seen = {}, clashes = [];
+    sittings().forEach(function (s) { if (!s.date || !s.time) return; var k = s.date + s.time; seen[k] = (seen[k] || 0) + 1; if (seen[k] === 2) clashes.push(k); });
+    return clashes;
+  }
+
+  function renderTimetable() {
+    var all = sittings(), dated = all.filter(function (s) { return s.date; }), undated = all.filter(function (s) { return !s.date; });
+    var box = $('tt');
+    if (!all.length) {
+      box.innerHTML = '<div class="tt-empty"><i class="fas fa-calendar-plus"></i><b>Your timetable appears here</b><br>Add subjects to your plan and every paper is laid out by date.</div>';
+      return;
+    }
+    var clashes = findClashes();
+    var days = {};
+    dated.forEach(function (s) { (days[s.date] = days[s.date] || { AM: [], PM: [] })[s.time === 'PM' ? 'PM' : 'AM'].push(s); });
+    var dates = Object.keys(days).sort();
+    var weeks = dates.length ? Math.ceil((day(dates[dates.length - 1]) - day(dates[0])) / 864e5 / 7) || 1 : 0;
+    var html = '<div class="tt-summary">' +
+      '<div><b>' + dated.length + '</b><span>papers with a date</span></div>' +
+      '<div><b>' + dates.length + '</b><span>exam days</span></div>' +
+      '<div><b>' + (dates.length ? fmtDate(dates[0], { day: 'numeric', month: 'short' }) + ' - ' + fmtDate(dates[dates.length - 1], { day: 'numeric', month: 'short' }) : '-') + '</b><span>' + weeks + ' week' + (weeks === 1 ? '' : 's') + ' of exams</span></div>' +
+      '<div class="' + (clashes.length ? 'bad' : '') + '"><b>' + clashes.length + '</b><span>' + (clashes.length ? 'clashes: ask the exam centre' : 'clashes') + '</span></div></div>';
+    var paperHtml = function (s) {
+      var b = boardOf(s.o.board);
+      return '<div class="tt-paper b-' + b.id + '"><b>' + esc(titleCase(s.o.subject)) + '</b>' + esc(s.paper) + '<br><small>' + esc(levelName(s.o.level)) + ' &middot; ' + esc(s.o.code) + '</small></div>';
+    };
+    if (S.view === 'list') {
+      var month = '';
+      html += '<div class="tt-head"><span></span><span><i class="fas fa-sun"></i>Morning</span><span><i class="fas fa-cloud-sun"></i>Afternoon</span></div>';
+      dates.forEach(function (d, i) {
+        var m = fmtDate(d, { month: 'long', year: 'numeric' });
+        if (m !== month) { month = m; html += '<div class="tt-month">' + esc(m) + '</div>'; }
+        html += '<div class="tt-row" style="animation-delay:' + Math.min(i * .03, .6) + 's"><div class="tt-date"><b>' + day(d).getDate() + '</b><span>' + fmtDate(d, { weekday: 'short' }) + ' ' + fmtDate(d, { month: 'short' }) + '</span></div>' +
+          ['AM', 'PM'].map(function (t) {
+            var list = days[d][t];
+            return '<div class="tt-cell' + (!list.length ? ' free' : '') + (list.length > 1 ? ' clash' : '') + '" data-slot="' + slotName(t) + '">' +
+              (list.length > 1 ? '<span class="clash-tag"><i class="fas fa-triangle-exclamation"></i> Clash</span>' : '') + list.map(paperHtml).join('') + '</div>';
+          }).join('') + '</div>';
+      });
+    } else {
+      html += '<div class="cal">' + monthsBetween(dates[0], dates[dates.length - 1]).map(function (m, i) {
+        var first = new Date(m.y, m.m, 1), lead = (first.getDay() + 6) % 7, n = new Date(m.y, m.m + 1, 0).getDate(), cells = '', count = 0;
+        for (var x = 0; x < lead; x++) cells += '<div class="cal-day out"></div>';
+        for (var d = 1; d <= n; d++) {
+          var iso = m.y + '-' + String(m.m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), e = days[iso];
+          var items = e ? e.AM.concat(e.PM) : [];
+          count += items.length;
+          cells += '<div class="cal-day' + (items.length ? ' has' : '') + (e && (e.AM.length > 1 || e.PM.length > 1) ? ' clash' : '') + '">' + d +
+            items.map(function (s) { return '<i class="b-' + boardOf(s.o.board).id + '" title="' + esc(titleCase(s.o.subject) + ': ' + s.paper + ' (' + slotName(s.time) + ')') + '">' + (s.time || '') + ' ' + esc(titleCase(s.o.subject)) + '</i>'; }).join('') + '</div>';
+        }
+        return '<div class="cal-month" style="animation-delay:' + (i * .08) + 's"><h4>' + esc(first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '<small>' + count + ' paper' + (count === 1 ? '' : 's') + '</small></h4><div class="cal-grid">' +
+          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) { return '<div class="cal-dow">' + w + '</div>'; }).join('') + cells + '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (undated.length) {
+      html += '<div class="undated"><h4><i class="fas fa-folder-open"></i> No set date</h4><p>Coursework, practical endorsements or marks carried forward. The exam centre gives these deadlines.</p><ul>' +
+        undated.map(function (s) { return '<li><span class="dot b-' + boardOf(s.o.board).id + '"></span><b>' + esc(titleCase(s.o.subject)) + '</b> ' + esc(s.paper) + ' <span class="chip soft">' + esc(s.o.code) + '</span></li>'; }).join('') + '</ul></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function monthsBetween(a, b) {
+    if (!a) return [];
+    var out = [], d = day(a), end = day(b);
+    d.setDate(1);
+    while (d <= end) { out.push({ y: d.getFullYear(), m: d.getMonth() }); d.setMonth(d.getMonth() + 1); }
+    return out;
+  }
+
+  /* ---------- compare ---------- */
+  function toggleCompare(k) {
+    var i = S.compare.indexOf(k);
+    if (i !== -1) S.compare.splice(i, 1);
+    else {
+      if (S.compare.length >= MAX_COMPARE) { toast('You can compare up to ' + MAX_COMPARE + ' exams at a time', 'fa-circle-info'); return; }
+      S.compare.push(k);
+    }
+    save(); renderCompareBar(); if (openFamily) renderDrawer();
+    if ($('cmpModal').classList.contains('open')) { if (S.compare.length) renderCompare(); else closeModal(); }
+  }
+  function renderCompareBar() {
+    $('cmpBar').classList.toggle('on', S.compare.length > 0);
+    $('cmpChips').innerHTML = S.compare.map(function (k) { var o = byKey[k]; return '<span><span class="dot b-' + boardOf(o.board).id + '"></span>' + esc(o.code) + '<button data-uncompare="' + esc(k) + '" aria-label="Stop comparing ' + esc(o.code) + '"><i class="fas fa-xmark"></i></button></span>'; }).join('');
+    $('cmpOpen').textContent = 'Compare (' + S.compare.length + ')';
+  }
+  function renderCompare() {
+    var opts = S.compare.map(function (k) { return byKey[k]; });
+    var paid = opts.filter(function (o) { return o.fee > 0; }).map(function (o) { return o.fee; });
+    var best = paid.length > 1 && Math.min.apply(null, paid) !== Math.max.apply(null, paid) ? Math.min.apply(null, paid) : null; // only when prices differ
+    $('cmpGrid').style.gridTemplateColumns = 'repeat(auto-fit,minmax(' + (opts.length > 2 ? 230 : 300) + 'px,1fr))';
+    $('cmpGrid').innerHTML = opts.map(function (o, i) {
+      var b = boardOf(o.board), k = keyOf(o), dated = o.papers.filter(function (p) { return p.date; }).map(function (p) { return p.date; }).sort();
+      var chosen = S.plan.indexOf(k) !== -1;
+      return '<div class="cmp-col" style="animation-delay:' + (i * .07) + 's"><div><span class="chip b-' + b.id + '">' + esc(b.label) + '</span></div>' +
+        '<h4>' + esc(titleCase(o.subject)) + '<br><small style="color:var(--muted);font-weight:700">' + esc(o.code) + ' &middot; ' + esc(levelName(o.level)) + '</small></h4>' +
+        '<div class="cmp-fee' + (best !== null && o.fee === best ? ' best' : '') + '">' + (o.fee > 0 ? money(o.fee) : 'No separate fee') + (best !== null && o.fee === best ? ' <small class="chip" style="vertical-align:middle">Lowest</small>' : '') + '</div>' +
+        '<div><div class="cmp-kv"><span>Session</span><b>' + esc(o.session) + '</b></div>' +
+        '<div class="cmp-kv"><span>Papers</span><b>' + o.papers.length + '</b></div>' +
+        '<div class="cmp-kv"><span>First paper</span><b>' + (dated[0] ? fmtDate(dated[0], { day: 'numeric', month: 'short' }) : '-') + '</b></div>' +
+        '<div class="cmp-kv"><span>Last paper</span><b>' + (dated.length ? fmtDate(dated[dated.length - 1], { day: 'numeric', month: 'short' }) : '-') + '</b></div>' +
+        '<div class="cmp-kv"><span>Type</span><b>' + (esc(tagsOf(o).join(', ')) || '-') + '</b></div></div>' +
+        '<div class="papers">' + o.papers.map(function (p) { return '<div class="paper"><i class="fas fa-file-lines"></i><span>' + esc(paperName(p.name)) + '</span><span class="when' + (p.date ? '' : ' tbc') + '">' + (p.date ? fmtDate(p.date, { day: 'numeric', month: 'short' }) + ' ' + (p.time || '') : 'No date') + '</span></div>'; }).join('') + '</div>' +
+        '<div class="opt-actions" style="margin-top:auto"><button class="btn btn-sm ' + (chosen ? 'btn-added' : 'btn-add') + '" data-toggle="' + esc(k) + '">' + (chosen ? '<i class="fas fa-check"></i> In plan' : '<i class="fas fa-plus"></i> Add to plan') + '</button>' +
+        '<button class="btn btn-sm btn-cmp" data-compare="' + esc(k) + '"><i class="fas fa-xmark"></i> Remove</button></div></div>';
+    }).join('');
+  }
+  function openModal() { renderCompare(); $('cmpModal').classList.add('open'); $('cmpModal').setAttribute('aria-hidden', 'false'); }
+  function closeModal() { $('cmpModal').classList.remove('open'); $('cmpModal').setAttribute('aria-hidden', 'true'); }
+
+  /* ---------- print, calendar, share ---------- */
+  function buildPrint() {
+    var opts = planOptions(), all = sittings().filter(function (s) { return s.date; }).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+    var clash = {}; findClashes().forEach(function (k) { clash[k] = 1; });
+    var boards = {}; opts.forEach(function (o) { boards[o.board] = o.session; });
+    var deadlines = Object.keys(boards).map(function (bn) {
+      var s = sessionsOf(bn)[0], n = s && s.timeline.filter(function (t) { return /^normal$/i.test(t.event); })[0];
+      return n ? boardOf(bn).label + ' ' + s.session + ': normal fees until ' + fmtDate(n.date, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    }).filter(Boolean);
+    $('printSheet').innerHTML =
+      '<div class="ps-head"><div class="ps-logo"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="Paisley Studio"></div>' +
+      '<div><h1>Exam plan' + (S.name ? ': ' + esc(S.name) : '') + '</h1><p>Paisley Studio Exam Checker &middot; paisleystudio.online/exam-checker</p></div></div>' +
+      '<div class="ps-meta"><div>Country<b>' + esc(S.country) + '</b></div><div>Exam board' + (Object.keys(boards).length > 1 ? 's' : '') + '<b>' + esc(Object.keys(boards).map(function (b) { return boardOf(b).label; }).join(', ')) + '</b></div>' +
+      '<div>Entries<b>' + opts.length + '</b></div><div>Total fees<b>' + money(planTotal()) + '</b></div></div>' +
+      '<div class="ps-h2">Entries and fees</div><table class="ps-table"><thead><tr><th>Subject</th><th>Level</th><th>Board</th><th>Session</th><th>Entry code</th><th class="num">Fee</th></tr></thead><tbody>' +
+      opts.map(function (o) { return '<tr><td>' + esc(titleCase(o.subject)) + '</td><td>' + esc(levelName(o.level)) + '</td><td>' + esc(boardOf(o.board).label) + '</td><td>' + esc(o.session) + '</td><td>' + esc(o.code) + '</td><td class="num">' + (o.fee > 0 ? money(o.fee) : 'No separate fee') + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">' + money(planTotal()) + '</td></tr></tfoot></table>' +
+      (deadlines.length ? '<div class="ps-h2">Registration deadlines</div><p style="font-size:11px">' + deadlines.map(esc).join('<br>') + '</p>' : '') +
+      '<div class="ps-h2">Timetable</div><table class="ps-table"><thead><tr><th>Date</th><th>Session</th><th>Subject</th><th>Paper</th><th>Code</th></tr></thead><tbody>' +
+      all.map(function (s) { var c = clash[s.date + s.time]; return '<tr><td>' + fmtDate(s.date) + '</td><td' + (c ? ' class="ps-clash"' : '') + '>' + slotName(s.time) + (c ? ' (clash)' : '') + '</td><td>' + esc(titleCase(s.o.subject)) + '</td><td>' + esc(s.paper) + '</td><td>' + esc(s.o.code) + '</td></tr>'; }).join('') +
+      '</tbody></table>' +
+      '<div class="ps-foot">Fees and dates from the British Council school exams site for ' + esc(S.country) + ' (normal-stage fees), as at ' + fmtDate(C.collectedAt.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' }) +
+      '. Confirm your final entries, fees and times with the British Council before paying. Printed ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.</div>';
+  }
+  function printPlan() { if (!S.plan.length) return; buildPrint(); setTimeout(function () { window.print(); }, 60); }
+
+  function downloadIcs() {
+    var all = sittings().filter(function (s) { return s.date; });
+    if (!all.length) { toast('No dated papers in your plan yet', 'fa-circle-info'); return; }
+    var e = function (s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); };
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Paisley Studio//Exam Checker//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + e('Exams' + (S.name ? ' - ' + S.name : ''))];
+    all.forEach(function (s, i) {
+      var d = s.date.replace(/-/g, ''), n = day(s.date); n.setDate(n.getDate() + 1);
+      var end = n.getFullYear() + String(n.getMonth() + 1).padStart(2, '0') + String(n.getDate()).padStart(2, '0');
+      lines.push('BEGIN:VEVENT', 'UID:' + s.o.code + '-' + d + '-' + i + '@paisleystudio.online', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + end,
+        'SUMMARY:' + e(titleCase(s.o.subject) + ' (' + slotName(s.time) + ')' + ' - ' + s.paper),
+        'DESCRIPTION:' + e(boardOf(s.o.board).label + ' ' + levelName(s.o.level) + ', entry ' + s.o.code + '. ' + slotName(s.time) + ' session. Confirm the start time with the exam centre.'),
+        'TRANSP:TRANSPARENT', 'END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' }));
+    a.download = 'exam-timetable' + (S.name ? '-' + S.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '') + '.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast('Calendar file ready: open it to add ' + all.length + ' papers', 'fa-calendar-check');
+  }
+
+  function shareLink() {
+    var codes = planOptions().map(function (o) { return boardOf(o.board).short + '.' + o.code; });
+    var url = location.origin + location.pathname + '#c=' + encodeURIComponent(S.country) + '&p=' + encodeURIComponent(codes.join(','));
+    var done = function () { toast('Link copied: anyone with it sees this plan', 'fa-link'); };
+    var inBar = function () { history.replaceState(null, '', url); toast('The link is in the address bar: copy it from there', 'fa-link'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, inBar);
+    else inBar();
+  }
+
+  function readHash() {
+    var h = new URLSearchParams(location.hash.slice(1));
+    if (!h.get('p')) return null;
+    return { country: h.get('c'), codes: h.get('p').split(',').filter(Boolean) };
+  }
+  function applyHash(h) {
+    var keys = [];
+    h.codes.forEach(function (c) {
+      var bits = c.split('.'), b = BOARDS.filter(function (x) { return x.short === bits[0]; })[0];
+      var o = C.options.filter(function (x) { return x.code === bits[1] && (!b || x.board === b.name); })[0];
+      if (o) keys.push(keyOf(o));
+    });
+    if (keys.length) { S.plan = keys; S.board = byKey[keys[0]].board; save(); toast('Opened a shared plan with ' + keys.length + ' entries', 'fa-link'); }
+    history.replaceState(null, '', location.pathname);
+  }
+
+  /* ---------- state ---------- */
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ country: S.country, board: S.board, level: S.level, plan: S.plan, compare: S.compare, name: S.name, view: S.view })); } catch (e) {}
+  }
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(STORE) || '{}'); ['country', 'board', 'level', 'plan', 'compare', 'name', 'view'].forEach(function (k) { if (v[k] != null) S[k] = v[k]; }); } catch (e) {}
+  }
+
+  function refreshAll() {
+    renderSubjects(); renderPlan(); renderTimetable(); renderCompareBar();
+    if (openFamily) renderDrawer();
+    if ($('cmpModal').classList.contains('open')) renderCompare();
+  }
+  function selectBoard(name) {
+    S.board = name; S.level = 'all'; save();
+    renderBoards(); renderDeadlines(); renderLevels(); renderSubjects();
+  }
+  function selectCountry(name) {
+    S.country = name; buildCountry();
+    if (!C.options.some(function (o) { return o.board === S.board; })) S.board = (C.options[0] || {}).board || '';
+    save(); renderHero(); renderBoards(); renderDeadlines(); renderLevels(); refreshAll();
+  }
+
+  /* ---------- events ---------- */
+  function wire() {
+    $('country').addEventListener('change', function () { S.plan = []; S.compare = []; selectCountry(this.value); });
+    $('boards').addEventListener('click', function (e) { var b = e.target.closest('[data-board]'); if (b && !b.disabled) selectBoard(b.dataset.board); });
+    $('levels').addEventListener('click', function (e) { var b = e.target.closest('[data-level]'); if (!b) return; S.level = b.dataset.level; save(); renderLevels(); renderSubjects(); });
+    $('q').addEventListener('input', function () { S.q = this.value; renderSubjects(); });
+    $('subjects').addEventListener('click', function (e) { var c = e.target.closest('[data-family]'); if (c) openDrawer(c.dataset.family); });
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-toggle]'); if (t) { toggle(t.dataset.toggle); return; }
+      var c = e.target.closest('[data-compare]'); if (c) { toggleCompare(c.dataset.compare); return; }
+      var u = e.target.closest('[data-uncompare]'); if (u) { toggleCompare(u.dataset.uncompare); return; }
+      var r = e.target.closest('[data-remove]'); if (r) { toggle(r.dataset.remove); return; }
+      if (e.target.closest('#cmpModal [data-close]')) closeModal();
+    });
+    $('scrim').addEventListener('click', function () { closeDrawer(); closePlan(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('cmpModal').classList.contains('open')) closeModal(); else { closeDrawer(); closePlan(); } } });
+    $('cmpOpen').addEventListener('click', openModal);
+    $('childName').value = S.name;
+    $('childName').addEventListener('input', function () { S.name = this.value.trim(); save(); });
+    ['printBtn', 'printBtn2'].forEach(function (id) { $(id).addEventListener('click', printPlan); });
+    ['icsBtn', 'icsBtn2'].forEach(function (id) { $(id).addEventListener('click', downloadIcs); });
+    $('shareBtn').addEventListener('click', shareLink);
+    var armed = 0;
+    $('clearBtn').addEventListener('click', function () {
+      // Two presses instead of confirm(): no browser dialogs on Paisley pages.
+      if (Date.now() - armed > 3000) { armed = Date.now(); toast('Press Clear again to empty your plan', 'fa-triangle-exclamation'); return; }
+      S.plan = []; armed = 0; save(); refreshAll(); toast('Plan cleared', 'fa-trash-can');
+    });
+    $('goTimetable').addEventListener('click', closePlan);
+    $('planFab').addEventListener('click', openPlan);
+    $('planClose').addEventListener('click', closePlan);
+    document.querySelectorAll('.seg button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.view === S.view);
+      b.addEventListener('click', function () {
+        S.view = b.dataset.view; save();
+        document.querySelectorAll('.seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        renderTimetable();
+      });
+    });
+    window.addEventListener('afterprint', function () { $('printSheet').innerHTML = ''; });
+    window.addEventListener('beforeprint', function () { if (!$('printSheet').innerHTML && S.plan.length) buildPrint(); });
+  }
+  function openPlan() { document.body.classList.add('plan-open'); $('plan').classList.add('open'); $('scrim').classList.add('on'); document.body.classList.add('sheet-open'); }
+  function closePlan() {
+    $('plan').classList.remove('open'); document.body.classList.remove('plan-open');
+    if (!$('drawer').classList.contains('open')) { $('scrim').classList.remove('on'); document.body.classList.remove('sheet-open'); }
+  }
+
+  function fail() {
+    $('boards').innerHTML = '<div class="empty" style="grid-column:1/-1"><i class="fas fa-rotate"></i>Exam prices are being updated. Please check back shortly.</div>';
+    $('subjects').innerHTML = '';
+    ['statOptions', 'statSubjects', 'statBoards', 'statCurrency'].forEach(function (id) { $(id).textContent = '-'; });
+  }
+
+  function init() {
+    load();
+    var shared = readHash();
+    fetch(DATA_URL, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (data) {
+      S.data = data;
+      var names = Object.keys(data.countries || {}).sort();
+      if (!names.length) return fail();
+      if (shared && names.indexOf(shared.country) !== -1) S.country = shared.country;
+      if (names.indexOf(S.country) === -1) S.country = names.indexOf('Kenya') !== -1 ? 'Kenya' : names[0];
+      $('country').innerHTML = names.map(function (n) { return '<option' + (n === S.country ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      buildCountry();
+      if (shared) applyHash(shared);
+      if (!C.options.some(function (o) { return o.board === S.board; })) S.board = (C.options[0] || {}).board || '';
+      wire();
+      renderHero(); renderBoards(); renderDeadlines(); renderLevels(); refreshAll();
+    }).catch(fail);
+  }
+
+  return { init: init };
+})();
+ExamChecker.init();
+</script>
+
+<script src="/js/ui/site-status.js?v=2" defer></script>
+</body>
+</html>

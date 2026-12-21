@@ -64,6 +64,10 @@
         "destination": "/tutor/login.html"
       },
       {
+        "source": "/exam-checker",
+        "destination": "/exam-checker.html"
+      },
+      {
         "source": "/parent",
         "destination": "/parent/index.html"
       },

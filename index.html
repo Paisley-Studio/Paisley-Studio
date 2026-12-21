@@ -1743,6 +1743,88 @@
     .prog-card h3{font-size:1.35rem;color:var(--brand-deep)}.prog-card p{color:var(--muted);line-height:1.65;flex:1;margin-bottom:.8rem}
     .prog-card.dark{background:var(--brand-deep);border-color:var(--brand-deep)}.prog-card.dark h3,.prog-card.dark p{color:#fff}
     @media(prefers-reduced-motion:reduce){.hslide{transition:none}}
+
+    /* ===== EXAM CHECKER HOOK (CTA to /exam-checker) ===== */
+    .ec-hook { padding: 0 0 var(--pad); }
+    .ec-hook-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-deep) 0%, #1B4A46 100%);
+      border-radius: 22px; padding: 3.2rem 3rem;
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: center;
+      box-shadow: 0 30px 70px rgba(36,95,90,.22);
+    }
+    .ec-hook-card::before, .ec-hook-card::after {
+      content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, rgba(123,203,194,.28), transparent 70%);
+    }
+    .ec-hook-card::before { width: 420px; height: 420px; top: -180px; right: -120px; }
+    .ec-hook-card::after { width: 300px; height: 300px; bottom: -170px; left: -90px; background: radial-gradient(circle, rgba(245,200,66,.14), transparent 70%); }
+    .ec-hook-copy { position: relative; z-index: 1; }
+    .ec-hook-label {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18);
+      padding: .38rem .9rem; border-radius: 50px; font-size: .72rem; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+    }
+    .ec-hook-label i { color: var(--gold); }
+    .ec-hook-copy h2 { color: #fff; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.12; margin-top: 1rem; max-width: 30rem; }
+    .ec-hook-copy h2 span { color: var(--brand-soft); }
+    .ec-hook-copy p { color: rgba(255,255,255,.8); font-size: 1.02rem; margin-top: .9rem; max-width: 30rem; line-height: 1.7; }
+    .ec-hook-points { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.2rem; }
+    .ec-hook-points span { white-space: nowrap; color: #fff; font-size: .86rem; font-weight: 600; display: inline-flex; align-items: center; gap: .45rem; }
+    .ec-hook-points b { margin-right: -.2rem; }
+    .ec-hook-points i { color: var(--brand-soft); font-size: .8rem; }
+    .ec-hook-actions { display: flex; align-items: center; gap: 1.2rem; margin-top: 1.8rem; flex-wrap: wrap; }
+    .ec-hook-actions .btn-primary { background: var(--gold); color: var(--brand-deep); }
+    .ec-hook-actions .btn-primary:hover { background: var(--gold-soft); box-shadow: 0 10px 30px rgba(245,200,66,.3); }
+    .ec-hook-actions .btn-primary i { transition: transform .3s ease; }
+    .ec-hook-actions .btn-primary:hover i { transform: translateX(4px); }
+    .ec-hook-actions small { color: rgba(255,255,255,.7); font-size: .8rem; font-weight: 600; }
+
+    .ec-hook-preview { position: relative; z-index: 1; margin-bottom: 30px; animation: floatY 5s ease-in-out infinite; }
+    .ec-plan {
+      background: #fff; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0,0,0,.25); transform: rotate(1.5deg);
+      transition: transform .5s cubic-bezier(.16,1,.3,1);
+    }
+    .ec-hook-card:hover .ec-plan { transform: rotate(0) scale(1.02); }
+    .ec-plan-head { background: var(--paper); padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+    .ec-plan-head b { font-size: .92rem; color: var(--ink); display: inline-flex; gap: .5rem; align-items: center; }
+    .ec-plan-head b i { color: var(--brand); }
+    .ec-plan-head span { font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .ec-plan-rows { padding: .4rem 1.2rem; }
+    .ec-row {
+      display: grid; grid-template-columns: auto 1fr auto; gap: .7rem; align-items: center;
+      padding: .7rem 0; border-bottom: 1px solid var(--line-soft, rgba(38,51,49,.06));
+      opacity: 0; transform: translateX(16px); transition: all .6s cubic-bezier(.16,1,.3,1);
+    }
+    .ec-row:last-child { border-bottom: none; }
+    .ec-hook.in .ec-row { opacity: 1; transform: none; }
+    .ec-hook.in .ec-row:nth-child(2) { transition-delay: .12s; }
+    .ec-hook.in .ec-row:nth-child(3) { transition-delay: .24s; }
+    .ec-dot { width: 9px; height: 9px; border-radius: 50%; background: #0F766E; }
+    .ec-row-t { font-weight: 700; font-size: .88rem; color: var(--ink); line-height: 1.25; }
+    .ec-row-t small { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); }
+    .ec-row-f { font-weight: 800; font-size: .88rem; color: var(--ink); white-space: nowrap; }
+    .ec-plan-total { background: var(--brand-deep); color: #fff; padding: .9rem 1.2rem; display: flex; justify-content: space-between; align-items: baseline; }
+    .ec-plan-total span { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: rgba(255,255,255,.75); }
+    .ec-plan-total b { font-size: 1.3rem; font-weight: 800; }
+    .ec-plan-foot { padding: .75rem 1.2rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+    .ec-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .7rem; font-weight: 700; padding: .25rem .65rem; border-radius: 50px; background: #FFF6DD; color: #8A6100; }
+    .ec-chip.ok { background: var(--sage); color: var(--brand-deep); }
+    .ec-float-tag {
+      position: absolute; left: 22px; bottom: -46px; background: #fff; border-radius: 12px; padding: .6rem .85rem;
+      box-shadow: 0 14px 30px rgba(0,0,0,.2); display: flex; gap: .6rem; align-items: center; font-size: .78rem; font-weight: 700; color: var(--ink);
+    }
+    .ec-float-tag i { width: 30px; height: 30px; border-radius: 50%; background: var(--sage); color: var(--brand-deep); display: inline-flex; align-items: center; justify-content: center; }
+    .ec-float-tag small { display: block; font-weight: 600; color: var(--muted); font-size: .7rem; }
+    @media (max-width: 900px) {
+      .ec-hook-card { grid-template-columns: 1fr; padding: 2.4rem 1.6rem 2.8rem; gap: 2.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ec-hook-preview { animation: none; }
+      .ec-row { opacity: 1; transform: none; transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -2016,6 +2098,87 @@
       </div>
     </div>
   </section>
+
+  <!-- ===== EXAM CHECKER HOOK ===== -->
+  <section class="ec-hook" id="exam-checker-hook" aria-labelledby="ecHookTitle">
+    <div class="container">
+      <div class="ec-hook-card reveal">
+        <div class="ec-hook-copy">
+          <span class="ec-hook-label"><i class="fas fa-bolt"></i> Free tool for parents</span>
+          <h2 id="ecHookTitle">What will your child's <span>IGCSE and A Level exams</span> cost?</h2>
+          <p>Check Cambridge and Pearson Edexcel exam fees, every paper date and the registration deadline, then print your child's exam timetable. It takes two minutes.</p>
+          <div class="ec-hook-points">
+            <span><i class="fas fa-tags"></i> <b data-ec="options">Hundreds of</b> exams priced</span>
+            <span><i class="fas fa-calendar-days"></i> Clash-checked timetable</span>
+            <span><i class="fas fa-print"></i> Printable plan</span>
+          </div>
+          <div class="ec-hook-actions">
+            <a href="exam-checker.html" class="btn btn-primary" id="ecHookBtn"><i class="fas fa-arrow-right"></i> Check exam fees</a>
+            <small><i class="fas fa-lock-open"></i> No sign-up needed</small>
+          </div>
+        </div>
+
+        <a href="exam-checker.html" class="ec-hook-preview" aria-label="Open the Exam Checker" tabindex="-1">
+          <div class="ec-plan">
+            <div class="ec-plan-head"><b><i class="fas fa-clipboard-list"></i> Example exam plan</b><span data-ec="session">May/June 2027</span></div>
+            <div class="ec-plan-rows">
+              <div class="ec-row"><span class="ec-dot"></span><div class="ec-row-t">Physics<small>IGCSE &middot; 0625</small></div><span class="ec-row-f" data-ec-fee="0625CX">KES 27,480</span></div>
+              <div class="ec-row"><span class="ec-dot"></span><div class="ec-row-t">Chemistry<small>IGCSE &middot; 0620</small></div><span class="ec-row-f" data-ec-fee="0620CX">KES 27,480</span></div>
+              <div class="ec-row"><span class="ec-dot"></span><div class="ec-row-t">Mathematics<small>IGCSE &middot; 0580</small></div><span class="ec-row-f" data-ec-fee="0580AY">KES 24,030</span></div>
+            </div>
+            <div class="ec-plan-total"><span>Total fees</span><b data-ec="total">KES 78,990</b></div>
+            <div class="ec-plan-foot">
+              <span class="ec-chip"><i class="fas fa-hourglass-half"></i> <span data-ec="deadline">Register by 12 Feb 2027</span></span>
+              <span class="ec-chip ok"><i class="fas fa-circle-check"></i> No clashes</span>
+            </div>
+          </div>
+          <div class="ec-float-tag"><i class="fas fa-calendar-check"></i><div>8 papers<small data-ec="range">27 Apr - 10 Jun</small></div></div>
+        </a>
+      </div>
+    </div>
+  </section>
+  <script>
+  // Exam Checker hook: fills the example plan with the current prices when it scrolls into view.
+  // The figures above are the fallback; the page never waits on this.
+  (function () {
+    var hook = document.getElementById('exam-checker-hook');
+    if (!hook || !('IntersectionObserver' in window)) { if (hook) hook.classList.add('in'); return; }
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      hook.classList.add('in');
+      fetch('/data/exam-fees.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var c = d && d.countries && (d.countries.Kenya || d.countries[Object.keys(d.countries)[0]]);
+        if (!c) return;
+        var set = function (k, v) { var el = hook.querySelector('[data-ec="' + k + '"]'); if (el && v) el.textContent = v; };
+        var money = function (n) { return c.currency + ' ' + Math.round(n).toLocaleString('en-GB'); };
+        var day = function (iso, o) { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', o); };
+        var total = 0, found = 0, dates = [];
+        hook.querySelectorAll('[data-ec-fee]').forEach(function (el) {
+          var o = c.options.filter(function (x) { return x.code === el.getAttribute('data-ec-fee'); })[0];
+          if (!o) return;
+          el.textContent = money(o.fee); total += o.fee; found++;
+          o.papers.forEach(function (p) { if (p.date) dates.push(p.date); });
+        });
+        if (found === 3) set('total', money(total));
+        if (dates.length) {
+          dates.sort();
+          var t = hook.querySelector('.ec-float-tag div');
+          if (t) t.firstChild.textContent = dates.length + ' papers';
+          set('range', day(dates[0], { day: 'numeric', month: 'short' }) + ' - ' + day(dates[dates.length - 1], { day: 'numeric', month: 'short' }));
+        }
+        set('options', c.options.length.toLocaleString('en-GB'));
+        var s = (c.sessions || []).filter(function (x) { return x.board === 'Cambridge International'; })[0];
+        var n = s && s.timeline.filter(function (t) { return /^normal$/i.test(t.event); })[0];
+        if (s) set('session', s.session);
+        if (n) set('deadline', n.date >= new Date().toISOString().slice(0, 10)
+          ? 'Register by ' + day(n.date, { day: 'numeric', month: 'short', year: 'numeric' })
+          : 'Late registration stage');
+      }).catch(function () {});
+    }, { threshold: 0.25 });
+    io.observe(hook);
+  })();
+  </script>
 
   <!-- ===== CBC SECTION ===== -->
   <section class="section" id="cbc">
