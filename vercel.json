@@ -5,7 +5,8 @@
     { "source": "/tutor/dashboard",         "destination": "/tutor/dashboard.html" },
     { "source": "/tutor/integrity",         "destination": "/tutor/integrity.html" },
 
-    { "source": "/exam-checker",            "destination": "/exam-checker.html" },
+    { "source": "/exam-checker",            "destination": "/exam-checker/index.html" },
+    { "source": "/exam-checker/",           "destination": "/exam-checker/index.html" },
 
     { "source": "/demo",                    "destination": "/demo/index.html" },
     { "source": "/demo/home",               "destination": "/demo/home.html" },
@@ -53,6 +54,7 @@
   ],
   "redirects": [
     { "source": "/tutor",  "destination": "/tutor/login.html", "permanent": true },
-    { "source": "/tutors", "destination": "/tutor/login.html", "permanent": true }
+    { "source": "/tutors", "destination": "/tutor/login.html", "permanent": true },
+    { "source": "/exam-checker.html", "destination": "/exam-checker", "permanent": true }
   ]
 }

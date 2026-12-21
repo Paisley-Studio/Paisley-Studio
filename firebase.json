@@ -56,6 +56,11 @@
         "source": "/tutors",
         "destination": "/tutor/login.html",
         "type": 301
+      },
+      {
+        "source": "/exam-checker.html",
+        "destination": "/exam-checker",
+        "type": 301
       }
     ],
     "rewrites": [
@@ -65,7 +70,7 @@
       },
       {
         "source": "/exam-checker",
-        "destination": "/exam-checker.html"
+        "destination": "/exam-checker/index.html"
       },
       {
         "source": "/parent",
