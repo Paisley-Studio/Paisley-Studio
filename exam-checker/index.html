@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Exam Checker: IGCSE and A Level Fees, Dates and Timetables in Africa | Paisley Studio</title>
   <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ENF7YHKMDY"></script>
@@ -667,6 +667,200 @@
     .ps-foot { margin-top:14px; font-size:9px; color:#5A6E6A; border-top:1px solid #D7E6E3; padding-top:6px; }
   </style>
   <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <!-- Phones and tablets. Loaded after paisley-ui.css so one place decides the small-screen layout. -->
+  <style>
+    .header-inner { padding-left:max(1.25rem, env(safe-area-inset-left)); padding-right:max(1.25rem, env(safe-area-inset-right)); }
+    @media(min-width:1201px){ .header-inner { padding-left:0; padding-right:0; } }
+    .mobile-nav:not(.open), .drawer:not(.open) { visibility:hidden; }
+    .mobile-nav { transition:transform .32s cubic-bezier(.4,0,.2,1), visibility .32s; }
+    .drawer { transition:transform .5s var(--ease), visibility .5s; }
+    .cal-tip, .more-row { display:none; }
+    .mobile-nav { z-index:1250; }   /* above the My plan button */
+    .mobile-nav a.btn-primary { color:#fff; }
+    .toast { color:var(--paper); }   /* readable in dark mode too */
+    .cmp-chips .dot { padding:0; flex:none; }
+    .cmp-bar .btn { white-space:nowrap; flex-shrink:0; }
+    #checker, #timetable, #subjectsSection { scroll-margin-top:64px; }
+    button, a, select, summary { touch-action:manipulation; }
+    /* a tap should not leave a card stuck in its hover position */
+    @media(hover:none){ .btn:hover, .subject-card:hover, .board-card:hover:not([disabled]), .round-btn:hover, .logo:hover .logo-img { transform:none; } }
+
+    @media screen and (max-width:1080px){
+      body.sheet-open { overflow:hidden; }
+      .checker { grid-template-columns:minmax(0,1fr); }
+      .more-row { display:block; grid-column:1/-1; }
+      .more-row .btn { width:100%; background:var(--surface); }
+      .logo-word span { font-size:.7rem; }
+      .container:not(.header-inner) { padding-left:max(clamp(1rem,4vw,1.75rem), env(safe-area-inset-left)); padding-right:max(clamp(1rem,4vw,1.75rem), env(safe-area-inset-right)); }
+      .select, .input, .plan-foot .input { font-size:16px; min-height:48px; }   /* under 16px iPhones zoom the page on tap */
+      .nav-toggle, .mobile-nav .close-btn { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+      .nav-toggle { margin-right:-.6rem; }
+      .mobile-nav { padding-left:max(1.5rem, env(safe-area-inset-left)); padding-right:max(1.5rem, env(safe-area-inset-right)); padding-bottom:calc(1.5rem + env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+      .btn, .btn-sm { min-height:44px !important; font-size:.85rem !important; justify-content:center; }
+      .pill { min-height:44px; padding:.5rem 1.05rem; font-size:.85rem; flex-shrink:0; }
+      .pill small, .chip { font-size:.75rem; }
+      .seg button { min-height:42px; font-size:.85rem; }
+      .round-btn, .plan-close, .icon-btn { width:44px; height:44px; }
+      .plan-item { gap:.4rem .6rem; padding:.35rem 0; }
+      .plan-item .t small, .plan-facts div, .plan-head p, .plan-total span, .opt-code small, .opt-fee small, .pick-item .nm small, .paper .when, .track-step span, .field label { font-size:.8rem; }
+      .cmp-chips button { width:40px; height:40px; margin:-.25rem -.6rem -.25rem -.2rem; font-size:.9rem; }
+      .site-header .pz-theme-btn { width:44px; height:44px; margin-left:auto; }
+
+      /* the plan slides up as a sheet, above the phone's own bottom bar */
+      .plan { max-height:86vh; max-height:86dvh; overscroll-behavior:contain; visibility:hidden; transition:transform .45s var(--ease), visibility .45s; max-width:640px; margin:0 auto; }
+      .plan.open { visibility:visible; }
+      .plan-body { overscroll-behavior:contain; }
+      .plan-foot { padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
+      .plan-fab { min-height:54px; bottom:calc(.8rem + env(safe-area-inset-bottom)); max-width:600px; margin:0 auto; }
+      .cmp-bar { bottom:calc(5rem + env(safe-area-inset-bottom)); width:max-content; }
+      .drawer { height:100vh; height:100dvh; bottom:auto; }
+      .drawer-body, .drawer-main, .pick-list, .modal-card { overscroll-behavior:contain; }
+      .pick-list { max-height:min(56vh,480px); max-height:min(56dvh,480px); }
+      .pick-item { min-height:52px; }
+      .footer-col a, .contact-info a { padding:.6rem 0; }
+      .site-footer { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }   /* clear of the My plan button */
+    }
+
+    @media screen and (max-width:700px){
+      .section { padding:2.4rem 0; }
+      #checker { padding-bottom:2rem !important; }
+      .header-inner { padding-top:.55rem; padding-bottom:.55rem; gap:.5rem; }
+      .logo { min-width:0; gap:.5rem; }
+      .logo-img { width:76px; height:44px; }
+      .logo-word { font-size:1.05rem; white-space:nowrap; }
+      .site-header .logo-word span { display:none; }
+
+      .page-hero { padding-top:6rem; padding-bottom:2.4rem; }
+      .page-hero h1 { font-size:clamp(1.85rem,9.2vw,2.6rem); }
+      .page-hero p.lead { font-size:1rem; line-height:1.6; }
+      .hero-actions { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-top:1.4rem; }
+      .hero-actions .btn { padding-left:.5rem !important; padding-right:.5rem !important; white-space:nowrap; }
+      .hero-card { padding:1.3rem 1rem 1rem; }
+      .hero-stats { gap:.55rem; }
+      .hero-stat { padding:.7rem .85rem; }
+      .hero-stat b { font-size:1.35rem; }
+      .hero-steps { display:none; }   /* the numbered steps start right below */
+
+      .step-head { align-items:flex-start; gap:.75rem; margin-bottom:1rem; }
+      .where-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:.8rem; }
+      .select { min-width:0; width:100%; text-overflow:ellipsis; }
+
+      /* boards: one compact row each */
+      .boards { gap:.6rem; }
+      .board-card { display:grid; grid-template-columns:44px minmax(0,1fr) 26px; column-gap:.8rem; row-gap:.15rem; align-items:center; padding:.85rem .9rem; }
+      .board-top { display:contents; }
+      .board-icon { grid-area:1 / 1 / 3 / 2; }
+      .board-check { grid-area:1 / 3 / 3 / 4; }
+      .board-card h3 { grid-area:1 / 2; font-size:1rem; }
+      .board-meta { grid-area:2 / 2; gap:.1rem .7rem; font-size:.8rem; }
+      .deadlines { padding:1rem; }
+
+      /* search and levels stay in reach while the list scrolls */
+      .toolbar { position:sticky; top:55px; z-index:20; margin:0 calc(clamp(1rem,4vw,1.75rem) * -1) .8rem; padding:.6rem clamp(1rem,4vw,1.75rem); background:var(--sage); gap:.55rem; }
+      .toolbar .search { order:-1; flex:1 0 100%; min-width:0; }
+      .pills { flex-wrap:nowrap; overflow-x:auto; flex:1 0 100%; width:100%; min-width:0; scrollbar-width:none; margin-right:calc(clamp(1rem,4vw,1.75rem) * -1); padding-right:1.75rem; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); }
+      .pills::-webkit-scrollbar { display:none; }
+
+      /* subjects: rows, name on the left and price on the right */
+      .subjects { grid-template-columns:minmax(0,1fr); gap:.5rem; }
+      .subject-card { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:.8rem; row-gap:.3rem; align-items:center; padding:.75rem .9rem; }
+      .subject-card h4 { grid-area:1 / 1; padding-right:0; overflow-wrap:anywhere; }
+      .subject-card .row { grid-area:2 / 1; }
+      .subject-card .codes { font-size:.78rem; overflow-wrap:anywhere; }
+      .subject-card .price { grid-area:1 / 2 / 3 / 3; margin:0; text-align:right; font-size:.76rem; line-height:1.35; max-width:8.5rem; }
+      .subject-card .price b { display:block; font-size:1rem; white-space:nowrap; }
+      .subject-card .price .sep { display:none; }
+      .subject-card .in-plan { top:-6px; right:-4px; }
+      .plan-actions .btn { font-size:.82rem !important; padding:.5rem !important; }
+
+      /* subject panel: heading and options scroll together, so small screens keep room for the options */
+      .drawer-pick { padding:.6rem .9rem; padding-top:calc(.6rem + env(safe-area-inset-top)); }
+      .drawer-main { overflow-y:auto; display:block; }
+      .drawer-head { padding:1rem; }
+      .drawer-head h3 { font-size:1.2rem; }
+      .drawer-body { overflow:visible; padding:.9rem 1rem 1.2rem; }
+      .opt { padding:.9rem; }
+      .opt-top { gap:.7rem; }
+      .opt-code, .paper span { min-width:0; overflow-wrap:anywhere; }
+      .paper { grid-template-columns:auto minmax(0,1fr); row-gap:.1rem; }
+      .paper .when { grid-column:2; text-align:left; white-space:normal; }
+      .paper .when:empty, .paper span:empty { display:none; }
+      .opt-actions .btn { flex:1 1 120px; }
+      .drawer-foot { flex-wrap:wrap; padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); gap:.5rem; }
+      .drawer-foot .sum { flex:1 0 100%; display:flex; align-items:baseline; gap:.5rem; font-size:.82rem; }
+      .drawer-foot .btn { flex:1 1 0; padding-left:.4rem !important; padding-right:.4rem !important; white-space:nowrap; }
+
+      .tt-tools { margin:1rem 0; gap:.7rem; }
+      .tt-tools .seg, .tt-tools > div:last-child { width:100%; }
+      .seg button { flex:1; justify-content:center; }
+      .tt-tools > div:last-child .btn { flex:1 1 150px; }
+      .tt-empty { padding:2.2rem 1rem; }
+      .tt-summary { gap:.55rem; }
+      .tt-summary b { font-size:1.1rem; }
+      .tt-date { justify-content:flex-start; }
+      .tt-cell::before { font-size:.75rem; }
+      .tt-row { scroll-margin-top:80px; }
+      .undated li { flex-wrap:wrap; gap:.2rem .5rem; }
+      /* calendar: colour bars per paper; tapping a day opens it in the list */
+      .cal-tip { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.8rem; }
+      .cal-month { padding:.8rem .6rem; }
+      .cal-grid { gap:3px; }
+      .cal-dow { font-size:.7rem; }
+      .cal-day { min-height:46px; font-size:.78rem; align-items:stretch; }
+      .cal-day.has { cursor:pointer; }
+      .cal-day i { font-size:0; height:6px; padding:0; border-radius:3px; }
+
+      .source { margin-top:1.4rem; gap:.6rem; }
+      .final-cta { padding:2rem 1.25rem; gap:1.3rem; }
+      .final-cta .btn { width:100%; }
+      .site-footer { padding-top:2.4rem; }
+      .footer-top { grid-template-columns:1fr 1fr; gap:1.6rem 1rem; padding-bottom:1.6rem; }
+      .footer-brand { grid-column:1/-1; }
+
+      .modal { padding:0; align-items:flex-end; }
+      .modal-card { max-height:92vh; max-height:92dvh; border-radius:20px 20px 0 0; padding-bottom:env(safe-area-inset-bottom); }
+      .modal-head { padding:.7rem 1rem; }
+      /* compare: swipe sideways between exams */
+      .cmp-grid { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding:1rem; gap:.8rem; }
+      .cmp-col { flex:0 0 min(84%,340px); scroll-snap-align:center; min-width:0; }
+      .toast { top:70px; width:max-content; border-radius:16px; }
+      body.drawer-open .toast { bottom:8.2rem; right:50%; }
+    }
+
+    @media screen and (max-width:600px){ .track-step .node { grid-column:1; grid-row:1 / 3; } .track-step b { grid-column:2; } .track-step b + span { grid-column:2; } }
+
+    @media screen and (max-width:400px){ .drawer-foot #drawerCmp i, .drawer-foot #drawerAdd i { display:none; } .drawer-foot .btn { font-size:.8rem !important; } }
+
+    @media screen and (max-width:350px){
+      .logo-img { width:60px; height:36px; }
+      .logo-word { font-size:.95rem; }
+      .hero-actions, .footer-top { grid-template-columns:1fr; }
+      .subject-card .price { max-width:6.4rem; }
+      .subject-card .price b { font-size:.92rem; }
+      .plan-total b { font-size:1.35rem; }
+      .chip { white-space:normal; }
+    }
+
+    /* phones held sideways: little height, so panels scroll as one piece */
+    @media screen and (max-width:1080px) and (max-height:500px){
+      .page-hero { padding-top:6rem; }
+      .toolbar { position:static; }
+      .plan-fab { left:max(1rem, env(safe-area-inset-left)); right:auto; margin:0; gap:.9rem; min-height:48px; padding:.5rem 1.1rem; }
+      .cmp-bar { left:auto; right:max(1rem, env(safe-area-inset-right)); bottom:calc(.8rem + env(safe-area-inset-bottom)); max-width:calc(100% - 18rem); padding:.2rem .3rem; transform:translate(0,180%); }
+      .cmp-bar.on { transform:none; }
+      body.plan-open .cmp-bar { transform:translate(0,300%); }
+      .cmp-bar .lbl { display:none; }
+      .plan { max-height:94vh; max-height:94dvh; overflow-y:auto; display:block; }
+      .plan-body { overflow:visible; }
+      .plan-actions { grid-template-columns:repeat(4,1fr); }
+      .drawer-main { overflow-y:auto; display:block; }
+      .drawer-body { overflow:visible; }
+      .drawer-pick { padding-top:.4rem; padding-bottom:.4rem; }
+      .drawer-foot { flex-wrap:nowrap; padding-top:.4rem; padding-bottom:calc(.4rem + env(safe-area-inset-bottom)); }
+      .drawer-foot .sum { flex:1 1 auto; display:block; }
+      .drawer-foot .btn { flex:0 0 auto; padding-left:.9rem !important; padding-right:.9rem !important; }
+    }
+  </style>
   <script src="/js/ui/theme.js?v=1"></script>
 </head>
 <body>
@@ -976,6 +1170,8 @@ var ExamChecker = (function () {
   var byKey = {};          // option key -> option
   var families = [];       // subjects shown as cards
   var openFamily = null;
+  var phone = window.matchMedia('(max-width:700px)'), small = window.matchMedia('(max-width:1080px)');
+  var FIRST = 20, showAll = false; // phones and tablets start with a short subject list
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -1200,16 +1396,17 @@ var ExamChecker = (function () {
       $('subjects').innerHTML = '<div class="empty"><i class="fas fa-magnifying-glass"></i>No subject matches "' + esc(S.q) + '". Try a shorter word or the subject code.</div>';
       return;
     }
-    $('subjects').innerHTML = list.map(function (f, i) {
+    var more = small.matches && !showAll && list.length > FIRST + 5 ? list.length : 0;
+    $('subjects').innerHTML = (more ? list.slice(0, FIRST) : list).map(function (f, i) {
       var codes = f.units ? (f.codes.filter(function (c) { return /^W/.test(c); }).length + ' units') : f.codes.join(', ');
       return '<button class="subject-card" data-family="' + esc(f.key) + '" style="animation-delay:' + Math.min(i * .025, .5) + 's">' +
         (inPlan(f) ? '<span class="in-plan" title="In your plan"><i class="fas fa-check"></i></span>' : '') +
         '<h4>' + esc(f.name) + '</h4>' +
         '<div class="row"><span class="chip b-' + b.id + '">' + esc(levelName(f.level)) + '</span>' + gradeChip(f) + '<span class="codes">' + esc(codes) + '</span></div>' +
         '<div class="price">' + (f.minFee ? (f.units ? 'Per unit from ' : (f.options.length > 1 ? 'From ' : '')) + '<b>' + money(f.minFee) + '</b>' : 'No separate fee listed') +
-        ' &middot; ' + f.options.length + ' option' + (f.options.length === 1 ? '' : 's') + '</div>' +
+        '<span class="sep"> &middot; </span>' + f.options.length + ' option' + (f.options.length === 1 ? '' : 's') + '</div>' +
         '</button>';
-    }).join('');
+    }).join('') + (more ? '<div class="more-row"><button class="btn btn-ghost" data-more><i class="fas fa-chevron-down"></i> Show all ' + more + ' subjects</button></div>' : '');
   }
 
   /* ---------- subject drawer ---------- */
@@ -1296,6 +1493,7 @@ var ExamChecker = (function () {
     if (!openFamily) return false;
     renderDrawer();
     var body = $('drawerMain').querySelector('.drawer-body'); if (body) body.scrollTop = 0;
+    $('drawerMain').scrollTop = 0; // phones scroll the whole panel
     return true;
   }
   function pick(key) { closePick(); $('dq').value = ''; $('dq').blur(); showFamily(key); }
@@ -1404,7 +1602,7 @@ var ExamChecker = (function () {
       dates.forEach(function (d, i) {
         var m = fmtDate(d, { month: 'long', year: 'numeric' });
         if (m !== month) { month = m; html += '<div class="tt-month">' + esc(m) + '</div>'; }
-        html += '<div class="tt-row" style="animation-delay:' + Math.min(i * .03, .6) + 's"><div class="tt-date"><b>' + day(d).getDate() + '</b><span>' + fmtDate(d, { weekday: 'short' }) + ' ' + fmtDate(d, { month: 'short' }) + '</span></div>' +
+        html += '<div class="tt-row" data-day="' + d + '" style="animation-delay:' + Math.min(i * .03, .6) + 's"><div class="tt-date"><b>' + day(d).getDate() + '</b><span>' + fmtDate(d, { weekday: 'short' }) + ' ' + fmtDate(d, { month: 'short' }) + '</span></div>' +
           ['AM', 'PM'].map(function (t) {
             var list = days[d][t];
             return '<div class="tt-cell' + (!list.length ? ' free' : '') + (list.length > 1 ? ' clash' : '') + '" data-slot="' + slotName(t) + '">' +
@@ -1412,14 +1610,14 @@ var ExamChecker = (function () {
           }).join('') + '</div>';
       });
     } else {
-      html += '<div class="cal">' + monthsBetween(dates[0], dates[dates.length - 1]).map(function (m, i) {
+      html += '<p class="cal-tip">Tap a coloured day to see its papers.</p><div class="cal">' + monthsBetween(dates[0], dates[dates.length - 1]).map(function (m, i) {
         var first = new Date(m.y, m.m, 1), lead = (first.getDay() + 6) % 7, n = new Date(m.y, m.m + 1, 0).getDate(), cells = '', count = 0;
         for (var x = 0; x < lead; x++) cells += '<div class="cal-day out"></div>';
         for (var d = 1; d <= n; d++) {
           var iso = m.y + '-' + String(m.m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), e = days[iso];
           var items = e ? e.AM.concat(e.PM) : [];
           count += items.length;
-          cells += '<div class="cal-day' + (items.length ? ' has' : '') + (e && (e.AM.length > 1 || e.PM.length > 1) ? ' clash' : '') + '">' + d +
+          cells += '<div class="cal-day' + (items.length ? ' has' : '') + (e && (e.AM.length > 1 || e.PM.length > 1) ? ' clash' : '') + '" data-day="' + iso + '">' + d +
             items.map(function (s) { return '<i class="b-' + boardOf(s.o.board).id + '" title="' + esc(titleCase(s.o.subject) + ': ' + s.paper + ' (' + slotName(s.time) + ')') + '">' + (s.time || '') + ' ' + esc(titleCase(s.o.subject)) + '</i>'; }).join('') + '</div>';
         }
         return '<div class="cal-month" style="animation-delay:' + (i * .08) + 's"><h4>' + esc(first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })) + '<small>' + count + ' paper' + (count === 1 ? '' : 's') + '</small></h4><div class="cal-grid">' +
@@ -1790,7 +1988,7 @@ var ExamChecker = (function () {
     if ($('cmpModal').classList.contains('open')) renderCompare();
   }
   function selectBoard(name) {
-    S.board = name; S.level = 'all'; save();
+    S.board = name; S.level = 'all'; showAll = false; save();
     renderBoards(); renderDeadlines(); renderLevels(); renderSubjects();
   }
   function selectCountry(name) {
@@ -1801,12 +1999,22 @@ var ExamChecker = (function () {
 
   /* ---------- events ---------- */
   function wire() {
+    if (small.addEventListener) small.addEventListener('change', renderSubjects);
+    $('tt').addEventListener('click', function (e) { // phones: a calendar day opens in the list
+      var d = phone.matches && e.target.closest('.cal-day.has'); if (!d) return;
+      document.querySelector('.seg [data-view="list"]').click();
+      var row = $('tt').querySelector('.tt-row[data-day="' + d.dataset.day + '"]'); if (row) row.scrollIntoView({ block: 'start' });
+    });
     $('country').addEventListener('change', function () { selectCountry(this.value); }); // plan entries that exist in the new data are kept
     $('cur').addEventListener('change', function () { S.cur = this.value === AFRICA[S.country] ? '' : this.value; save(); moneyChanged(); });
     $('boards').addEventListener('click', function (e) { var b = e.target.closest('[data-board]'); if (b && !b.disabled) selectBoard(b.dataset.board); });
-    $('levels').addEventListener('click', function (e) { var b = e.target.closest('[data-level]'); if (!b) return; S.level = b.dataset.level; save(); renderLevels(); renderSubjects(); });
-    $('q').addEventListener('input', function () { S.q = this.value; renderSubjects(); });
-    $('subjects').addEventListener('click', function (e) { var c = e.target.closest('[data-family]'); if (c) openDrawer(c.dataset.family); });
+    $('levels').addEventListener('click', function (e) { var b = e.target.closest('[data-level]'); if (!b) return;
+      var left = this.scrollLeft; S.level = b.dataset.level; showAll = false; save(); renderLevels(); renderSubjects();
+      this.scrollLeft = left; // phones: the levels are one swipeable line
+      this.querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    $('q').addEventListener('input', function () { S.q = this.value; showAll = false; renderSubjects(); });
+    $('subjects').addEventListener('click', function (e) { if (e.target.closest('[data-more]')) { showAll = true; renderSubjects(); return; } var c = e.target.closest('[data-family]'); if (c) openDrawer(c.dataset.family); });
     document.addEventListener('click', function (e) {
       if (!e.target.closest('.drawer-pick') && !e.target.closest('#drawerAdd')) closePick();
       var t = e.target.closest('[data-toggle]');
