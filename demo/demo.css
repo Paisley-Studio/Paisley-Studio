@@ -64,13 +64,14 @@ button,input,select,textarea{font-family:var(--font)}
 .bellpop .it b{display:block;color:var(--ink)}
 .bellpop .it span{color:var(--muted)}
 .bellpop .it small{display:block;color:var(--muted);font-size:.68rem;margin-top:.2rem}
-.view{animation:fadeIn .22s}
+.view.fresh{animation:fadeIn .22s}
 @keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (max-width:820px){
   .app{flex-direction:column}
   .sidebar{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:.6rem;gap:.2rem}
   .sidebar .brand,.sidebar .signout{display:none}
   .nav-item{white-space:nowrap;width:auto;margin:0}
+  .sidebar nav{display:flex;gap:.2rem}
   .main{padding:1rem}
 }
 
@@ -264,3 +265,38 @@ table.tbl{width:100%;border-collapse:collapse}
 .childbar .kids{display:flex;gap:.4rem;flex-wrap:wrap}
 .footer-pw{text-align:center;color:var(--muted);font-size:.72rem;margin-top:2.5rem}
 .footer-pw b{color:var(--brand-deep)}
+
+/* The live strip: what just happened, the story and the next step */
+.dz-bar .tick{display:inline-flex;align-items:center;gap:.4rem;min-width:0;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0}
+.dz-bar .tick.in{animation:tick 6.5s ease both}
+@keyframes tick{0%{opacity:0;transform:translateY(6px)}6%,88%{opacity:1;transform:none}100%{opacity:0}}
+.dz-bar button.on i{color:var(--gold)}
+.dz-bar a.b.go-next{background:var(--gold);border-color:var(--gold);color:#3c2f00}
+.dz-bar a.b.go-next:hover{background:#ffd75e}
+@media (max-width:1180px){.dz-bar .tick{display:none}}
+@media (max-width:820px){.dz-bar .clock{display:none}}
+@media (prefers-reduced-motion:reduce){.dz-bar .tick.in{animation:none;opacity:1}}
+
+/* The brief */
+.bfs{display:flex;flex-direction:column;gap:.55rem}
+.bf{display:flex;align-items:center;gap:.8rem;border:1px solid var(--line);border-left:4px solid var(--brand-soft);border-radius:12px;padding:.7rem .85rem;background:var(--surface);flex-wrap:wrap}
+.bf.high{border-left-color:var(--error)}.bf.mid{border-left-color:#E3A008}.bf.good{border-left-color:var(--success)}
+.bf .ic{width:36px;height:36px;border-radius:10px;background:var(--sage);color:var(--brand-deep);display:grid;place-items:center;flex:none}
+.bf .tx{flex:1;min-width:200px}.bf .tx b{display:block;font-size:.88rem}.bf .tx span{font-size:.8rem;color:var(--muted);line-height:1.5}
+.bigic{width:64px;height:64px;border-radius:18px;background:var(--sage);color:var(--brand-deep);display:grid;place-items:center;font-size:1.6rem;margin:0 auto 1rem}
+
+/* The live test */
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.7rem}
+.seat{border:1px solid var(--line);border-radius:12px;padding:.75rem;font-size:.76rem;color:var(--muted);font-weight:600}
+.seat b{color:var(--ink);font-size:.82rem}.seat.idle{opacity:.55}.seat.away{border-color:var(--error);background:rgba(231,76,60,.05)}
+.seat em{display:block;font-style:normal;color:#b8362a;font-weight:700;margin-top:.25rem}
+.seat .dots{display:flex;gap:4px;margin:.6rem 0 .4rem}.seat .dots i{flex:1;height:6px;border-radius:6px;background:var(--sage)}.seat .dots i.on{background:var(--brand)}
+.qz h3{font-size:1rem}.qz .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.55rem}
+.qz .opts button{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:.75rem .9rem;font-weight:700;font-size:.9rem;color:var(--ink);cursor:pointer;text-align:left;min-height:46px}
+.qz .opts button:hover:not(:disabled){border-color:var(--brand)}.qz .opts button.on{background:var(--brand-deep);border-color:var(--brand-deep);color:#fff}
+.qz .opts button.right{background:rgba(22,163,74,.14);border-color:#16a34a;color:#14693a}.qz .opts button.wrong{background:rgba(231,76,60,.12);border-color:var(--error);color:#a5301f}
+
+/* A portal shown inside the guided story: no strip, icons for a menu */
+.framed .app{min-height:100vh}
+@media (min-width:821px){.framed .sidebar{top:0;height:100vh}.framed .sidebar{width:62px;padding:.8rem .5rem}.framed .sidebar .brand div,.framed .sidebar .nav-item span:not(.nb),.framed .signout{display:none}.framed .nav-item{justify-content:center;padding:.6rem 0}.framed .main{padding:1.1rem 1.2rem}}
+@media (max-width:820px){.framed .topbar .me{display:none}.framed .topbar{flex-wrap:nowrap}}

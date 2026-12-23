@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
-<link rel="stylesheet" href="/demo/demo.css?v=5" />
+<link rel="stylesheet" href="/demo/demo.css?v=6" />
 <style>
   .page{min-height:calc(100vh - 34px);display:flex;align-items:center;justify-content:center;padding:1.5rem}
   .lcard{background:var(--surface);border-radius:20px;max-width:430px;width:100%;padding:2.1rem 1.8rem;box-shadow:0 10px 40px rgba(36,95,90,.12);border:1px solid var(--line)}
@@ -45,12 +45,13 @@
       <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required /></div>
       <button class="btn lbtn" id="go" type="submit">Sign in</button>
     </form>
-    <div class="demo-logins"><div class="t">Demo accounts for this portal</div><div id="logins"></div><div class="muted small">Every account uses the password you chose when you set up the demo.</div></div>
+    <div class="demo-logins"><div class="t">Demo accounts for this portal</div><div id="logins"></div><div class="muted small">Tap a name to go straight in. Every password is <b id="word"></b>.</div></div>
     <div class="switch" id="switch"></div>
   </div>
 </div>
-<script src="/demo/js/demo-core.js?v=5"></script>
-<script src="/demo/js/demo-ui.js?v=5"></script>
+<script src="/demo/js/demo-core.js?v=6"></script>
+<script src="/demo/js/demo-live.js?v=6"></script>
+<script src="/demo/js/demo-ui.js?v=6"></script>
 <script>
   (function () {
     var D = PZDemo, U = DemoUI, esc = U.esc;
@@ -71,8 +72,9 @@
     document.getElementById('logins').innerHTML = [featured].concat(others).map(function (p) {
       return '<button type="button" class="dl" data-e="' + esc(p.email) + '">' + U.avatar(p.name, true) + '<div><b>' + esc(p.name) + (p.id === featured.id ? ' <span class="badge neutral" style="font-family:inherit">Main demo</span>' : '') + '</b><span>' + esc(p.email) + '</span></div></button>';
     }).join('');
-    document.querySelectorAll('.dl').forEach(function (b) { b.onclick = function () { document.getElementById('em').value = b.dataset.e; document.getElementById('pw').focus(); }; });
+    document.querySelectorAll('.dl').forEach(function (b) { b.onclick = function () { var p = D.list(portal).filter(function (x) { return x.email === b.dataset.e; })[0]; if (p && D.quick(portal, p.id)) location.href = P.page; }; });
     document.getElementById('em').value = featured.email;
+    document.getElementById('word').textContent = document.getElementById('pw').value = d.auth.word;
     document.getElementById('switch').innerHTML = ['admin', 'tutor', 'student', 'parent'].map(function (k) { return '<a href="/demo/login?as=' + k + '"' + (k === portal ? ' class="on"' : '') + '>' + U.PORTALS[k].label.replace(' portal', '') + '</a>'; }).join('') + '<a href="/demo/home">Website</a>';
     document.getElementById('f').onsubmit = function (e) {
       e.preventDefault();

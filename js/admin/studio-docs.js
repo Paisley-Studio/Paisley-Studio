@@ -274,6 +274,18 @@
           'Marks and answers never travel to the browser before they should: quiz keys are private, marking happens on the server.'
         ]);
       } },
+    { id: 'schools', icon: 'fa-school', title: 'Partner schools and careers', lead: 'Other schools teach Paisley\'s content from their own systems.',
+      body: function () {
+        return table(['Step', 'What happens'], [
+          ['Sign the school', 'Schools > Add a school: its Years, subjects, board and grading. You get a connection code, shown once. The school\'s administrator pastes it into their own system.'],
+          ['Send', 'Send the class structure and report form first, then lessons, homework, exams and resources. Suggested next follows Paisley\'s topic order; Autopilot sends it by itself when switched on.'],
+          ['The school releases', 'Its administrator releases what arrived to the teachers of each class.'],
+          ['Follow', 'Progress by class shows lessons taught and how long the rest will last. Only counts and dates come back.'],
+          ['Suspend', 'Stops delivery and closes the files until you resume.'],
+          ['Careers', 'Post tutor jobs under Careers. Open and filled jobs show on the careers page. Taking an applicant into the last position marks the job filled.']
+        ]) +
+        note('The connection secret is in ' + code('schoolSecrets') + ', which no browser can read. A new code disconnects the old one.', 'fa-circle-info');
+      } },
     { id: 'devmode', icon: 'fa-screwdriver-wrench', title: 'Developer mode', lead: 'Two switches for working on the live system safely.',
       body: function () {
         return diagram({ label: 'How the freeze decides', w: 900, h: 240, caption: 'Admins and your test accounts always receive. Held items are listed, never sent later.',

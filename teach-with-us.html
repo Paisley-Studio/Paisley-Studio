@@ -942,10 +942,7 @@
     </a>
     <nav class="main-nav" aria-label="Primary">
        <a href="subjects.html">Subjects</a>
-      <a href="key-stage-2.html">Key Stage 2</a>
-      <a href="key-stage-3.html">Key Stage 3</a>
-      <a href="key-stage-4.html">Key Stage 4</a>
-      <a href="key-stage-5.html">Key Stage 5</a>
+      <a href="key-stages.html">Key Stages</a>
       <a href="why-paisley.html">Why Paisley</a>
     </nav>
     <div class="header-cta">
@@ -961,10 +958,7 @@
 <div class="mobile-nav" id="mobileNav">
   <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
   <a href="subjects.html">Subjects</a>
-  <a href="key-stage-2.html">Key Stage 2</a>
-  <a href="key-stage-3.html">Key Stage 3</a>
-  <a href="key-stage-4.html">Key Stage 4</a>
-  <a href="key-stage-5.html">Key Stage 5</a>
+  <a href="key-stages.html">Key Stages</a>
   <a href="index.html#why-us">Why Paisley</a>
   <a href="index.html#faq">FAQs</a>
   <div class="mobile-cta-group">
@@ -993,6 +987,9 @@
         <h2 class="section-heading">Complete your application in 2 steps.</h2>
         <p class="section-sub">Fill in your details, select your subjects, and submit your application.</p>
       </div>
+
+      <!-- Filled in when someone comes from a job on careers.html (?job=ID) -->
+      <div id="jobFor" role="status" style="display:none;background:var(--sage);border:1px solid var(--brand-soft);border-radius:14px;padding:1rem 1.2rem;margin:1.4rem 0;font-weight:600;"></div>
 
       <div class="form-container">
         <div class="progress-bar-wrap">
@@ -1236,10 +1233,7 @@
       </div>
       <div class="footer-col">
         <h6>Site</h6>
-        <a href="key-stage-2.html">Key Stage 2</a>
-        <a href="key-stage-3.html">Key Stage 3</a>
-        <a href="key-stage-4.html">Key Stage 4</a>
-        <a href="key-stage-5.html">Key Stage 5</a>
+        <a href="key-stages.html">Key Stages</a>
         <a href="index.html#why-us">Why Paisley</a>
         <a href="index.html#faq">FAQs</a>
       </div>
@@ -1247,6 +1241,7 @@
         <h6>Connect</h6>
         <a href="index.html#contact">Contact Us</a>
         <a href="teach-with-us.html">Teach With Us</a>
+        <a href="careers.html">Careers</a>
         <a href="enrolment.html">Student Enrolment</a>
         <div class="footer-newsletter">
           <p><i class="fas fa-envelope" style="color:var(--brand);margin-right:0.4rem;"></i> Subscribe to our newsletter</p>
@@ -1275,6 +1270,23 @@
 <script src="firestore-helpers.js"></script>
 
 <script>
+// The job chosen on careers.html, saved with the application so the Studio Desk sees who applied for what.
+let applyingFor = null;
+(function () {
+  const id = new URLSearchParams(location.search).get('job'), box = document.getElementById('jobFor');
+  if (!id || !/^[\w-]{1,60}$/.test(id) || typeof db === 'undefined') return;
+  db.collection('careerJobs').doc(id).get().then(d => {
+    const job = d.data();
+    if (!job) return;
+    const open = job.status === 'open';
+    if (open) applyingFor = { jobId: id, jobTitle: job.title };
+    const strong = document.createElement('b');
+    strong.textContent = job.title;
+    box.append(open ? 'You are applying for: ' : 'This job has been filled: ', strong, open ? '.' : '. You can still apply, and we will keep your application for the next one.');
+    box.style.display = '';
+  }).catch(() => {});
+})();
+
 document.getElementById('yearNow').textContent = new Date().getFullYear();
 
 const header = document.getElementById('siteHeader');
@@ -1511,6 +1523,8 @@ document.getElementById('tutorSubmitBtn').addEventListener('click', function(e) 
     formData.append(key, fields[key]);
   });
   
+  if (applyingFor) formData.append('Job applied for', applyingFor.jobTitle);
+
   // Key Stages
   document.querySelectorAll('#keyStages input:checked').forEach(cb => {
     formData.append('Key Stages', cb.value);
@@ -1525,6 +1539,7 @@ document.getElementById('tutorSubmitBtn').addEventListener('click', function(e) 
   // FIREBASE: SAVE TUTOR APPLICATION
   // ============================================================
   saveTutorApplication({
+    ...(applyingFor || {}),
     fullName: document.getElementById('fullName').value,
     email: document.getElementById('email').value,
     phone: document.getElementById('phone').value,

@@ -204,7 +204,7 @@ var PZDemo = (function () {
     function person(p) { p.id = p.id || nid(d, p.role[0]); p.status = p.status || 'Active'; p.joinedAt = p.joinedAt || t0 - (60 + Math.floor(R() * 300)) * DAY; d.people[p.id] = p; return p; }
 
     /* People */
-    var ownerFirst = d.school.owner.split(/\s+/)[0] || 'Admin';
+    var ownerFirst = /^The /.test(d.school.owner) ? d.school.title : d.school.owner.split(/\s+/)[0] || 'Admin';
     var admin = person({ role: 'admin', name: d.school.owner, first: ownerFirst, title: d.school.title, email: 'admin@' + slug + '.demo' });
     emails[admin.email] = 1;
     person({ role: 'admin', name: 'Studio Desk', first: 'Desk', title: 'Admissions & records', email: email('desk', 'office') });
@@ -245,6 +245,8 @@ var PZDemo = (function () {
         students.push(s);
       }
     });
+    /* Three stories for the principal's brief to find: two students slipping, one climbing. */
+    [[2, 0.82, -0.27, 0.76], [15, 0.74, -0.2, 0.84], [7, 0.55, 0.22, 0.98]].forEach(function (x) { var s = students[x[0]]; if (s) { s.ability = x[1]; s.trend = x[2]; s.rel = x[3]; } });
     /* Two applications waiting for the desk to activate. */
     for (var pa = 0; pa < 2; pa++) {
       var af = firsts[fi++ % firsts.length], al = usedLast[li++ % usedLast.length], apf = adult(R, true).first;
@@ -318,7 +320,7 @@ var PZDemo = (function () {
           var ageAfterDue = (t0 - due) / DAY;
           var gp = due > t0 ? 0.5 : pl.hold ? (si === 0 ? 1 : 0.55) : ageAfterDue > 2 ? 0.98 : 0.8;
           if (R() < gp) {
-            var pct = Math.max(0.12, Math.min(1, s.ability + (R() - 0.5) * 0.3));
+            var pct = Math.max(0.12, Math.min(1, s.ability + (R() - 0.5) * (s.trend ? 0.08 : 0.3) + (s.trend || 0) * (pl.ago < 10 ? 1 : 0)));
             sub.status = 'graded';
             sub.mark = Math.round(pct * w.outOf);
             sub.feedback = pick(FEEDBACK);
@@ -345,7 +347,7 @@ var PZDemo = (function () {
           if (R() < e) {
             var at = Math.min(t0 - 600000, w.setAt + (0.2 + R() * 2) * DAY);
             var rec = { pid: pid, sid: sid, wid: wid, stage: 'posted', at: at, via: w.kind === 'exam' ? 'download' : R() < 0.75 ? 'button' : 'download', comment: '' };
-            if (R() < 0.05) { rec.comment = pick(COMMENTS); rec.commentAt = at + 3600000; }
+            if (R() < 0.05) { rec.comment = pick(COMMENTS); rec.commentAt = Math.min(t0 - 300000, at + 3600000); }
             d.diary[dkey(pid, sid, wid, 'posted')] = rec;
           }
           var sub = d.subs[wid + '|' + sid];
@@ -353,7 +355,7 @@ var PZDemo = (function () {
             var mAt = sub.releasedAt || sub.gradedAt, mAge = (t0 - mAt) / DAY;
             if (R() < par.engage * (mAge > 6 ? 0.85 : 0.1)) {
               var mr = { pid: pid, sid: sid, wid: wid, stage: 'marked', at: Math.min(t0 - 600000, mAt + R() * 2 * DAY), via: 'button', comment: '' };
-              if (R() < 0.06) { mr.comment = pick(COMMENTS); mr.commentAt = mr.at + 1800000; }
+              if (R() < 0.06) { mr.comment = pick(COMMENTS); mr.commentAt = Math.min(t0 - 300000, mr.at + 1800000); }
               d.diary[dkey(pid, sid, wid, 'marked')] = mr;
             }
           }
@@ -425,11 +427,13 @@ var PZDemo = (function () {
 
   /* Seeding finishes by storing the school and the password everyone signs in with. */
   function create(o) {
-    return sha('pzdemo|' + o.password).then(function (hash) {
+    var word = o.password || 'paisley';
+    return sha('pzdemo|' + word).then(function (hash) {
       wipe();
       var d = seed(o);
-      d.auth = { hash: hash };
+      d.auth = { hash: hash, word: word };
       save(d);
+      ['admin', 'tutor', 'student', 'parent'].forEach(function (p) { setSession(p, d.featured[p]); });
       return d;
     });
   }
@@ -461,6 +465,8 @@ var PZDemo = (function () {
     setSession(portal, p.id);
     return true;
   }
+  /* One tap from the sign-in page: it is a demo, and the password is printed on the page anyway. */
+  function quick(portal, id) { var p = person(id); if (!p || p.role !== portal || p.status !== 'Active') return false; setSession(portal, id); return true; }
   function logout(portal) { setSession(portal, null); }
 
   /* ---------------------------------------------------------
@@ -717,7 +723,7 @@ var PZDemo = (function () {
   return {
     DAY: DAY, PENDING_DAYS: PENDING_DAYS, PERIODS: PERIODS, CURRICULA: CURRICULA, LIFE: LIFE,
     get: get, load: load, change: change, onChange: onChange, guard: guard, watch: watch, wipe: wipe, ended: ended, timeLeft: timeLeft,
-    create: create, login: login, logout: logout, me: me, openAs: openAs, sessions: sessions,
+    create: create, login: login, quick: quick, logout: logout, me: me, openAs: openAs, sessions: sessions,
     curriculum: curriculum, yearLabel: yearLabel, classLabel: classLabel, list: list, person: person, cls: cls, classes: classes,
     tutorClasses: tutorClasses, studentClasses: studentClasses, roster: roster, workIn: workIn, studentWork: studentWork, sub: sub,
     isMarked: isMarked, pct: pct, grade: grade, statusOf: statusOf, toMark: toMark, diaryOf: diaryOf, pendingFor: pendingFor,
@@ -726,6 +732,6 @@ var PZDemo = (function () {
     postWork: postWork, handIn: handIn, gradeWork: gradeWork, releaseExam: releaseExam, markSeen: markSeen, markAllSeen: markAllSeen,
     comment: comment, saveRegister: saveRegister, sendMessage: sendMessage, readThread: readThread, postNotice: postNotice,
     activate: activate, addStudent: addStudent, readNotes: readNotes,
-    _internals: { seed: seed, rng: rng, slugOf: slugOf, hashStr: hashStr, weekdaysBack: weekdaysBack }
+    _internals: { seed: seed, rng: rng, slugOf: slugOf, hashStr: hashStr, weekdaysBack: weekdaysBack, notify: notify, log: log }
   };
 })();

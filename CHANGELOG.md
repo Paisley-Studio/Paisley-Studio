@@ -1,3 +1,12 @@
+# Partner schools, Careers, one Key Stages page, and a demo that sells (2026-12-23)
+
+- **Schools** (Admin > Partners > Schools): sign a school (Years, subjects, board, grading), give it a connection code, send it lessons, homework, exams and resources, the class structure and the model report form. The Overview says what needs attention, suggests the next topics from Paisley's own topic order and the school's pace, and **Autopilot** (off by default) can send them by itself. Progress comes back from the school as counts and dates only, never a name. Suspend stops delivery and file access. `functions/schools.js` (`schoolsAdmin`, `schoolGateway`, `schoolDeliverySweep`), `functions/schools-core.js`, `js/admin/schools.js`.
+- **Careers** (Admin > Tutors > Careers, public page `/careers`): post tutor jobs (remote, on site or hybrid, location, salary shown or hidden, positions, closing date), see who applied, take someone into a position; a job fills by itself when its last position goes. Applying goes through `teach-with-us.html?job=ID`. Collection `careerJobs`.
+- **Key Stages**: one nav item everywhere, leading to `/key-stages` (choose an age, then the four stages).
+- **Demo**: a school name is all it needs. `/demo/story` plays a day at the school with the real portals side by side; the school keeps working by itself; new brief, live test, and report cards with PDFs; `/demo/next` closes with the school's own estimate and a summary PDF. Password is `paisley` everywhere.
+- Tests: `functions/test/schools.test.js` (9). Functions at the 5 known failures; verify-project at its 9. The full conversation between the two systems is tested in the Muguku project.
+- Deploy: functions, then rules, then hosting.
+
 # Report cards, round 2: sign once, Save and next, typed-in scores, a real letterhead, editable periods (2026-12-03)
 
 - **Sign once**: a tutor's signature goes on every open subject of theirs on the student's card (`saveSubject` copies it to their other unsubmitted subjects in the same transaction; never another tutor's, never a submitted one). The editor starts from the signature already on the card or the saved one ("Remember my signature for every student" is on by default), so a tutor with many subjects or students signs one time. The Principal's pad starts from his saved signature too.

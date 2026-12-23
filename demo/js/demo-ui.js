@@ -52,6 +52,21 @@ var DemoUI = (function () {
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 2600);
   }
+  /* True while someone is typing inside el: a live update must never wipe what they wrote. */
+  function typing(el) { var a = document.activeElement; return !!a && a !== document.body && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'radio' && a.type !== 'checkbox'; }
+  /* Keeps what someone has typed when el is drawn again because something else changed.
+     A press on a button inside el is their own action, so that redraw starts clean. */
+  function keeper(el) {
+    var dirty = false, own = false, q = 'textarea,input:not([type=file]):not([type=radio]):not([type=checkbox])';
+    el.addEventListener('input', function () { dirty = true; });
+    el.addEventListener('click', function (e) { if (e.target.closest('button')) { own = true; setTimeout(function () { own = false; }, 0); } }, true);
+    return function (draw) {
+      if (own) dirty = false;
+      var old = dirty ? Array.prototype.map.call(el.querySelectorAll(q), function (i) { return i.value; }) : null;
+      draw();
+      if (old) { var now = el.querySelectorAll(q); if (now.length === old.length) old.forEach(function (v, i) { now[i].value = v; }); else dirty = false; }
+    };
+  }
   /* modal({ title, sub, wide, body(el), foot: [{ label, cls, icon, onClick(close) }] }); body re-runs when the data changes. */
   function modal(o) {
     var bg = document.createElement('div');
@@ -60,10 +75,10 @@ var DemoUI = (function () {
     bg.querySelector('h3').textContent = o.title || '';
     var p = bg.querySelector('.mh p'); if (o.sub) p.textContent = o.sub; else p.remove();
     var body = bg.querySelector('.mb'), foot = bg.querySelector('.mf');
-    var open = true, off = null;
+    var open = true, off = null, keep = keeper(bg);
     function close() { if (!open) return; open = false; if (off) off(); bg.remove(); document.removeEventListener('keydown', key); if (o.onClose) o.onClose(); }
     function key(e) { if (e.key === 'Escape') close(); }
-    function draw() { if (!open || !D.get()) return; if (o.body) o.body(body, close); }
+    function draw() { if (!open || !D.get() || typing(body)) return; if (o.body) keep(function () { o.body(body, close); }); }
     function drawFoot() {
       foot.innerHTML = '';
       (o.foot || []).forEach(function (b) {
@@ -305,14 +320,22 @@ var DemoUI = (function () {
   }
   /* The strip on every demo page: school, time left, Portals menu, End demo. */
   function demoBar(current) {
+    if (window.top !== window) { document.body.classList.add('framed'); return null; } /* inside /demo/story */
     var d = D.get(), bar = document.createElement('div');
     bar.className = 'dz-bar';
-    bar.innerHTML = '<span class="tag">Demo</span><b>' + esc(d.school.name) + '</b><span class="clock"><i class="fas fa-hourglass-half"></i><span data-left></span> left, then everything is deleted</span><span class="sp"></span>' +
+    bar.innerHTML = '<span class="tag">Demo</span><b>' + esc(d.school.name) + '</b><span class="clock"><i class="fas fa-hourglass-half"></i><span data-left></span> left, then everything is deleted</span><span class="tick" aria-live="off"></span><span class="sp"></span>' +
+      '<button type="button" data-live aria-pressed="true"></button><a class="b" href="/demo/story"><i class="fas fa-play"></i>Guided story</a><a class="b go-next" href="/demo/next">Get this for your school</a>' +
       '<button type="button" data-portals><i class="fas fa-table-cells-large"></i>Portals <i class="fas fa-chevron-down" style="font-size:.6rem"></i></button><button type="button" data-end><i class="fas fa-trash-can"></i>End demo</button>';
     document.body.insertBefore(bar, document.body.firstChild);
     var tick = function () { if (!D.get()) return; bar.querySelector('[data-left]').textContent = leftText(); bar.style.background = D.timeLeft() < 15 * 60000 ? '#9a3412' : ''; };
     tick(); setInterval(tick, 20000);
     bar.querySelector('[data-end]').onclick = endDemo;
+    /* The school keeps working by itself; the strip says what just happened, and can stop it. */
+    var lb = bar.querySelector('[data-live]'), tk = bar.querySelector('.tick'), lastLog = d.log[0] && d.log[0].at;
+    var liveBtn = function () { var on = PZLive.pulse.on(); lb.innerHTML = '<i class="fas ' + (on ? 'fa-pause' : 'fa-play') + '"></i>' + (on ? 'School is live' : 'School is paused'); lb.setAttribute('aria-pressed', on); lb.classList.toggle('on', on); };
+    lb.onclick = function () { PZLive.pulse.set(!PZLive.pulse.on()); liveBtn(); };
+    liveBtn(); PZLive.pulse.start();
+    D.onChange(function () { var x = D.get() && D.get().log[0]; if (!x || x.at === lastLog) return; lastLog = x.at; tk.innerHTML = '<i class="fas ' + esc(x.icon) + '"></i>' + esc(x.text); tk.classList.remove('in'); void tk.offsetWidth; tk.classList.add('in'); });
     var menu = null;
     bar.querySelector('[data-portals]').onclick = function (e) {
       e.stopPropagation();
@@ -352,7 +375,9 @@ var DemoUI = (function () {
     nav.querySelectorAll('.nav-item').forEach(function (b) { b.onclick = function () { go(b.dataset.v, true); }; });
     app.querySelector('.signout').onclick = function () { D.logout(cfg.portal); location.href = '/demo/login?as=' + cfg.portal; };
 
+    var fresh = true, keep = keeper(host);
     function go(id, reset) {
+      fresh = true;
       if (!cfg.views[id]) id = cfg.nav[0].id;
       if (reset) ctx.state[id] = {};
       if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
@@ -375,8 +400,8 @@ var DemoUI = (function () {
       app.querySelector('.topbar p').textContent = cfg.sub ? cfg.sub(id, ctx) : '';
       if (cfg.pre) cfg.pre(pre, ctx);
       var y = window.scrollY;
-      host.innerHTML = '<div class="view"></div>';
-      cfg.views[id](host.firstChild, ctx);
+      keep(function () { host.innerHTML = '<div class="view' + (fresh ? ' fresh' : '') + '"></div>'; cfg.views[id](host.firstChild, ctx); });
+      fresh = false;
       host.querySelectorAll('[data-go]').forEach(function (x) { x.addEventListener('click', function () { go(x.dataset.go, true); }); });
       window.scrollTo(0, y);
       bellCount();
@@ -405,7 +430,9 @@ var DemoUI = (function () {
     };
     document.addEventListener('click', function () { if (pop) { pop.remove(); pop = null; } });
 
-    D.onChange(function () { if (D.get()) render(); });
+    var late = false;
+    D.onChange(function () { if (!D.get()) return; if (typing(host)) { late = true; return; } render(); });
+    host.addEventListener('focusout', function () { if (late) setTimeout(function () { if (late && !typing(host)) { late = false; render(); } }, 400); });
     window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== ctx.current) go(h, true); });
     go(location.hash.slice(1) || cfg.nav[0].id);
     document.body.classList.add('ready');

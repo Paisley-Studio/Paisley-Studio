@@ -1,7 +1,7 @@
 // Paisley Studio Service Worker
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
-const CACHE_NAME = 'paisley-studio-v16-examchecker'; // bumped: JSON data (exam fees) is network-first
+const CACHE_NAME = 'paisley-studio-v17-careers'; // bumped: JSON data (exam fees) is network-first
 const CACHE_URLS = ['./', './index.html'];
 
 // Hosts that must NEVER be intercepted by the service worker.

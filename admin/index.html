@@ -99,7 +99,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=tech22"></script>
 <script src="../js/admin/dev-mode.js?v=4"></script>
-<script src="../js/admin/studio-docs.js?v=10"></script>
+<script src="../js/admin/studio-docs.js?v=11"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -471,10 +471,14 @@
       <a class="nav-item" href="integrity.html" style="text-decoration:none;"><i class="fas fa-shield-halved" aria-hidden="true"></i> Exam Integrity</a>
       <a class="nav-item" href="../live-class-integrity.html" style="text-decoration:none;"><i class="fas fa-video" aria-hidden="true"></i> Live Class Integrity</a>
 
+      <div class="sidebar-section-label">Partners</div>
+      <button class="nav-item" data-view="schools" type="button"><i class="fas fa-school" aria-hidden="true"></i> Schools</button>
+
       <div class="sidebar-section-label">Students</div>
       <button class="nav-item" data-view="enrolments" type="button"><i class="fas fa-user-graduate" aria-hidden="true"></i> Enrolments <span class="nav-badge" id="navCountEnrol">0</span></button>
 
       <div class="sidebar-section-label">Tutors</div>
+      <button class="nav-item" data-view="careers" type="button"><i class="fas fa-briefcase" aria-hidden="true"></i> Careers</button>
       <button class="nav-item" data-view="tutors" type="button"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> Tutor Applications <span class="nav-badge" id="navCountTutor">0</span></button>
 
       <div class="sidebar-section-label">Records</div>
@@ -642,6 +646,9 @@
 
       <section class="view" id="view-diary"><div id="diaryStaffHost"></div></section>
       <!-- Conference: meeting slots parents book or queue for (js/conference/conference.js, functions/conference.js) -->
+      <!-- Partner schools (js/admin/schools.js, functions/schools.js) and tutor jobs (js/admin/careers.js, careers.html) -->
+      <section class="view" id="view-schools"><div id="schoolsHost"></div></section>
+      <section class="view" id="view-careers"><div id="careersHost"></div></section>
       <section class="view" id="view-conference"><div id="conferenceHost"></div></section>
 
       <section class="view" id="view-tickets">
@@ -1369,6 +1376,8 @@ const titles = {
   messages: ['Messages', 'Enquiries submitted via the contact form'],
   tickets: ['Student Tickets', 'Help requests raised by students'],
   diary: ['Guardian Diary', 'Which parents have checked their child’s work, class by class, and their comments'],
+  schools: ['Schools', 'Partner schools: send Paisley’s content, follow the teaching, control access'],
+  careers: ['Careers', 'Tutor jobs on the careers page, positions taken and applicants'],
   conference: ['Conference', 'Meeting slots parents book with the Studio Desk, bookings and the queue'],
   newsletter: ['Ads & Newsletter', 'Ads on parent dashboards, newsletters to parents, and website subscribers'],
   keystages: ['Key Stages & Fees', 'Pricing, enrolment by stage and subject names'],
@@ -4684,6 +4693,7 @@ function viewTutor(id){
     <div class="detail-block">
       <div class="k">Applicant</div>
       <div class="v">
+        ${t.jobTitle ? row('Applied for', t.jobTitle) : ''}
         ${row('Full name', t.fullName||t['Full Name'])}
         ${row('Email', t.email||t['Email'])}
         ${row('Phone', t.phone||t['Phone'])}
@@ -4895,6 +4905,20 @@ function refreshAllNow(){
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script src="/js/results/report-cards.js?v=update1"></script>
 <script src="/js/conference/conference.js?v=2"></script>
+<script src="/js/admin/schools.js?v=1"></script>
+<script src="/js/admin/careers.js?v=1"></script>
+<script>
+/* Schools and Careers: mounted once, on first open; they keep themselves up to date after that. */
+(function(){
+  [['schools', function(h){ SchoolsAdmin.mount(h); }], ['careers', function(h){ CareersAdmin.mount(h, { view: function(id){ viewTutor(id); } }); }]].forEach(function(x){
+    var done = false;
+    document.querySelector('.nav-item[data-view="' + x[0] + '"]').addEventListener('click', function(){
+      if(done || !firebase.auth().currentUser) return;
+      done = true; x[1](document.getElementById(x[0] + 'Host'));
+    });
+  });
+})();
+</script>
 <script>
 /* Conference: mounted fresh each time the tab opens, so listeners never stack. */
 (function(){

@@ -86,6 +86,8 @@
     el.innerHTML = '<div class="grid2"><div class="panel"><div class="ph"><h3>My average by subject</h3></div>' + U.bars(subs.map(function (x) { return { label: x.c.subjectName, icon: U.subjectIcon(x.c.subjectName), value: x.avg, text: x.avg + '%', tone: x.avg < 50 ? 'warn' : '' }; }), { max: 100 }) + '</div>' +
       '<div class="panel"><div class="ph"><h3>Overall</h3></div><div class="row" style="gap:1.2rem">' + U.ring(overall, 'average') + '<div><b style="font-size:1.6rem;color:var(--brand-deep)">' + esc(D.grade(overall)) + '</b><div class="muted small">' + U.plural(all.length, 'marked piece', 'marked pieces') + ' of work</div></div></div></div></div>' +
       '<div class="panel" style="margin-top:1.1rem"><div class="ph"><h3>Exam results</h3></div>' + (exams.length ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>Exam</th><th>Subject</th><th>Mark</th><th>Grade</th></tr></thead><tbody>' + exams.map(function (r) { return '<tr class="click" data-open="' + r.w.id + '"><td><b>' + esc(r.w.title) + '</b></td><td>' + esc(r.c.subjectName) + '</td><td>' + r.sub.mark + '/' + r.w.outOf + '</td><td>' + U.gradeBadge(D.pct(r.w, r.sub)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">No exam results yet.</div>') + '</div>';
+    var rc = PZLive.reports.get(ctx.me.id);
+    if (rc) { var top = document.createElement('div'); top.className = 'banner'; top.innerHTML = '<div class="bi"><i class="fas fa-file-lines"></i></div><div class="bt"><b>Your report card is ready</b><span>Overall ' + rc.card.avg + '% (' + esc(rc.card.g) + '), position ' + rc.card.pos + ' of ' + rc.card.of + '. Published ' + U.when(rc.at) + '.</span></div><button class="btn deep"><i class="fas fa-file-pdf"></i>Open the report card</button>'; el.insertBefore(top, el.firstChild); top.querySelector('button').onclick = function () { DemoAdminPlus.showCard(rc.card, rc.note, rc.at); }; }
     el.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { openWork(ctx, b.dataset.open); }; });
   }
 
@@ -95,26 +97,52 @@
       '<div class="panel"><div class="ph"><h3>Recent lessons</h3></div><div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Time</th><th>Subject</th><th>Status</th></tr></thead><tbody>' + a.rows.slice(0, 30).map(function (r) { var c = D.cls(r.classId); return '<tr><td>' + U.dayLong(new Date(r.date + 'T12:00').getTime()) + '</td><td>' + D.PERIODS[r.p][0] + '</td><td>' + esc(c.subjectName) + '</td><td>' + (r.st === 'A' ? '<span class="badge bad">Absent</span>' : r.st === 'L' ? '<span class="badge warn">Late</span>' : '<span class="badge good">Present</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
 
+  /* ---------- the online test: leaving this window is noticed for real ---------- */
+  var gone = 0, watching = false;
+  function writing() { var q = D.get() && PZLive.quiz.get(), m = D.me('student'), t = q && m && q.tries[m.id]; return t && !t.done && q.ends > Date.now() ? m.id : null; }
+  function watchTest() {
+    if (watching) return; watching = true;
+    var out = function () { if (!gone && writing()) gone = Date.now(); }, back = function () { if (!gone || document.hidden) return; var ms = Date.now() - gone, id = writing(); gone = 0; if (id && ms > 700) { PZLive.quiz.left(id, ms / 1000); U.toast('You left the test. The school can see this.', 'fa-eye'); } };
+    document.addEventListener('visibilitychange', function () { if (document.hidden) out(); else back(); });
+    if (window.top === window) { window.addEventListener('blur', out); window.addEventListener('focus', back); }
+  }
+  function test(el, ctx) {
+    var q = PZLive.quiz.get(), t = q && q.tries[ctx.me.id], QS = PZLive.quiz.QS;
+    if (!q || (q.ends < Date.now() && !t)) { el.innerHTML = '<div class="panel"><div class="empty"><i class="fas fa-mug-hot"></i> No test is open. When the school opens one, it appears here.</div></div>'; return; }
+    if (!t) {
+      el.innerHTML = '<div class="panel" style="text-align:center;padding:2.4rem 1.2rem"><div class="bigic"><i class="fas fa-stopwatch"></i></div><h3>' + esc(q.title) + '</h3><p class="muted" style="line-height:1.6">Six questions. Closes at ' + U.time(q.ends) + '. Stay on this page: the school sees when you leave it.</p><button class="btn deep" data-begin><i class="fas fa-play"></i>Start the test</button></div>';
+      el.querySelector('[data-begin]').onclick = function () { PZLive.quiz.begin(ctx.me.id); }; return;
+    }
+    watchTest();
+    var done = !!t.done || q.ends < Date.now();
+    el.innerHTML = (done ? '<div class="panel"><div class="row" style="gap:1.2rem">' + U.ring(Math.round(100 * (t.score || 0) / QS.length), 'score') + '<div><b style="font-size:1.3rem;color:var(--brand-deep)">' + (t.score || 0) + ' out of ' + QS.length + '</b><div class="muted small">Marked straight away.' + (t.ev.length ? ' You left the test ' + U.plural(t.ev.length, 'time') + '.' : ' You stayed on the test throughout.') + '</div></div></div></div>' : '') +
+      QS.map(function (x, i) { return '<div class="panel qz"><h3>' + (i + 1) + '. ' + esc(x.q) + '</h3><div class="opts">' + x.a.map(function (a, k) { var on = t.ans[i] === k; return '<button type="button" class="' + (on ? 'on' : '') + (done && k === x.k ? ' right' : '') + (done && on && k !== x.k ? ' wrong' : '') + '" data-q="' + i + '" data-k="' + k + '"' + (done ? ' disabled' : '') + '>' + esc(a) + '</button>'; }).join('') + '</div></div>'; }).join('') +
+      (done ? '' : '<div class="row"><span class="muted small">' + Object.keys(t.ans).length + ' of ' + QS.length + ' answered</span><span class="sp"></span><button class="btn deep" data-finish><i class="fas fa-check"></i>Finish the test</button></div>');
+    el.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { PZLive.quiz.answer(ctx.me.id, +b.dataset.q, +b.dataset.k); }; });
+    var f = el.querySelector('[data-finish]'); if (f) f.onclick = function () { PZLive.quiz.finish(ctx.me.id); window.scrollTo(0, 0); };
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     U.shell({
       portal: 'student', label: 'Student Portal',
       nav: [
         { id: 'overview', label: 'Overview', icon: 'fa-house' }, { id: 'work', label: 'Classwork & Homework', icon: 'fa-book' },
-        { id: 'exams', label: 'Exams', icon: 'fa-file-signature' }, { id: 'results', label: 'My Results', icon: 'fa-chart-column' },
+        { id: 'exams', label: 'Exams', icon: 'fa-file-signature' }, { id: 'test', label: 'Live test', icon: 'fa-stopwatch' }, { id: 'results', label: 'My Results', icon: 'fa-chart-column' },
         { id: 'timetable', label: 'Timetable', icon: 'fa-calendar-week' }, { id: 'attendance', label: 'Attendance', icon: 'fa-clipboard-user' },
         { id: 'notices', label: 'Notices', icon: 'fa-bullhorn' }
       ],
       badge: function (id, ctx) {
         if (id === 'work') return rows(ctx, ['homework', 'classwork']).filter(todo).length;
+        if (id === 'test') { var q = PZLive.quiz.get(); return q && q.ends > Date.now() && !(q.tries[ctx.me.id] || {}).done ? 1 : 0; }
         if (id === 'exams') return rows(ctx, ['exam']).filter(function (r) { return r.w.dueAt > Date.now(); }).length;
         return 0;
       },
-      sub: function (id, ctx) { return { overview: D.yearLabel(ctx.me.year), work: 'Pick a subject to see its work and hand it in.', exams: 'Your papers go to your parent; hand in your answers here.', results: 'Your marks and grades.', timetable: 'Your week.', attendance: 'From each lesson register.', notices: 'From the school.' }[id]; },
+      sub: function (id, ctx) { return { overview: D.yearLabel(ctx.me.year), work: 'Pick a subject to see its work and hand it in.', exams: 'Your papers go to your parent; hand in your answers here.', test: 'Marked the moment you finish.', results: 'Your marks and grades.', timetable: 'Your week.', attendance: 'From each lesson register.', notices: 'From the school.' }[id]; },
       views: {
         overview: overview,
         work: function (el, ctx) { workView(el, ctx, ['homework', 'classwork'], 'work'); },
         exams: function (el, ctx) { workView(el, ctx, ['exam'], 'exams'); },
-        results: results, attendance: attendance,
+        test: test, results: results, attendance: attendance,
         timetable: function (el, ctx) { el.innerHTML = '<div class="panel">' + U.timetable(function (s) { return s.year === ctx.me.year; }, function (c) { return c.room + ' · ' + D.person(c.tutorId).name; }) + '</div>'; },
         notices: function (el) { var ns = D.noticesFor('students'); el.innerHTML = '<div class="panel">' + (ns.length ? '<div class="list">' + ns.map(function (n) { return '<div class="li"><div class="ic"><i class="fas ' + n.icon + '"></i></div><div class="tx"><b>' + esc(n.title) + '</b><span>' + esc(n.body) + '</span></div><span class="muted small">' + U.when(n.at) + '</span></div>'; }).join('') + '</div>' : '<div class="empty">No notices.</div>') + '</div>'; }
       }

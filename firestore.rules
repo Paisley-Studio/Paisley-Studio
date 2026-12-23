@@ -394,6 +394,20 @@ service cloud.firestore {
     match /messages/{id}    { allow create: if true; allow read, update, delete: if isAdmin(); }
     match /newsletter/{id}  { allow create: if true; allow read, update, delete: if isAdmin(); }
 
+    // Careers: anyone may see a job that is open or filled (careers.html); drafts and closed jobs are the desk's.
+    match /careerJobs/{id} {
+      allow read: if resource.data.status in ['open', 'filled'] || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.status in ['draft', 'open', 'filled', 'closed']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120;
+      allow delete: if isAdmin();
+    }
+
+    // Partner schools: written by functions/schools.js only. The shared secrets are never readable.
+    match /schools/{id}            { allow read: if isAdmin(); allow write: if false; }
+    match /schoolPublications/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /schoolSecrets/{id}      { allow read, write: if false; }
+
     // =====================================================
     // STAFF ALLOWLIST
     // =====================================================

@@ -247,3 +247,9 @@ Guardians sign in with their `parentAccounts` identity, so a parent who already 
 - `students/{uid}`: a tutor who teaches the student may change only `physicalStudent`, `handInBySubject` (per subject: `physical` or `online`), `physicalSetBy` and `physicalSetAt`. Students cannot change `board`, `subjectBoards`, `activatedAt`, `physicalStudent` or `handInBySubject`, and cannot set the last two at sign-up.
 - `techStudents/{uid}` create requires a non-empty `email`; the owner may update it.
 - `overdueWorkState/{uid}` is written by Cloud Functions only (no client access).
+
+## Partner schools and careers
+
+- `schools`, `schoolPublications`: admins read; written only by functions (`functions/schools.js`).
+- `schoolSecrets`: no browser access at all. It holds the secret that signs messages to and from a school.
+- `careerJobs`: the public reads jobs that are open or filled; admins read and write all of them.

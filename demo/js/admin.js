@@ -239,7 +239,7 @@
   function portals(el, ctx) {
     var d = D.get();
     var roles = [['admin', 'You run the school: people, classes, posting, exams, results.'], ['tutor', 'Marking, registers, classes, what parents have seen.'], ['student', 'Work by subject, hand-ins, exams, results, timetable.'], ['parent', 'Guardian Diary, exam papers, results, attendance, messages.']];
-    el.innerHTML = '<div class="panel" style="border-left:5px solid var(--brand)"><div class="row"><div style="flex:1"><h3 style="margin:0 0 .2rem">Every portal, one password</h3><div class="muted small">Everyone signs in with the password you chose when you set up the demo. Open several portals in different tabs and watch what one person does appear for the others.</div></div><a class="btn ghost" href="/demo/home" target="_blank"><i class="fas fa-globe"></i>School website</a></div></div>' +
+    el.innerHTML = '<div class="panel" style="border-left:5px solid var(--brand)"><div class="row"><div style="flex:1"><h3 style="margin:0 0 .2rem">Every portal, one password</h3><div class="muted small">Everyone’s password is ' + esc(d.auth.word) + '. Open several portals in different tabs and watch what one person does appear for the others.</div></div><a class="btn ghost" href="/demo/home" target="_blank"><i class="fas fa-globe"></i>School website</a></div></div>' +
       '<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' + roles.map(function (r) {
         var P = U.PORTALS[r[0]], f = d.people[d.featured[r[0]]];
         var people = D.list(r[0]);
@@ -263,7 +263,7 @@
     var parentsList = D.list('parent'), eng = avgOf(parentsList.map(function (p) { return engagement(p.id); }).filter(function (x) { return x != null; }));
     var held = Object.keys(d.work).map(function (k) { return d.work[k]; }).filter(function (w) { return w.kind === 'exam' && D.roster(w.classId).some(function (s) { var x = D.sub(w.id, s.id); return x && x.status === 'graded' && !x.released; }); });
     var ls = D.lessonsOn(D.schoolDay()), done = ls.filter(function (l) { return l.reg && l.reg.status === 'submitted'; }).length;
-    el.innerHTML = '<div class="panel" style="background:linear-gradient(120deg,var(--brand-deep),var(--brand));color:#fff;border:none"><div class="row"><div style="flex:1;min-width:240px"><div style="font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85">' + esc(d.school.title) + ' · ' + esc(D.curriculum().label) + '</div><div style="font-size:1.4rem;font-weight:800;margin-top:.2rem">Welcome, ' + esc(ctx.me.first) + '</div><div style="opacity:.9;font-size:.85rem;margin-top:.2rem">' + esc(d.school.name) + ' at a glance. Every number here comes from the registers, the marking and the Guardian Diary.</div></div><button class="btn" style="background:#fff;color:var(--brand-deep)" data-go="portals"><i class="fas fa-table-cells-large"></i>Portals</button></div></div>' +
+    el.innerHTML = '<div class="panel" style="background:linear-gradient(120deg,var(--brand-deep),var(--brand));color:#fff;border:none"><div class="row"><div style="flex:1;min-width:240px"><div style="font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85">' + esc(d.school.title) + ' · ' + esc(D.curriculum().label) + '</div><div style="font-size:1.4rem;font-weight:800;margin-top:.2rem">Welcome, ' + esc(ctx.me.first) + '</div><div style="opacity:.9;font-size:.85rem;margin-top:.2rem">' + esc(d.school.name) + ' at a glance. Every number here comes from the registers, the marking and the Guardian Diary.</div></div><button class="btn" style="background:#fff;color:var(--brand-deep)" data-go="portals"><i class="fas fa-table-cells-large"></i>Portals</button></div></div><div data-brief></div>' +
       U.stats([{ label: 'Students', value: D.list('student').length, icon: 'fa-user-graduate', go: 'students' }, { label: 'Tutors', value: D.list('tutor').length, icon: 'fa-chalkboard-user', go: 'tutors' }, { label: 'Parents', value: parentsList.length, icon: 'fa-people-roof', go: 'parents' }, { label: 'Classes', value: D.classes().length, icon: 'fa-chalkboard', go: 'classes' }]) +
       U.stats([{ label: 'Present this week', value: weekRate() == null ? '-' : weekRate() + '%', icon: 'fa-clipboard-user', go: 'attendance' }, { label: 'Waiting to be marked', value: schoolToMark(), icon: 'fa-pen-to-square', go: 'classes' }, { label: 'Parents seeing work', value: eng == null ? '-' : eng + '%', icon: 'fa-book-open-reader', go: 'diary' }, { label: 'Registers today', value: done + '/' + ls.length, icon: 'fa-clipboard-check', go: 'attendance' }]) +
       '<div class="grid2"><div class="panel"><div class="ph"><h3>Needs you</h3></div><div class="list">' +
@@ -273,29 +273,31 @@
       '<div class="li click" data-post><div class="ic"><i class="fas fa-paper-plane"></i></div><div class="tx"><b>Post homework, classwork or an exam</b><span>Reaches students, parents and tutors at once</span></div><i class="fas fa-chevron-right muted"></i></div>' +
       '</div></div><div class="panel"><div class="ph"><h3>Latest activity</h3></div><div class="list">' + d.log.slice(0, 7).map(function (l) { var p = d.people[l.who]; return '<div class="li"><div class="ic"><i class="fas ' + esc(l.icon) + '"></i></div><div class="tx"><b style="white-space:normal">' + esc(l.text) + '</b><span>' + esc(p ? p.name : '') + ' · ' + U.ago(l.at) + '</span></div></div>'; }).join('') + '</div></div></div>';
     el.querySelector('[data-post]').onclick = function () { postModal(ctx); };
+    DemoAdminPlus.briefCard(el.querySelector('[data-brief]'), ctx);
   }
 
   window.addEventListener('DOMContentLoaded', function () {
     U.shell({
       portal: 'admin', label: 'Admin Portal',
       nav: [
-        { id: 'overview', label: 'Overview', icon: 'fa-house' }, { id: 'portals', label: 'Portals', icon: 'fa-table-cells-large' },
+        { id: 'overview', label: 'Overview', icon: 'fa-house' }, { id: 'brief', label: 'Today’s brief', icon: 'fa-lightbulb' }, { id: 'portals', label: 'Portals', icon: 'fa-table-cells-large' },
         { id: 'students', label: 'Students', icon: 'fa-user-graduate' }, { id: 'tutors', label: 'Tutors', icon: 'fa-chalkboard-user' },
         { id: 'parents', label: 'Parents', icon: 'fa-people-roof' }, { id: 'classes', label: 'Classes & Work', icon: 'fa-chalkboard' },
-        { id: 'exams', label: 'Exams', icon: 'fa-file-signature' }, { id: 'timetable', label: 'Timetable', icon: 'fa-calendar-week' },
+        { id: 'exams', label: 'Exams', icon: 'fa-file-signature' }, { id: 'live', label: 'Live test', icon: 'fa-stopwatch' }, { id: 'reports', label: 'Report cards', icon: 'fa-file-lines' }, { id: 'timetable', label: 'Timetable', icon: 'fa-calendar-week' },
         { id: 'attendance', label: 'Attendance', icon: 'fa-clipboard-user' }, { id: 'results', label: 'Results', icon: 'fa-chart-column', title: 'Exam results' },
         { id: 'diary', label: 'Guardian Diary', icon: 'fa-book-open-reader' }, { id: 'messages', label: 'Messages', icon: 'fa-envelope' },
         { id: 'notices', label: 'Notices', icon: 'fa-bullhorn' }
       ],
       badge: function (id) {
         if (id === 'students') return pending().length;
+        if (id === 'brief') return PZLive.brief().filter(function (x) { return x.level === 'high'; }).length;
         if (id === 'messages') return D.threadsFor().filter(function (t) { return D.unreadThread(t, 'admin'); }).length;
         if (id === 'exams') { var d = D.get(); return Object.keys(d.work).filter(function (k) { var w = d.work[k]; return w.kind === 'exam' && D.roster(w.classId).some(function (s) { var x = D.sub(w.id, s.id); return x && x.status === 'graded' && !x.released; }); }).length; }
         return 0;
       },
-      sub: function (id) { var n = D.get().school.name; return { overview: n, portals: 'Open the school as any tutor, student or parent.', students: 'Everyone enrolled at ' + n + '.', tutors: 'Who teaches what, and what is waiting for them.', parents: 'Families and how closely they follow the work.', classes: 'Every class by subject; post work from here.', exams: 'Post exams with several papers, follow hand-ins, release results.', timetable: 'The weekly timetable.', attendance: 'From every lesson register.', results: 'How each subject and year is doing.', diary: 'What parents have seen and said, in every class.', messages: 'Conversations with parents.', notices: 'Tell students, parents and tutors at once.' }[id]; },
+      sub: function (id) { var n = D.get().school.name; return { overview: n, brief: 'Who needs attention, why, and what to do about it.', live: 'Every student’s progress, and anyone who leaves the test.', reports: 'Worked out from marks already given. One press sends them home.', portals: 'Open the school as any tutor, student or parent.', students: 'Everyone enrolled at ' + n + '.', tutors: 'Who teaches what, and what is waiting for them.', parents: 'Families and how closely they follow the work.', classes: 'Every class by subject; post work from here.', exams: 'Post exams with several papers, follow hand-ins, release results.', timetable: 'The weekly timetable.', attendance: 'From every lesson register.', results: 'How each subject and year is doing.', diary: 'What parents have seen and said, in every class.', messages: 'Conversations with parents.', notices: 'Tell students, parents and tutors at once.' }[id]; },
       views: {
-        overview: overview, portals: portals, students: students, tutors: tutors, parents: parents, classes: classesView, exams: exams,
+        overview: overview, brief: DemoAdminPlus.brief, live: DemoAdminPlus.live, reports: DemoAdminPlus.reports, portals: portals, students: students, tutors: tutors, parents: parents, classes: classesView, exams: exams,
         timetable: function (el, ctx) {
           var st = ctx.state.timetable; st.year = st.year || String(years()[0]);
           el.innerHTML = '<div class="row" style="margin-bottom:1rem">' + U.pills('year', years().map(function (y) { return { v: y, label: D.yearLabel(y) }; }), st.year) + '</div><div class="panel">' + U.timetable(function (s) { return String(s.year) === st.year; }, function (c) { return c.room + ' · ' + D.person(c.tutorId).name; }) + '</div>';

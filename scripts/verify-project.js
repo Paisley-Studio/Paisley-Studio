@@ -11,7 +11,7 @@ const nav = [...admin.matchAll(/<button class="nav-item[^"]*" data-view="([a-z]+
 const baseline = ["dashboard", "studentmgmt", "classroom", "hwmgmt", "exmgmt", "content", "liveclasses", "enrolments", "tutors", "messages", "tickets", "newsletter", "keystages", "settings"];
 const added = nav.filter((n) => baseline.indexOf(n) === -1);
 /* Items added since the baseline, each on purpose; a new one must be listed here. */
-const allowedAdded = ["resources", "remotestudents", "tuition", "tech", "diary", "conference", "attendance"];
+const allowedAdded = ["resources", "remotestudents", "tuition", "tech", "diary", "conference", "attendance", "schools", "careers"];
 ok("Admin nav: only the known added items (Remote Students, Tuition, Tech, Diary, Conference...)", added.includes("remotestudents") && added.every((n) => allowedAdded.includes(n)), "added: " + added.join(","));
 ok("Admin nav: every original item still present", baseline.every((n) => nav.indexOf(n) !== -1));
 ok("Admin nav: no content/publishing/curriculum nav item", !/data-view="(content-?management|publishing|curriculum|contentprep|publishcentre|remoteclassroom|remotehomework)"/i.test(admin));

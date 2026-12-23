@@ -10,6 +10,8 @@
 
     { "source": "/demo",                    "destination": "/demo/index.html" },
     { "source": "/demo/home",               "destination": "/demo/home.html" },
+    { "source": "/demo/story",               "destination": "/demo/story.html" },
+    { "source": "/demo/next",               "destination": "/demo/next.html" },
     { "source": "/demo/login",              "destination": "/demo/login.html" },
     { "source": "/demo/admin",              "destination": "/demo/admin.html" },
     { "source": "/demo/tutor",              "destination": "/demo/tutor.html" },

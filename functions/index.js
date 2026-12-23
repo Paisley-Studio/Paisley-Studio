@@ -129,6 +129,12 @@ const conference = require("./conference");
 exports.conference                    = conference.conference;
 exports.conferenceReminderSweep       = conference.conferenceReminderSweep;
 
+// Schools: partner schools that teach Paisley's content in their own systems (functions/schools.js).
+const schools = require("./schools");
+exports.schoolsAdmin                  = schools.schoolsAdmin;
+exports.schoolGateway                 = schools.schoolGateway;
+exports.schoolDeliverySweep           = schools.schoolDeliverySweep;
+
 exports.onResourcePosted              = publishing.onResourcePosted;
 exports.onResourceMessage             = publishing.onResourceMessage;
 exports.backfillAudiences             = publishing.backfillAudiences;
