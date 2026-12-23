@@ -282,7 +282,7 @@
           ['The school releases', 'Its administrator releases what arrived to the teachers of each class.'],
           ['Follow', 'Progress by class shows lessons taught and how long the rest will last. Only counts and dates come back.'],
           ['Suspend', 'Stops delivery and closes the files until you resume.'],
-          ['Careers', 'Post tutor jobs under Careers. Open and filled jobs show on the careers page. Taking an applicant into the last position marks the job filled.']
+          ['Careers', 'Post tutor jobs under Careers, with your own questions if you like. People apply on the careers page. The Applicants tab has every answer and the CV: move someone to a new stage, email them, add notes. Marking someone Hired takes a position, and the last one marks the job filled.']
         ]) +
         note('The connection secret is in ' + code('schoolSecrets') + ', which no browser can read. A new code disconnects the old one.', 'fa-circle-info');
       } },

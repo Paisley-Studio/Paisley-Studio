@@ -816,43 +816,8 @@
     .final-cta .btn-primary { background:var(--brand); color:#fff; position:relative; z-index:1; }
     .final-cta .btn-primary:hover { background:var(--brand-soft); transform:translateY(-3px); box-shadow:0 10px 30px rgba(85,191,179,.3); }
   
-    .job-tools { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:.8rem; background:var(--surface); border:1px solid var(--line-soft); border-radius:18px; padding:1.1rem; box-shadow:0 24px 60px rgba(36,95,90,.08); margin-top:-6.5rem; position:relative; z-index:2; }
-    .job-tools input, .job-tools select { font:inherit; font-weight:600; font-size:.95rem; color:var(--ink); background:var(--paper); border:1.5px solid var(--line); border-radius:12px; padding:.85rem 1rem; width:100%; min-height:48px; }
-    .job-tools input:focus, .job-tools select:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px rgba(85,191,179,.2); }
-    .job-count { font-weight:700; color:var(--muted); margin:2rem 0 1rem; }
-    .job-list { display:flex; flex-direction:column; gap:1rem; }
-    .job { background:var(--surface); border:1px solid var(--line-soft); border-radius:18px; transition:border-color .3s ease, box-shadow .3s ease; scroll-margin-top:100px; }
-    .job:hover, .job[open] { border-color:var(--brand-soft); box-shadow:0 18px 44px rgba(36,95,90,.1); }
-    .job summary { list-style:none; cursor:pointer; padding:clamp(1.2rem,2.6vw,1.7rem); display:grid; grid-template-columns:56px 1fr auto; gap:1.2rem; align-items:center; border-radius:18px; }
-    .job summary::-webkit-details-marker { display:none; }
-    .job summary:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-    .job-ic { width:56px; height:56px; border-radius:16px; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); display:grid; place-items:center; font-size:1.3rem; }
-    .job h3 { font-size:1.2rem; font-weight:800; letter-spacing:-.01em; line-height:1.3; }
-    .job-meta { display:flex; flex-wrap:wrap; gap:.35rem 1.2rem; margin-top:.5rem; color:var(--muted); font-weight:600; font-size:.9rem; }
-    .job-meta i { color:var(--brand); margin-right:.35rem; }
-    .job-pay { text-align:right; font-weight:800; color:var(--brand-deep-text, var(--brand-deep)); font-size:1.02rem; }
-    .job-pay small { display:block; font-weight:700; font-size:.8rem; color:var(--muted); margin-top:.25rem; }
-    .job-tag { display:inline-block; border-radius:8px; padding:.2rem .65rem; font-size:.76rem; font-weight:800; background:var(--gold); color:#3c2f00; margin-left:.5rem; vertical-align:middle; }
-    .job-tag.done { background:rgba(38,51,49,.08); color:var(--muted); }
-    .job.done .job-ic { background:rgba(38,51,49,.06); color:var(--muted); }
-    .job-more { padding:0 clamp(1.2rem,2.6vw,1.7rem) clamp(1.3rem,2.6vw,1.8rem); display:grid; grid-template-columns:1.6fr 1fr; gap:2rem; }
-    .job-more p { white-space:pre-line; line-height:1.75; color:var(--ink); }
-    .job-more h4 { font-size:1rem; font-weight:800; margin:1.3rem 0 .6rem; }
-    .job-more ul { list-style:none; padding:0; display:flex; flex-direction:column; gap:.5rem; }
-    .job-more ul li { display:flex; gap:.7rem; line-height:1.55; } .job-more ul i { color:var(--brand); margin-top:.3rem; }
-    .job-facts { background:var(--paper); border-radius:14px; padding:1.2rem 1.3rem; align-self:start; }
-    .job-facts dl { margin:0 0 1.1rem; } .job-facts dl div { display:flex; justify-content:space-between; gap:1rem; padding:.5rem 0; border-bottom:1px solid var(--line-soft); font-size:.9rem; }
-    .job-facts dt { color:var(--muted); font-weight:600; } .job-facts dd { margin:0; font-weight:700; text-align:right; }
-    .job-facts .btn { width:100%; justify-content:center; }
-    .job-none { text-align:center; background:var(--surface); border:1px dashed var(--brand-soft); border-radius:20px; padding:3rem 1.4rem; }
-    .job-none i.l { font-size:2rem; color:var(--brand); } .job-none h3 { font-size:1.3rem; font-weight:800; margin:.9rem 0 .4rem; } .job-none p { color:var(--muted); max-width:44ch; margin:0 auto 1.3rem; }
-    .hire { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.2rem; counter-reset:h; }
-    .hire li { list-style:none; counter-increment:h; } .hire { padding:0; }
-    .hire li::before { content:counter(h); display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:var(--brand-deep); color:#fff; font-weight:800; font-size:1.1rem; margin-bottom:.9rem; }
-    .hire b { display:block; font-size:1.1rem; margin-bottom:.3rem; } .hire span { color:var(--muted); line-height:1.65; }
-    @media(max-width:860px){ .job-tools { grid-template-columns:1fr 1fr; } .job-tools input { grid-column:1/-1; } .job-tools select:last-child { grid-column:1/-1; } .job-more { grid-template-columns:1fr; gap:1.4rem; } .hire { grid-template-columns:1fr; } }
-    @media(max-width:620px){ .job summary { grid-template-columns:1fr; gap:.9rem; } .job-ic { display:none; } .job-pay { text-align:left; } }
   </style>
+  <link rel="stylesheet" href="/css/careers.css?v=1" />
   <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
   <script src="/js/ui/theme.js?v=1"></script>
 </head>
@@ -900,38 +865,76 @@
 
 <main id="main-content">
 
-  <section class="page-hero" style="padding-bottom:10rem;">
-    <div class="container page-hero-content">
-      <span class="section-label"><i class="fas fa-briefcase"></i> Careers</span>
-      <h1>Teach where <span class="highlight">every lesson counts.</span></h1>
-      <p>Tutor jobs at Paisley Studio and our partner schools. See the pay, the place and the hours, then apply in two steps.</p>
-    </div>
-  </section>
-
-  <section style="padding-bottom:var(--pad);">
-    <div class="container">
-      <div class="job-tools" role="search">
-        <input type="search" id="jobFind" placeholder="Search by subject, title or place" aria-label="Search jobs">
-        <select id="jobNature" aria-label="Where the work is done"><option value="">Anywhere</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On site</option></select>
-        <select id="jobType" aria-label="Type of work"><option value="">Any hours</option><option value="full">Full time</option><option value="part">Part time</option><option value="contract">Contract</option><option value="substitute">Substitute</option></select>
-        <select id="jobKs" aria-label="Key Stage"><option value="">All Key Stages</option><option value="2">Key Stage 2</option><option value="3">Key Stage 3</option><option value="4">Key Stage 4</option><option value="5">Key Stage 5</option></select>
+  <div id="jobsView">
+    <section class="cr-top">
+      <div class="container">
+        <div><h1>Careers</h1><p>Tutor jobs at Paisley Studio and our partner schools. Open a job to see the pay, the place and the hours, then apply here.</p></div>
+        <a href="/careers/apply" class="btn btn-ghost">Send a general application</a>
       </div>
-      <p class="job-count" id="jobCount" aria-live="polite">Loading jobs…</p>
-      <div class="job-list" id="jobList"></div>
-    </div>
-  </section>
+    </section>
+    <section class="cr-main">
+      <div class="container">
+        <div class="job-tools" role="search">
+          <input type="search" id="jobFind" placeholder="Search by subject, title or place" aria-label="Search jobs">
+          <select id="jobNature" aria-label="Where the work is done"><option value="">Anywhere</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">On site</option></select>
+          <select id="jobType" aria-label="Type of work"><option value="">Any hours</option><option value="full">Full time</option><option value="part">Part time</option><option value="contract">Contract</option><option value="substitute">Substitute</option></select>
+          <select id="jobKs" aria-label="Key Stage"><option value="">All Key Stages</option><option value="2">Key Stage 2</option><option value="3">Key Stage 3</option><option value="4">Key Stage 4</option><option value="5">Key Stage 5</option></select>
+        </div>
+        <p class="job-count" id="jobCount" aria-live="polite">Loading jobs…</p>
+        <div class="job-list" id="jobList"></div>
+        <ul class="hire">
+          <li><b><i class="fas fa-file-lines"></i>Apply online</b><span>Fill in one form for the job you want and attach your CV.</span></li>
+          <li><b><i class="fas fa-magnifying-glass"></i>We read it</b><span>If your application is taken forward, we write to you to arrange an interview.</span></li>
+          <li><b><i class="fas fa-chalkboard-user"></i>Teach a sample class</b><span>A short class shows us how you explain, question and listen.</span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
 
-  <section class="section" style="background:var(--sage);">
-    <div class="container">
-      <div class="reveal"><h2 class="section-heading">How hiring works.</h2></div>
-      <ol class="hire">
-        <li><b>Apply online</b><span>Tell us your qualifications, your subjects and when you can teach. It takes two short steps.</span></li>
-        <li><b>We review it</b><span>We read your application and get back to you within 48 hours.</span></li>
-        <li><b>Teach a sample class</b><span>A short class presentation shows us how you explain, question and listen.</span></li>
-      </ol>
-      <div style="margin-top:2.4rem;"><a href="/teach-with-us" class="btn btn-ghost">Nothing that fits? Send a general application <i class="fas fa-arrow-right"></i></a></div>
-    </div>
-  </section>
+  <div id="applyView" hidden>
+    <section class="cr-top">
+      <div class="container"><div><h1 id="afTitle">Apply</h1><p id="afLead">Loading the job…</p></div><a href="/careers" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> All jobs</a></div>
+    </section>
+    <section class="cr-main">
+      <div class="container" id="afBody">
+        <div class="af-wrap" id="afWrap" hidden>
+          <form class="af" id="af" novalidate>
+            <fieldset><legend>About you</legend>
+              <div class="f"><label for="af-fullName">Full name</label><input id="af-fullName" autocomplete="name" maxlength="100"></div>
+              <div class="f"><label for="af-email">Email</label><input id="af-email" type="email" autocomplete="email" maxlength="160"></div>
+              <div class="f"><label for="af-phone">Phone</label><input id="af-phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+254 700 000 000"></div>
+              <div class="f"><label for="af-location">Where you live</label><input id="af-location" maxlength="120" placeholder="Town and country"></div>
+            </fieldset>
+            <fieldset><legend>Your teaching</legend>
+              <div class="f"><label for="af-qualification">Highest qualification</label><select id="af-qualification"><option value="">Choose</option><option>Certificate</option><option>Diploma</option><option>Bachelor's degree</option><option>Master's degree</option><option>Doctorate</option><option>Other</option></select></div>
+              <div class="f"><label for="af-institution">What you studied and where</label><input id="af-institution" maxlength="160" placeholder="e.g. BEd Physics, Kenyatta University"></div>
+              <div class="f"><label for="af-experience">Teaching experience</label><select id="af-experience"><option value="">Choose</option><option>Less than 1 year</option><option>1 to 2 years</option><option>3 to 5 years</option><option>6 to 10 years</option><option>More than 10 years</option></select></div>
+              <div class="f"><label for="af-currentRole">Current or last job <em>(optional)</em></label><input id="af-currentRole" maxlength="160"></div>
+              <div class="f"><label for="af-subjects">Subjects you teach</label><input id="af-subjects" maxlength="200"></div>
+              <div class="f"><label for="af-tsc">TSC number <em>(optional)</em></label><input id="af-tsc" maxlength="40"></div>
+              <div class="f full"><span class="lb">Curricula you have taught</span><div class="ticks" id="af-curricula"><label><input type="checkbox" value="Cambridge IGCSE">Cambridge IGCSE</label><label><input type="checkbox" value="Edexcel IGCSE">Edexcel IGCSE</label><label><input type="checkbox" value="A Level">A Level</label><label><input type="checkbox" value="British primary">British primary</label><label><input type="checkbox" value="CBC">CBC</label><label><input type="checkbox" value="8-4-4">8-4-4</label><label><input type="checkbox" value="IB">IB</label></div></div>
+            </fieldset>
+            <fieldset><legend>This job</legend>
+              <div class="f full"><label for="af-letter">Why you want this job, and what you would bring</label><textarea id="af-letter" rows="5" maxlength="4000"></textarea></div>
+              <div id="afQuestions" class="full" style="display:grid;gap:.7rem" hidden></div>
+              <div class="f"><label for="af-availableFrom">When you can start</label><input id="af-availableFrom" maxlength="60" placeholder="e.g. January 2027"></div>
+              <div class="f"><label for="af-expectedPay">Pay you expect <em>(optional)</em></label><input id="af-expectedPay" maxlength="80" placeholder="e.g. KES 60,000 a month"></div>
+            </fieldset>
+            <fieldset><legend>Documents</legend>
+              <div class="f"><label for="af-cv">CV</label><input id="af-cv" type="file" accept=".pdf,.doc,.docx"><small>PDF or Word, up to 3.5 MB</small></div>
+              <div class="f"><label for="af-certificate">Certificate <em>(optional)</em></label><input id="af-certificate" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><small>PDF, Word or a photo, up to 3.5 MB</small></div>
+              <div class="f full"><label for="af-link">Link to a lesson video or profile <em>(optional)</em></label><input id="af-link" type="url" maxlength="300" placeholder="https://"></div>
+              <div class="f full"><label for="af-referees">Referees <em>(optional)</em></label><textarea id="af-referees" rows="2" maxlength="600" placeholder="Name, job and phone or email"></textarea></div>
+            </fieldset>
+            <div class="hp" aria-hidden="true"><label>Leave this empty<input id="af-website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="f" style="margin:.2rem 0 .8rem"><label class="consent"><input type="checkbox" id="af-consent"><span>Paisley Studio may keep these details to consider me for this work, and share them with the partner school if the job is at one.</span></label></div>
+            <div class="af-send"><button class="btn btn-primary" type="submit" id="afSend">Send application</button><span class="err" id="afError" role="alert"></span></div>
+          </form>
+          <aside class="af-side" id="afSide"></aside>
+        </div>
+      </div>
+    </section>
+  </div>
 
 </main>
 
@@ -1066,7 +1069,8 @@ document.querySelector('.footer-newsletter .btn')?.addEventListener('click', fun
 <script src="/js/ui/site-status.js?v=3" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script src="/js/careers.js?v=2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script src="/js/careers.js?v=3"></script>
 </body>
 </html>

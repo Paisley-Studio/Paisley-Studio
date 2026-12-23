@@ -253,3 +253,4 @@ Guardians sign in with their `parentAccounts` identity, so a parent who already 
 - `schools`, `schoolPublications`: admins read; written only by functions (`functions/schools.js`).
 - `schoolSecrets`: no browser access at all. It holds the secret that signs messages to and from a school.
 - `careerJobs`: the public reads jobs that are open or filled; admins read and write all of them.
+- `careerApplications`: admins read; only `functions/careers.js` writes. `careerLimits` is closed to everyone. CVs (`career-files/` in Storage) have no rule, so nobody reads them directly; `careersAdmin` hands a file to an admin.

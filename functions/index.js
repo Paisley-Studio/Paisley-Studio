@@ -135,6 +135,11 @@ exports.schoolsAdmin                  = schools.schoolsAdmin;
 exports.schoolGateway                 = schools.schoolGateway;
 exports.schoolDeliverySweep           = schools.schoolDeliverySweep;
 
+// Careers: job applications from the careers page (functions/careers.js).
+const careers = require("./careers");
+exports.applyForJob                   = careers.applyForJob;
+exports.careersAdmin                  = careers.careersAdmin;
+
 exports.onResourcePosted              = publishing.onResourcePosted;
 exports.onResourceMessage             = publishing.onResourceMessage;
 exports.backfillAudiences             = publishing.backfillAudiences;

@@ -70,6 +70,7 @@
       }
     ],
     "rewrites": [
+      { "source": "/careers/apply", "destination": "/careers.html" },
       {
         "source": "/tutor/:slug",
         "destination": "/tutor/login.html"

@@ -45,6 +45,7 @@
     { "source": "/activity/play", "destination": "/activity/play.html" },
     { "source": "/apply", "destination": "/apply.html" },
     { "source": "/careers", "destination": "/careers.html" },
+    { "source": "/careers/apply", "destination": "/careers.html" },
     { "source": "/enrolment", "destination": "/enrolment.html" },
     { "source": "/how-it-works", "destination": "/how-it-works.html" },
     { "source": "/key-stage-2", "destination": "/key-stage-2.html" },

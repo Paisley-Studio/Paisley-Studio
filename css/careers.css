@@ -1,0 +1,74 @@
+/* careers.html: the job list and the application form (/careers and /careers/apply). Compact on purpose. */
+.cr-top { padding: 6.5rem 0 1.3rem; background: var(--sage); border-bottom: 1px solid var(--line-soft); }
+.cr-top .container { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
+.cr-top h1 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
+.cr-top p { font-size: .9rem; color: var(--muted); margin-top: .3rem; max-width: 60ch; line-height: 1.55; }
+.cr-main { padding: 1.2rem 0 3rem; min-height: 46vh; }
+.cr-main > .container, .cr-top > .container { max-width: 1040px; }
+
+.job-tools { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: .5rem; }
+.job-tools input, .job-tools select, .af input:not([type=checkbox]):not([type=file]), .af select, .af textarea { font: inherit; font-size: .86rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 0 .7rem; width: 100%; height: 36px; min-width: 0; }
+.job-tools input:focus, .job-tools select:focus, .af input:focus, .af select:focus, .af textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(85,191,179,.18); }
+.job-count { font-weight: 700; font-size: .8rem; color: var(--muted); margin: .9rem 0 .5rem; }
+.job-list { display: flex; flex-direction: column; gap: .5rem; }
+.job { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; transition: border-color .2s ease; scroll-margin-top: 80px; }
+.job:hover, .job[open] { border-color: var(--brand-soft); }
+.job summary { list-style: none; cursor: pointer; padding: .75rem .9rem; display: grid; grid-template-columns: 34px 1fr auto 12px; gap: .8rem; align-items: center; border-radius: 10px; }
+.job summary::-webkit-details-marker { display: none; }
+.job summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.job-ic { width: 34px; height: 34px; border-radius: 8px; background: var(--sage); color: var(--brand-deep-text, var(--brand-deep)); display: grid; place-items: center; font-size: .86rem; }
+.job h3 { font-size: .96rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.job-meta { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin-top: .15rem; color: var(--muted); font-weight: 600; font-size: .78rem; }
+.job-meta i { color: var(--brand); margin-right: .3rem; font-size: .72rem; }
+.job-pay { text-align: right; font-weight: 800; color: var(--brand-deep-text, var(--brand-deep)); font-size: .86rem; }
+.job-pay small { display: block; font-weight: 600; font-size: .74rem; color: var(--muted); }
+.job-chev { color: var(--muted); font-size: .7rem; transition: transform .2s ease; } .job[open] .job-chev { transform: rotate(180deg); }
+.job-tag { display: inline-block; border-radius: 5px; padding: .05rem .45rem; font-size: .7rem; font-weight: 700; background: var(--gold); color: #3c2f00; margin-left: .45rem; vertical-align: 1px; }
+.job-tag.done { background: var(--sage); color: var(--muted); }
+.job-more { padding: .9rem; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: 1fr 250px; gap: 1.4rem; font-size: .88rem; }
+.job-more p { white-space: pre-line; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.job-more h4 { font-size: .86rem; font-weight: 800; margin: .9rem 0 .4rem; }
+.job-more ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .3rem; }
+.job-more ul li { display: flex; gap: .55rem; line-height: 1.5; } .job-more ul i { color: var(--brand); margin-top: .3rem; font-size: .72rem; }
+.job-facts dl { margin: 0 0 .8rem; } .job-facts dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .32rem 0; border-bottom: 1px solid var(--line-soft); font-size: .8rem; }
+.job-facts dt { color: var(--muted); font-weight: 600; } .job-facts dd { margin: 0; font-weight: 700; text-align: right; }
+.job-facts .btn { width: 100%; }
+.job-none { text-align: center; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; padding: 1.8rem 1.2rem; }
+.job-none i.l { font-size: 1.3rem; color: var(--brand); } .job-none h3 { font-size: 1rem; font-weight: 800; margin: .5rem 0 .2rem; } .job-none p { color: var(--muted); font-size: .86rem; max-width: 48ch; margin: 0 auto .9rem; }
+.hire { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; margin: 1.8rem 0 0; padding: 1.2rem 0 0; border-top: 1px solid var(--line-soft); list-style: none; }
+.hire b { display: block; font-size: .88rem; margin-bottom: .15rem; } .hire i { color: var(--brand); margin-right: .45rem; font-size: .8rem; } .hire span { color: var(--muted); font-size: .82rem; line-height: 1.55; }
+
+/* the application form */
+.af-wrap { display: grid; grid-template-columns: 1fr 270px; gap: 1.2rem; align-items: start; }
+.af fieldset { border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface); padding: .9rem 1rem 1.05rem; margin: 0 0 .75rem; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem .8rem; min-width: 0; }
+.af legend { float: left; width: 100%; grid-column: 1 / -1; font-size: .92rem; font-weight: 800; padding: 0; color: var(--ink); }
+.af .f { min-width: 0; } .af .full { grid-column: 1 / -1; }
+.af .f > label:not(.consent), .af .f > .lb { display: block; font-size: .78rem; font-weight: 700; color: var(--ink); margin-bottom: .25rem; }
+.af .f small { display: block; font-size: .74rem; font-weight: 500; color: var(--muted); margin-top: .22rem; }
+.af label em { font-style: normal; font-weight: 500; color: var(--muted); }
+.af textarea { height: auto !important; min-height: 84px; padding: .5rem .7rem !important; line-height: 1.5; resize: vertical; }
+.af .err { color: #C0392B; font-size: .76rem; font-weight: 700; margin-top: .22rem; } [data-theme=dark] .af .err { color: #FF9C8F; }
+.af [aria-invalid=true] { border-color: #C0392B !important; }
+.af .ticks { display: flex; flex-wrap: wrap; gap: .35rem 1rem; } .af .ticks label, .af .consent { display: flex; gap: .45rem; align-items: center; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.af .consent { align-items: flex-start; line-height: 1.5; } .af .consent input { margin-top: .25rem; } .af input[type=checkbox] { accent-color: #2A7F75; flex: none; }
+.af input[type=file] { font: inherit; font-size: .8rem; width: 100%; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; padding: 4px; background: var(--surface); }
+.af input[type=file]::file-selector-button { font: inherit; font-weight: 700; border: 0; border-radius: 5px; padding: 4px 10px; margin-right: 8px; background: var(--sage); color: var(--brand-deep-text, var(--brand-deep)); cursor: pointer; }
+.af .hp { position: absolute; left: -9999px; }
+.af-send { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
+.af-send .err { margin: 0; }
+.af-side { position: sticky; top: 84px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface); padding: .9rem 1rem; font-size: .84rem; } .af-side h2 { font-size: .95rem; font-weight: 800; margin-bottom: .4rem; } .af-side .job-facts dl { margin: 0; }
+.af-side details { margin-top: .6rem; } .af-side summary { cursor: pointer; font-weight: 700; font-size: .8rem; color: var(--brand-deep-text, var(--brand-deep)); } .af-side details p { white-space: pre-line; margin-top: .4rem; line-height: 1.55; } .af-side ul { padding-left: 1.1rem; margin-top: .4rem; line-height: 1.55; }
+[hidden] { display: none !important; }
+
+@media (max-width: 800px) {
+  .job-tools { grid-template-columns: repeat(3, 1fr); } .job-tools input { grid-column: 1 / -1; }
+  .job-more, .hire, .af-wrap { grid-template-columns: 1fr; } .hire { gap: .8rem; }
+  .af-side { position: static; order: -1; }
+}
+@media (max-width: 560px) {
+  .cr-top { padding-top: 5.8rem; }
+  .job summary { grid-template-columns: 1fr 12px; } .job-ic { display: none; } .job-pay { grid-column: 1; grid-row: 2; text-align: left; } .job-pay small { display: inline; } .job-pay:not(:has(small:only-child)) small { margin-left: .3rem; }
+  .af fieldset { grid-template-columns: 1fr; }
+  .job-tools input, .job-tools select, .af input:not([type=checkbox]):not([type=file]), .af select, .af textarea { font-size: 16px; }
+  .job-tools select { padding: 0 .3rem; font-size: 13px; }
+}

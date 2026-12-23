@@ -1,3 +1,12 @@
+# Job applications for Careers (2026-12-23)
+
+- **Applying**: every job has its own form at `/careers/apply?job=ID` (`careers.html`, `js/careers.js`): contact, teaching background, why this job, the job's own questions, CV and certificate. `/careers/apply` alone is a general application. Careers no longer sends anyone to `teach-with-us`; old `?job=` links are forwarded.
+- **Server** (`functions/careers.js`): `applyForJob` (public; one application per email per job, open jobs only, file contents checked, 3.5 MB a file, 20 a day per connection, confirmation email with a reference and an email to the desk) and `careersAdmin` (admins: stage, email, note, open a file, delete).
+- **Admin > Careers > Applicants**: search, filter by job and stage, and open anyone for every answer, the CV, notes and history. Stages: New, Reviewing, Shortlisted, Interview, Hired, Declined, with a ready-written email if wanted. Hired takes a position, in one transaction. New applications show as a number in the menu.
+- **Data**: `careerApplications/{id}` (admins read, functions write), `careerLimits`, files in `career-files/` (no direct Storage access).
+- **Careers page** is compact: small heading, 36px filters, one-line jobs. Styles in `css/careers.css`.
+- Tests: `functions/test/careers.test.js` (9). Deploy: functions, then rules, then hosting.
+
 # Clean addresses and one button style (2026-12-23)
 
 - No address shows `.html` any more; every old `.html` address redirects to the clean one, so bookmarks and emailed links still work. Key Stages is `/keystages`.

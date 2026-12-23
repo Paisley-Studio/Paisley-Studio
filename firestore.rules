@@ -403,6 +403,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Job applications: written by functions/careers.js only; the desk reads them. CVs are not readable from Storage at all.
+    match /careerApplications/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /careerLimits/{id}       { allow read, write: if false; }
+
     // Partner schools: written by functions/schools.js only. The shared secrets are never readable.
     match /schools/{id}            { allow read: if isAdmin(); allow write: if false; }
     match /schoolPublications/{id} { allow read: if isAdmin(); allow write: if false; }
