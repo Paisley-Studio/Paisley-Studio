@@ -340,10 +340,10 @@
     .step-head p { color:var(--muted); font-size:.9rem; }
 
     .where-row { display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:1rem; }
-    .fx-note { display:flex; gap:.65rem; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:12px; padding:.75rem 1rem; font-size:.84rem; color:var(--muted); margin-bottom:1.4rem; animation:fadeUp .5s var(--ease) both; }
+    .fx-note { display:flex; gap:.65rem; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.75rem 1rem; font-size:.84rem; color:var(--muted); margin-bottom:1.4rem; animation:fadeUp .5s var(--ease) both; }
     .fx-note i { color:var(--brand); margin-top:.2rem; }
     .fx-note b { color:var(--ink); }
-    .fx-note.warn { border-left-color:var(--gold); background:#FFFBEB; }
+    .fx-note.warn { background:#FFFBEB; }
     .fx-note.warn i { color:#B7791F; }
     .fx-note .fx-src { display:block; font-size:.74rem; margin-top:.25rem; }
     .fx-note a { color:var(--brand-deep-text, var(--brand-deep)); font-weight:700; }
@@ -356,10 +356,8 @@
     .boards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
     @media(max-width:860px){ .boards { grid-template-columns:1fr; } }
     .board-card { --bc:#0F766E; --bs:#E6F1EF; --bl:#BFD9D5; text-align:left; background:var(--surface); border:2px solid var(--line-soft); border-radius:16px; padding:1.25rem 1.3rem; display:flex; flex-direction:column; gap:.6rem; transition:all .4s var(--ease); position:relative; overflow:hidden; animation:cardIn .6s var(--ease) both; }
-    .board-card::before { content:''; position:absolute; inset:0 0 auto 0; height:4px; background:var(--bc); transform:scaleX(0); transform-origin:left; transition:transform .5s var(--ease); }
     .board-card:hover:not([disabled]) { transform:translateY(-4px); box-shadow:0 14px 34px rgba(36,95,90,.10); border-color:var(--bl); }
     .board-card.on { border-color:var(--bc); box-shadow:0 14px 34px rgba(36,95,90,.12); }
-    .board-card.on::before { transform:scaleX(1); }
     .board-card[disabled] { opacity:.55; cursor:not-allowed; }
     .board-top { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
     .board-icon { width:44px; height:44px; border-radius:12px; background:var(--bs); color:var(--bc); display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; }
@@ -481,7 +479,7 @@
     .pick-note i { color:var(--ok); }
     .pick-item { display:flex; width:100%; align-items:center; gap:.7rem; text-align:left; background:none; border:none; padding:.6rem .7rem; border-radius:10px; font:inherit; color:var(--ink); cursor:pointer; transition:background .2s ease; }
     .pick-item:hover, .pick-item.hi { background:var(--sage); }
-    .pick-item.cur { box-shadow:inset 3px 0 0 var(--brand); }
+    .pick-item.cur { background:var(--sage); }
     .pick-item .nm { flex:1; min-width:0; font-weight:700; font-size:.9rem; }
     .pick-item .nm small { display:block; color:var(--muted); font-weight:600; font-size:.72rem; }
     .pick-item .fee { font-weight:800; font-size:.8rem; color:var(--brand-deep-text, var(--brand-deep)); white-space:nowrap; }
@@ -518,7 +516,7 @@
     .btn-added:hover { background:var(--danger); }
     .btn-cmp { background:transparent; border-color:var(--line); color:var(--ink); }
     .btn-cmp.on { border-color:var(--brand-deep); color:var(--brand-deep-text, var(--brand-deep)); background:var(--sage); }
-    .hint { background:var(--surface); border-left:3px solid var(--brand); border-radius:8px; padding:.7rem .9rem; font-size:.82rem; color:var(--muted); margin-bottom:1rem; display:flex; gap:.6rem; }
+    .hint { background:var(--surface); border-radius:8px; padding:.7rem .9rem; font-size:.82rem; color:var(--muted); margin-bottom:1rem; display:flex; gap:.6rem; }
     .hint i { color:var(--brand); margin-top:.2rem; }
 
     /* ===== Timetable ===== */
@@ -546,8 +544,8 @@
     .tt-cell { background:var(--surface); border:1px solid var(--line-soft); border-radius:12px; padding:.55rem .65rem; display:flex; flex-direction:column; gap:.4rem; min-height:58px; }
     .tt-cell.free { background:transparent; border-style:dashed; }
     .tt-cell.clash { border:2px solid var(--danger); background:#FFF7F7; }
-    .tt-paper { border-left:4px solid #0F766E; padding:.15rem 0 .15rem .55rem; font-size:.8rem; line-height:1.3; }
-    .tt-paper.b-edexcel { border-left-color:#C53030; } .tt-paper.b-oxford_aqa { border-left-color:#6B3FC4; }
+    .tt-paper { background:rgba(15,118,110,.1); border-radius:7px; padding:.3rem .5rem; font-size:.8rem; line-height:1.3; }
+    .tt-paper.b-edexcel { background:rgba(197,48,48,.1); } .tt-paper.b-oxford_aqa { background:rgba(107,63,196,.12); }
     .tt-paper b { display:block; font-size:.84rem; }
     .tt-paper small { color:var(--muted); font-weight:600; }
     .clash-tag { align-self:flex-start; background:var(--danger); color:#fff; font-size:.64rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:.12rem .5rem; border-radius:50px; display:inline-flex; gap:.3rem; align-items:center; }
@@ -875,14 +873,14 @@
       <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
     </a>
     <nav class="main-nav" aria-label="Primary">
-      <a href="/subjects.html">Subjects</a>
-      <a href="/academic-calendar.html">Academic Calendar</a>
+      <a href="/subjects">Subjects</a>
+      <a href="/academic-calendar">Academic Calendar</a>
       <a href="/exam-checker" class="active" aria-current="page">Exam Checker</a>
-      <a href="/why-paisley.html">Why Paisley</a>
+      <a href="/why-paisley">Why Paisley</a>
     </nav>
     <div class="header-cta">
-      <a href="/parent/index.html" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
-      <a href="/programmes.html" class="btn btn-primary">Explore</a>
+      <a href="/parent" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
+      <a href="/programmes" class="btn btn-primary">Explore</a>
     </div>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"><i class="fas fa-bars"></i></button>
   </div>
@@ -891,15 +889,15 @@
 <!-- ===== MOBILE NAV ===== -->
 <div class="mobile-nav" id="mobileNav">
   <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
-  <a href="/subjects.html">Subjects</a>
-  <a href="/key-stages.html">Key Stages</a>
-  <a href="/academic-calendar.html">Academic Calendar</a>
+  <a href="/subjects">Subjects</a>
+  <a href="/keystages">Key Stages</a>
+  <a href="/academic-calendar">Academic Calendar</a>
   <a href="/exam-checker">Exam Checker</a>
-  <a href="/why-paisley.html">Why Paisley</a>
+  <a href="/why-paisley">Why Paisley</a>
   <div class="mobile-cta-group">
-    <a href="/student/index.html" class="link-underline"><i class="fas fa-user-graduate"></i> Student Login</a>
-    <a href="/parent/index.html" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
-    <a href="/programmes.html" class="btn btn-primary">Explore</a>
+    <a href="/student" class="link-underline"><i class="fas fa-user-graduate"></i> Student Login</a>
+    <a href="/parent" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
+    <a href="/programmes" class="btn btn-primary">Explore</a>
   </div>
 </div>
 
@@ -1034,7 +1032,7 @@
           <h2>Want your child ready for these exams?</h2>
           <p>Paisley Studio prepares IGCSE, AS and A Level students with live classes, qualified tutors and marked work, from anywhere.</p>
         </div>
-        <a href="/enrolment.html" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Enrol Now</a>
+        <a href="/enrolment" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Enrol Now</a>
       </div>
     </div>
   </section>
@@ -1055,26 +1053,26 @@
       </div>
       <div class="footer-col">
         <h6>Key Stages</h6>
-        <a href="/key-stage-2.html">Key Stage 2</a>
-        <a href="/key-stage-3.html">Key Stage 3</a>
-        <a href="/key-stage-4.html">Key Stage 4</a>
-        <a href="/key-stage-5.html">Key Stage 5</a>
+        <a href="/key-stage-2">Key Stage 2</a>
+        <a href="/key-stage-3">Key Stage 3</a>
+        <a href="/key-stage-4">Key Stage 4</a>
+        <a href="/key-stage-5">Key Stage 5</a>
       </div>
       <div class="footer-col">
         <h6>Site</h6>
-        <a href="/how-it-works.html">How It Works</a>
-        <a href="/enrolment.html">Enrolment</a>
-        <a href="/academic-calendar.html">Academic Calendar</a>
+        <a href="/how-it-works">How It Works</a>
+        <a href="/enrolment">Enrolment</a>
+        <a href="/academic-calendar">Academic Calendar</a>
         <a href="/exam-checker">Exam Checker</a>
-        <a href="/subjects.html">Subjects</a>
+        <a href="/subjects">Subjects</a>
       </div>
       <div class="footer-col">
         <h6>Connect</h6>
         <a href="/#contact">Contact Us</a>
-        <a href="/parent/index.html">Parent Portal</a>
-        <a href="/student/index.html">Student Login</a>
-        <a href="/teach-with-us.html">Teach With Us</a>
-        <a href="/careers.html">Careers</a>
+        <a href="/parent">Parent Portal</a>
+        <a href="/student">Student Login</a>
+        <a href="/teach-with-us">Teach With Us</a>
+        <a href="/careers">Careers</a>
       </div>
     </div>
     <div class="footer-bottom">
@@ -2111,6 +2109,6 @@ var ExamChecker = (function () {
 ExamChecker.init();
 </script>
 
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

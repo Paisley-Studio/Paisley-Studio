@@ -1,8 +1,16 @@
+# Clean addresses and one button style (2026-12-23)
+
+- No address shows `.html` any more; every old `.html` address redirects to the clean one, so bookmarks and emailed links still work. Key Stages is `/keystages`.
+- Key Stages, Careers and the demo use the shared compact, squared buttons; Key Stages and Careers also have dark mode.
+- Fixed on Vercel: `/tutor/dashboard` and `/tutor/integrity` opened the login page; the login page read "login" in its own address as a tutor's name.
+- No coloured edges on cards anywhere (left bars, top strips). Where the colour meant something it is now a soft tint or the icon colour.
+- Service workers cache `./` instead of `./index.html`, which now redirects.
+
 # Partner schools, Careers, one Key Stages page, and a demo that sells (2026-12-23)
 
 - **Schools** (Admin > Partners > Schools): sign a school (Years, subjects, board, grading), give it a connection code, send it lessons, homework, exams and resources, the class structure and the model report form. The Overview says what needs attention, suggests the next topics from Paisley's own topic order and the school's pace, and **Autopilot** (off by default) can send them by itself. Progress comes back from the school as counts and dates only, never a name. Suspend stops delivery and file access. `functions/schools.js` (`schoolsAdmin`, `schoolGateway`, `schoolDeliverySweep`), `functions/schools-core.js`, `js/admin/schools.js`.
 - **Careers** (Admin > Tutors > Careers, public page `/careers`): post tutor jobs (remote, on site or hybrid, location, salary shown or hidden, positions, closing date), see who applied, take someone into a position; a job fills by itself when its last position goes. Applying goes through `teach-with-us.html?job=ID`. Collection `careerJobs`.
-- **Key Stages**: one nav item everywhere, leading to `/key-stages` (choose an age, then the four stages).
+- **Key Stages**: one nav item everywhere, leading to `/keystages` (choose an age, then the four stages).
 - **Demo**: a school name is all it needs. `/demo/story` plays a day at the school with the real portals side by side; the school keeps working by itself; new brief, live test, and report cards with PDFs; `/demo/next` closes with the school's own estimate and a summary PDF. Password is `paisley` everywhere.
 - Tests: `functions/test/schools.test.js` (9). Functions at the 5 known failures; verify-project at its 9. The full conversation between the two systems is tested in the Muguku project.
 - Deploy: functions, then rules, then hosting.

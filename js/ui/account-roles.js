@@ -73,8 +73,8 @@
   function showPicker(el, roles, o) {
     o = o || {}; style();
     var keys = roles.map(function (r) { return r.key; }), more = [];
-    if (keys.indexOf('coach') === -1 && keys.indexOf('builder') === -1) more.push('<a href="/tech/coach/index.html?apply=1">Apply to be a Tech Studio coach</a>');
-    if (keys.indexOf('builder') === -1 && keys.indexOf('coach') === -1) more.push('<a href="/tech/index.html?tab=signup">Join Tech Studio as a builder</a>');
+    if (keys.indexOf('coach') === -1 && keys.indexOf('builder') === -1) more.push('<a href="/tech/coach?apply=1">Apply to be a Tech Studio coach</a>');
+    if (keys.indexOf('builder') === -1 && keys.indexOf('coach') === -1) more.push('<a href="/tech/login?tab=signup">Join Tech Studio as a builder</a>');
     el.innerHTML = '<div class="ar-box"><h2>Which account?</h2><p>' + esc(o.email || 'This login') + ' has more than one Paisley account. Choose where to go.</p>' +
       roles.map(function (r) {
         return '<a class="ar-item" href="' + esc(r.href) + '"><span class="ar-ico"><i class="fas ' + esc(r.icon) + '" aria-hidden="true"></i></span><span class="ar-t"><b>' + esc(r.label) + '</b><small>' + esc(r.about) + '</small></span><i class="fas fa-chevron-right ar-go" aria-hidden="true"></i></a>';

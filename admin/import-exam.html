@@ -126,7 +126,7 @@
       <h1><i class="fas fa-file-import" style="color:var(--brand)"></i> Import Exam</h1>
       <p>PDF → Gemini extracts typed questions → you review, add diagrams and tables, save</p>
     </div>
-    <a href="index.html" class="back-link"><i class="fas fa-arrow-left"></i> Back to Studio Desk</a>
+    <a href="/admin/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Studio Desk</a>
   </div>
 
   <!-- STEP 1: Source -->
@@ -773,7 +773,7 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
       postedBy: (auth.currentUser && auth.currentUser.email) || 'Studio Desk',
       authorRole: 'admin'
     });
-    showStatus('saveStatus', 'ok', 'Exam saved! <a href="index.html" style="color:inherit; text-decoration:underline;">Back to Studio Desk</a>');
+    showStatus('saveStatus', 'ok', 'Exam saved! <a href="/admin/" style="color:inherit; text-decoration:underline;">Back to Studio Desk</a>');
     setTimeout(() => { document.getElementById('saveBtn').disabled = true; }, 500);
   } catch (e) {
     console.error(e);
@@ -782,6 +782,6 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
 });
 </script>
 
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

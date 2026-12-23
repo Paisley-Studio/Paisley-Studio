@@ -26,7 +26,7 @@
 <body>
 <div class="ta">
   <aside class="ta-side">
-    <a class="ta-brand" href="/tech.html"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" /><span>Paisley<small>Tech Studio</small></span></a>
+    <a class="ta-brand" href="/tech"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" /><span>Paisley<small>Tech Studio</small></span></a>
     <div class="ta-side-body">
       <h1>Follow what your child is <em>building.</em></h1>
       <p>The Paisley Tech Studio guardian portal, for parents and guardians of Tech Studio builders.</p>
@@ -36,7 +36,7 @@
         <li><i class="fas fa-comments"></i>Message your child's Tech Studio coach directly</li>
       </ul>
     </div>
-    <a class="ta-back" href="/tech.html"><i class="fas fa-arrow-left"></i><span>Back to Paisley Tech Studio</span></a>
+    <a class="ta-back" href="/tech"><i class="fas fa-arrow-left"></i><span>Back to Paisley Tech Studio</span></a>
   </aside>
   <main class="ta-main">
     <div class="ta-card view">
@@ -50,7 +50,7 @@
       <p class="auth-small"><a href="#" id="forgot">Forgot your password?</a></p>
       <p class="auth-small">Already use the Paisley Parent Portal? The same login works here.</p>
     </div>
-    <p class="ta-foot">Builder? <a href="/tech/index.html">Builder sign in</a> &middot; Coach? <a href="/tech/coach/index.html">Coach sign in</a></p>
+    <p class="ta-foot">Builder? <a href="/tech/login">Builder sign in</a> &middot; Coach? <a href="/tech/coach">Coach sign in</a></p>
   </main>
 </div>
 
@@ -75,7 +75,7 @@ async function check(user){
   $('go').disabled = false;
   if (parent && parent.exists) {
     show('errMsg', 'No Tech Studio builder is linked to this account yet. Your other children are in the Parent Portal.');
-    $('errMsg').insertAdjacentHTML('beforeend', ' <a href="/parent/dashboard.html">Open the Parent Portal</a>');
+    $('errMsg').insertAdjacentHTML('beforeend', ' <a href="/parent/dashboard">Open the Parent Portal</a>');
     return;
   }
   const roles = await PaisleyRoles.find(user);
@@ -106,6 +106,6 @@ $('forgot').addEventListener('click', e => {
 });
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

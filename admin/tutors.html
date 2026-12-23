@@ -209,7 +209,7 @@
     <div class="form-field" style="margin-bottom:.9rem;"><label>Email</label><input type="email" id="loginEmail" placeholder="you@paisleystudio.online" autocomplete="username" /></div>
     <div class="form-field" style="margin-bottom:1.1rem;"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" /></div>
     <button class="btn btn-primary" id="loginBtn" type="button" style="width:100%; justify-content:center;"><i class="fas fa-arrow-right-to-bracket"></i> Sign In</button>
-    <a href="index.html" style="display:block; text-align:center; margin-top:1.1rem; font-size:.8rem; color:var(--muted); text-decoration:none;"><i class="fas fa-arrow-left"></i> Back to Studio Desk</a>
+    <a href="/admin/" style="display:block; text-align:center; margin-top:1.1rem; font-size:.8rem; color:var(--muted); text-decoration:none;"><i class="fas fa-arrow-left"></i> Back to Studio Desk</a>
   </div>
 </div>
 
@@ -220,8 +220,8 @@
       <div class="name">Paisley Studio<span>Studio Desk</span></div>
     </div>
     <nav class="sidebar-nav">
-      <a class="nav-item" href="index.html"><i class="fas fa-chart-pie" aria-hidden="true"></i> Back to Dashboard</a>
-      <a class="nav-item active" href="tutors.html"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Tutor Accounts</a>
+      <a class="nav-item" href="/admin/"><i class="fas fa-chart-pie" aria-hidden="true"></i> Back to Dashboard</a>
+      <a class="nav-item active" href="/admin/tutors"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Tutor Accounts</a>
     </nav>
     <div class="sidebar-foot">
       <button class="signout" id="signOutBtn" type="button"><i class="fas fa-right-from-bracket"></i> Sign out</button>
@@ -326,7 +326,7 @@
   </div>
 </div>
 
-<script src="../js/ui/paisley-ui.js?v=1"></script>
+<script src="../js/ui/paisley-ui.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -1392,6 +1392,6 @@ window.removeTutor = async (id) => {
   }).catch(err=>alert('Could not delete: ' + err.message));
 };
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

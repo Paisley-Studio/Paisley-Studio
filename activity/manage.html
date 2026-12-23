@@ -39,7 +39,7 @@
 <div class="wrap">
   <div class="toprow">
     <h2 style="margin:0;color:var(--brand-deep);">Activities</h2>
-    <a href="builder.html" class="btn btn-primary"><i class="fas fa-plus"></i> New Activity</a>
+    <a href="/activity/builder" class="btn btn-primary"><i class="fas fa-plus"></i> New Activity</a>
   </div>
   <div class="grid" id="activityGrid"><div class="empty">Loading…</div></div>
 </div>
@@ -83,9 +83,9 @@ function renderGrid(list, uid, isAdmin) {
       <div class="meta">${escapeHtml(a.type||'')} · ${escapeHtml(a.subject||'—')} · ${escapeHtml(a.keyStage||'')}</div>
       <div class="meta">${(a.questions||[]).length} question${(a.questions||[]).length===1?'':'s'} · by ${escapeHtml(a.ownerName||'')}</div>
       <div class="row">
-        ${canEdit ? `<a href="builder.html?id=${a.id}"><i class="fas fa-pen"></i> Edit</a>` : ''}
-        <a href="analytics.html?id=${a.id}"><i class="fas fa-chart-simple"></i> Analytics</a>
-        ${a.status==='Published' ? `<a href="play.html?id=${a.id}" target="_blank"><i class="fas fa-play"></i> Preview</a>` : ''}
+        ${canEdit ? `<a href="/activity/builder?id=${a.id}"><i class="fas fa-pen"></i> Edit</a>` : ''}
+        <a href="/activity/analytics?id=${a.id}"><i class="fas fa-chart-simple"></i> Analytics</a>
+        ${a.status==='Published' ? `<a href="/activity/play?id=${a.id}" target="_blank"><i class="fas fa-play"></i> Preview</a>` : ''}
         ${canEdit ? `<button class="del" data-id="${a.id}"><i class="fas fa-trash"></i> Delete</button>` : ''}
       </div>
     </div>`;
@@ -101,6 +101,6 @@ function renderGrid(list, uid, isAdmin) {
 }
 </script>
 
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

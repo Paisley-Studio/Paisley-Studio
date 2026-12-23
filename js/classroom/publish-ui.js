@@ -99,7 +99,7 @@
       '.pb-pick-list label:hover{background:var(--paper,#F1F9F7)}',
       '.pb-pick-list input{width:16px;height:16px;accent-color:var(--brand-deep,#245F5A)}',
       '.pb-pick-list small{color:var(--muted,#5A6E6A);margin-left:auto;font-size:.72rem}',
-      '.pb-freeze{display:flex;gap:.6rem;align-items:flex-start;background:rgba(243,156,18,.1);border:1px solid rgba(243,156,18,.45);border-left:4px solid #F39C12;border-radius:12px;padding:.7rem .85rem;font-size:.83rem;margin-bottom:.8rem}',
+      '.pb-freeze{display:flex;gap:.6rem;align-items:flex-start;background:rgba(243,156,18,.1);border:1px solid rgba(243,156,18,.45);border-radius:12px;padding:.7rem .85rem;font-size:.83rem;margin-bottom:.8rem}',
       '.pb-freeze i{color:#9A5B00;margin-top:.15rem}'
     ].join('\n');
     document.head.appendChild(st);

@@ -109,10 +109,10 @@
   <button class="btn" id="loginBtn" type="button"><span class="btn-text"><i class="fas fa-arrow-right-to-bracket"></i> Sign In</span></button>
   <button class="forgot" id="forgotBtn" type="button"><i class="fas fa-key"></i> Forgot your password?</button>
 
-  <a href="../index.html" class="back-link"><i class="fas fa-arrow-left"></i> Back to paisleystudio.online</a>
+  <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to paisleystudio.online</a>
 </div>
 
-<script src="../js/ui/paisley-ui.js?v=1"></script>
+<script src="../js/ui/paisley-ui.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -135,7 +135,7 @@ function readSlug(){
   if(q) return q.trim().toLowerCase();
   const parts = location.pathname.split('/').filter(Boolean);
   const last = parts[parts.length - 1] || '';
-  if(!last || /\.html?$/i.test(last)) return '';
+  if(!last || /\.html?$/i.test(last) || /^(login|tutor)$/i.test(last)) return '';
   return decodeURIComponent(last).trim().toLowerCase();
 }
 
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       email = await auth.verifyPasswordResetCode(oobCode);
     } catch (err) {
       showErr("This password reset link is invalid or has expired. Please request a new one.");
-      window.history.replaceState({}, document.title, "/tutor/login.html");
+      window.history.replaceState({}, document.title, "/tutor/login");
       return;
     }
 
@@ -271,7 +271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       await auth.confirmPasswordReset(oobCode, newPassword);
       const cred = await auth.signInWithEmailAndPassword(email, newPassword);
       
-      window.history.replaceState({}, document.title, "/tutor/login.html");
+      window.history.replaceState({}, document.title, "/tutor/login");
       
       showOk("Password set successfully! Taking you to your dashboard...");
       
@@ -285,6 +285,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

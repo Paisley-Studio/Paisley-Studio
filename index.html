@@ -929,23 +929,11 @@
       position:relative;
       overflow:hidden;
     }
-    .stage-card::before {
-      content:'';
-      position:absolute;
-      top:0;
-      left:0;
-      right:0;
-      height:3px;
-      background:var(--brand);
-      opacity:1;
-      transition:all .4s ease;
-    }
     .stage-card:hover {
       transform:translateY(-5px);
       box-shadow:0 16px 36px rgba(85,191,179,.14);
       border-color:var(--brand);
     }
-    .stage-card:hover::before { opacity:1; }
     .stage-card:hover .stage-icon { transform:scale(1.1) rotate(8deg); }
     
     .stage-icon {
@@ -1010,7 +998,7 @@
     }
     @media(max-width:900px){ .why-grid { grid-template-columns:1fr; } }
     .why-item {
-      border-top:3px solid var(--brand);
+
       padding-top:1.3rem;
       transition:all .4s ease;
     }
@@ -1845,15 +1833,15 @@
       <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
     </a>
     <nav class="main-nav" aria-label="Primary">
-       <a href="subjects.html">Subjects</a>
-      <a href="key-stages.html">Key Stages</a>
-      <a href="tuition.html">CBC</a>
-      <a href="tech.html">AI Literacy</a>
-      <a href="why-paisley.html">Why Paisley</a>
+       <a href="/subjects">Subjects</a>
+      <a href="/keystages">Key Stages</a>
+      <a href="/tuition">CBC</a>
+      <a href="/tech">AI Literacy</a>
+      <a href="/why-paisley">Why Paisley</a>
     </nav>
     <div class="header-cta">
       <a href="#contact" class="link-underline">Contact</a>
-      <a href="programmes.html" class="btn btn-primary">Explore</a>
+      <a href="/programmes" class="btn btn-primary">Explore</a>
     </div>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
       <i class="fas fa-bars"></i>
@@ -1864,17 +1852,17 @@
 <!-- ===== MOBILE NAV ===== -->
 <div class="mobile-nav" id="mobileNav">
   <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
-  <a href="subjects.html">Subjects</a>
-  <a href="key-stages.html">Key Stages</a>
-  <a href="tuition.html">CBC Tuition</a>
-  <a href="tech.html">AI Literacy</a>
+  <a href="/subjects">Subjects</a>
+  <a href="/keystages">Key Stages</a>
+  <a href="/tuition">CBC Tuition</a>
+  <a href="/tech">AI Literacy</a>
   <a href="#why-us">Why Paisley</a>
   <a href="#faq">FAQs</a>
   <div class="mobile-cta-group">
-    <a href="student/index.html" class="link-underline"><i class="fas fa-user-graduate"></i> Student Login</a>
-    <a href="parent/index.html" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
+    <a href="/student" class="link-underline"><i class="fas fa-user-graduate"></i> Student Login</a>
+    <a href="/parent" class="link-underline"><i class="fas fa-user-group"></i> Parent Portal</a>
     <a href="#contact" class="link-underline">Contact</a>
-    <a href="programmes.html" class="btn btn-primary">Explore</a>
+    <a href="/programmes" class="btn btn-primary">Explore</a>
   </div>
 </div>
 
@@ -1900,25 +1888,25 @@
             <div class="hero-badge"><i class="fas fa-user-graduate"></i> IGCSE Online</div>
             <h1 class="hero-title">IGCSE, fully online and <span class="highlight">taught live.</span></h1>
             <p class="hero-text">Live classes, dedicated tutors, mock exams and marked homework, with a parent dashboard to follow every step.</p>
-            <a href="key-stage-4.html" class="link-underline hslide-link">Explore IGCSE <i class="fas fa-arrow-right"></i></a>
+            <a href="/key-stage-4" class="link-underline hslide-link">Explore IGCSE <i class="fas fa-arrow-right"></i></a>
           </div>
           <div class="hslide">
             <div class="hero-badge"><i class="fas fa-book-open-reader"></i> CBC Tuition</div>
             <h1 class="hero-title">CBC revision that <span class="highlight">gets results.</span></h1>
             <p class="hero-text">Tested revision material, tutor marking and live support for Grades 1 to 12, all in one place.</p>
-            <a href="tuition.html" class="link-underline hslide-link">Explore CBC tuition <i class="fas fa-arrow-right"></i></a>
+            <a href="/tuition" class="link-underline hslide-link">Explore CBC tuition <i class="fas fa-arrow-right"></i></a>
           </div>
           <div class="hslide">
             <div class="hero-badge"><i class="fas fa-robot"></i> AI-Led Digital Literacy</div>
             <h1 class="hero-title">Learn to use AI <span class="highlight">the smart way.</span></h1>
             <p class="hero-text">Kids learn to think, create and build with AI, guided by a friendly coach. No prior coding experience needed.</p>
-            <a href="tech.html" class="link-underline hslide-link">Explore AI literacy <i class="fas fa-arrow-right"></i></a>
+            <a href="/tech" class="link-underline hslide-link">Explore AI literacy <i class="fas fa-arrow-right"></i></a>
           </div>
         </div>
         <div class="hdots" id="hDots" aria-label="Slides"><button class="on" aria-label="Learn from anywhere"></button><button aria-label="British curriculum"></button><button aria-label="IGCSE"></button><button aria-label="CBC"></button><button aria-label="AI literacy"></button></div>
         <div class="hero-actions">
-          <a href="programmes.html" class="btn btn-primary anim-fade-up" style="animation-delay:0.4s;"><i class="fas fa-arrow-right"></i> Start Learning Today</a>
-          <a href="teach-with-us.html" class="btn btn-ghost anim-fade-up" style="animation-delay:0.5s;"><i class="fas fa-chalkboard-teacher"></i> Become A Tutor</a>
+          <a href="/programmes" class="btn btn-primary anim-fade-up" style="animation-delay:0.4s;"><i class="fas fa-arrow-right"></i> Start Learning Today</a>
+          <a href="/teach-with-us" class="btn btn-ghost anim-fade-up" style="animation-delay:0.5s;"><i class="fas fa-chalkboard-teacher"></i> Become A Tutor</a>
         </div>
         <div class="hero-stats">
           <div class="hero-stat anim-fade-up" style="animation-delay:0.6s;">
@@ -2002,21 +1990,21 @@
           <span class="stage-tag">CBC</span>
           <h3>CBC tuition</h3>
           <p>Tested revision material, tutor marking, live classes and parent tracking for Grades 1 to 12.</p>
-          <a href="tuition.html" class="btn btn-primary">Explore CBC</a>
+          <a href="/tuition" class="btn btn-primary">Explore CBC</a>
         </article>
         <article class="prog-card dark reveal" style="transition-delay:.1s;">
           <span class="stage-icon"><i class="fas fa-user-graduate"></i></span>
           <span class="stage-tag">IGCSE</span>
           <h3>Fully online IGCSE</h3>
           <p>Live classes, dedicated tutors, mock exams and marked assignments, from the first lesson to the final exam.</p>
-          <a href="key-stage-4.html" class="btn btn-outline-light">Explore IGCSE</a>
+          <a href="/key-stage-4" class="btn btn-outline-light">Explore IGCSE</a>
         </article>
         <article class="prog-card reveal" style="transition-delay:.2s;">
           <span class="stage-icon"><i class="fas fa-robot"></i></span>
           <span class="stage-tag">Digital Literacy</span>
           <h3>AI-led digital literacy</h3>
           <p>Learn to think, create and build with AI. Hands-on, friendly coaching, and no coding needed.</p>
-          <a href="tech.html" class="btn btn-primary">Explore AI literacy</a>
+          <a href="/tech" class="btn btn-primary">Explore AI literacy</a>
         </article>
       </div>
     </div>
@@ -2044,7 +2032,7 @@
           <div class="blurb-wrapper">
             <p>Builds confident, independent reading and writing, mathematical problem-solving and early scientific enquiry, preparing pupils for the step up to Key Stage 3.</p>
           </div>
-          <a href="key-stage-2.html" class="link-underline">Learn more about KS2 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
+          <a href="/key-stage-2" class="link-underline">Learn more about KS2 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
         </article>
 
         <!-- KS3 -->
@@ -2059,7 +2047,7 @@
           <div class="blurb-wrapper">
             <p>A broad, balanced curriculum that develops mathematical reasoning, scientific explanation and safe digital literacy ahead of IGCSE study.</p>
           </div>
-          <a href="key-stage-3.html" class="link-underline">Learn more about KS3 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
+          <a href="/key-stage-3" class="link-underline">Learn more about KS3 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
         </article>
 
         <!-- KS4 -->
@@ -2074,7 +2062,7 @@
           <div class="blurb-wrapper">
             <p>Core subjects plus options including History, Geography, Modern Foreign Languages and the Arts, leading to IGCSE examinations graded 9-1.</p>
           </div>
-          <a href="key-stage-4.html" class="link-underline">Learn more about KS4 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
+          <a href="/key-stage-4" class="link-underline">Learn more about KS4 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
         </article>
 
         <!-- KS5 -->
@@ -2089,7 +2077,7 @@
           <div class="blurb-wrapper">
             <p>Advanced A-Level preparation for university entrance: independent research and specialised subject expertise leading to Cambridge International A-Level examinations.</p>
           </div>
-          <a href="key-stage-5.html" class="link-underline">Learn more about KS5 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
+          <a href="/key-stage-5" class="link-underline">Learn more about KS5 <i class="fas fa-arrow-right" style="font-size:0.6rem;"></i></a>
         </article>
       </div>
     </div>
@@ -2190,8 +2178,8 @@
             <li><i class="fas fa-check"></i> Parent tracking for every learner</li>
           </ul>
           <div class="feat-cta">
-            <a href="tuition.html" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Explore CBC tuition</a>
-            <a href="tuition/index.html" class="btn btn-ghost">Student login</a>
+            <a href="/tuition" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Explore CBC tuition</a>
+            <a href="/tuition/login" class="btn btn-ghost">Student login</a>
           </div>
         </div>
         <div class="feat-panel reveal" style="transition-delay:.1s;">
@@ -2239,8 +2227,8 @@
             <li><i class="fas fa-check"></i> Skills for school and for life</li>
           </ul>
           <div class="feat-cta">
-            <a href="tech.html" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Explore AI literacy</a>
-            <a href="tech/index.html" class="btn btn-ghost">Student login</a>
+            <a href="/tech" class="btn btn-primary"><i class="fas fa-arrow-right"></i> Explore AI literacy</a>
+            <a href="/tech/login" class="btn btn-ghost">Student login</a>
           </div>
         </div>
       </div>
@@ -2252,7 +2240,7 @@
     <div class="container">
       <h2>Passionate about teaching?</h2>
       <p>Join Paisley Studio as a qualified British Curriculum tutor and make a difference in students' lives.</p>
-      <a href="teach-with-us.html" class="btn btn-primary" style="background:var(--gold);border-color:var(--gold);color:#245F5A;"><i class="fas fa-chalkboard-teacher"></i> Become A Tutor</a>
+      <a href="/teach-with-us" class="btn btn-primary" style="background:var(--gold);border-color:var(--gold);color:#245F5A;"><i class="fas fa-chalkboard-teacher"></i> Become A Tutor</a>
     </div>
   </section>
 
@@ -2524,7 +2512,7 @@
     <div class="container">
       <div class="slider-cta reveal">
         <p class="slider-cta-line">What are you waiting for?</p>
-        <a href="enrolment.html" class="btn slider-cta-btn">
+        <a href="/enrolment" class="btn slider-cta-btn">
           <i class="fas fa-rocket"></i> Enrol Today
         </a>
       </div>
@@ -2550,25 +2538,25 @@
       <!-- NEW COLUMN: Programmes -->
       <div class="footer-col">
         <h6>Programmes</h6>
-        <a href="key-stage-4.html">IGCSE & A-Level</a>
-        <a href="tuition.html">CBC Tuition</a>
-        <a href="tech.html">AI Literacy</a>
+        <a href="/key-stage-4">IGCSE & A-Level</a>
+        <a href="/tuition">CBC Tuition</a>
+        <a href="/tech">AI Literacy</a>
       </div>
 
       <div class="footer-col">
         <h6>Key Stages</h6>
-        <a href="key-stage-2.html">Key Stage 2</a>
-        <a href="key-stage-3.html">Key Stage 3</a>
-        <a href="key-stage-4.html">Key Stage 4</a>
-        <a href="key-stage-5.html">Key Stage 5</a>
+        <a href="/key-stage-2">Key Stage 2</a>
+        <a href="/key-stage-3">Key Stage 3</a>
+        <a href="/key-stage-4">Key Stage 4</a>
+        <a href="/key-stage-5">Key Stage 5</a>
       </div>
       
       <div class="footer-col">
         <h6>Connect</h6>
         <a href="#contact">Contact Us</a>
-        <a href="teach-with-us.html">Teach With Us</a>
-        <a href="careers.html">Careers</a>
-        <a href="enrolment.html">Student Enrolment</a>
+        <a href="/teach-with-us">Teach With Us</a>
+        <a href="/careers">Careers</a>
+        <a href="/enrolment">Student Enrolment</a>
         <div class="footer-newsletter">
           <p><i class="fas fa-envelope" style="color:var(--brand);margin-right:0.4rem;"></i> Subscribe to our newsletter</p>
           <div class="newsletter-box">
@@ -2953,6 +2941,6 @@ document.querySelector('.footer-newsletter .btn')?.addEventListener('click', fun
   run();
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

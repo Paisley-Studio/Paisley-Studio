@@ -808,7 +808,7 @@
     st.textContent = [
       '.wx-list{display:grid;gap:.75rem}',
       '.wx-card{background:var(--surface,#fff);border:1px solid var(--line,rgba(38,51,49,.1));border-radius:14px;padding:.9rem 1rem;display:grid;gap:.6rem;min-width:0}',
-      '.wx-card.wx-due{border-left:4px solid #E74C3C}',
+      '.wx-card.wx-due{background:#FFF6F5}',
       '.wx-list.wx-compact{gap:.55rem;padding:.6rem}',
       '.wx-list:empty{display:none}',
       '.cr-topic-head .wx-more .wx-menu{min-width:200px}',

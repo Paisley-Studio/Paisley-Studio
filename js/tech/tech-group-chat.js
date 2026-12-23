@@ -135,7 +135,7 @@
       '.tgc-meta{float:right;display:inline-flex;align-items:center;gap:.25rem;margin:.35rem 0 -.1rem .7rem;font-size:.64rem;font-weight:700;color:var(--tgc-mut);white-space:nowrap;position:relative;top:.2rem}',
       '.tgc-meta .tk{font-size:.7rem;color:#8a9a97}.tgc-meta .tk.read{color:#1aa6e8}',
       '.tgc-meta .mail{color:#9a6a00}',
-      '.tgc-quote{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;margin:.1rem 0 .3rem;padding:.35rem .55rem;border:0;border-left:4px solid var(--q,#55BFB3);border-radius:8px;background:rgba(36,95,90,.07);font-size:.78rem;color:var(--tgc-ink)}',
+      '.tgc-quote{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;margin:.1rem 0 .3rem;padding:.35rem .55rem;border:0;border-radius:8px;background:rgba(36,95,90,.07);font-size:.78rem;color:var(--tgc-ink)}',
       '.tgc-quote b{display:block;font-size:.72rem;color:var(--q,#245F5A)}.tgc-quote span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}',
       '.tgc-pics{display:grid;gap:3px;margin:.1rem 0 .25rem;border-radius:10px;overflow:hidden;max-width:300px}',
       '.tgc-pics.n2,.tgc-pics.n3,.tgc-pics.n4{grid-template-columns:1fr 1fr}',
@@ -183,7 +183,7 @@
       '.tgc-empty i{display:block;font-size:1.8rem;color:var(--tgc-brand);margin-bottom:.5rem}',
       /* composer */
       '.tgc-foot{flex:none;background:#F4F8F7;border-top:1px solid var(--tgc-line);padding:.5rem .6rem calc(.5rem + env(safe-area-inset-bottom,0px))}',
-      '.tgc-reply{display:flex;align-items:center;gap:.5rem;margin:0 .2rem .45rem;padding:.45rem .6rem;border-radius:10px;background:#fff;border-left:4px solid var(--q,#55BFB3);font-size:.78rem}',
+      '.tgc-reply{display:flex;align-items:center;gap:.5rem;margin:0 .2rem .45rem;padding:.45rem .6rem;border-radius:10px;background:#fff;font-size:.78rem}',
       '.tgc-reply div{flex:1;min-width:0}.tgc-reply b{display:block;font-size:.72rem;color:var(--q,#245F5A)}.tgc-reply span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tgc-mut)}',
       '.tgc-reply[hidden],.tgc-mailbar[hidden]{display:none}',
       '.tgc-x{border:0;background:none;color:var(--tgc-mut);cursor:pointer;width:28px;height:28px;border-radius:50%;flex:none}.tgc-x:hover{background:#EEF5F3}',

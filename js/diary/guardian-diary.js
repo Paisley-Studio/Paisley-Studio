@@ -274,7 +274,7 @@
       '.gd-cbox{width:100%;margin-top:.5rem}',
       '.gd-cbox textarea{width:100%;min-height:70px;padding:.55rem .7rem;border:1.5px solid var(--line,rgba(38,51,49,.1));border-radius:10px;font-family:inherit;font-size:.84rem;box-sizing:border-box}',
       /* overview banner: a portal panel */
-      '.gd-banner{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,rgba(38,51,49,.1));border-left:4px solid var(--brand,#55BFB3);border-radius:16px;padding:1rem 1.2rem;margin-bottom:1.2rem;box-shadow:0 4px 14px rgba(36,95,90,.04)}',
+      '.gd-banner{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,rgba(38,51,49,.1));border-radius:16px;padding:1rem 1.2rem;margin-bottom:1.2rem;box-shadow:0 4px 14px rgba(36,95,90,.04)}',
       '.gd-banner .bi{position:relative;width:44px;height:44px;border-radius:12px;background:var(--sage,#E5F2EF);color:var(--brand-deep,#245F5A);display:flex;align-items:center;justify-content:center;flex:none;font-size:1.05rem}',
       '.gd-banner .bi .gd-dot{top:-8px;right:-8px}',
       '.gd-banner .bt{flex:1;min-width:14rem}',

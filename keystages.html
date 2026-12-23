@@ -15,11 +15,11 @@
 </script>
   <meta name="description" content="Find the right Key Stage for your child. Key Stage 2 to Key Stage 5 of the British Curriculum online, from Year 3 through IGCSE to A-Level." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://paisleystudio.online/key-stages.html" />
+  <link rel="canonical" href="https://paisleystudio.online/keystages" />
   <meta property="og:title" content="Key Stages: Year 3 to A-Level | Paisley Studio" />
   <meta property="og:description" content="Find the right Key Stage for your child. Key Stage 2 to Key Stage 5 of the British Curriculum online, from Year 3 through IGCSE to A-Level." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://paisleystudio.online/key-stages.html" />
+  <meta property="og:url" content="https://paisleystudio.online/keystages" />
   <meta name="theme-color" content="#245F5A" />
   <link rel="manifest" href="/manifest.json" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -831,13 +831,13 @@
     .ks-path { position:relative; display:flex; flex-direction:column; gap:clamp(1.6rem,4vw,2.6rem); margin-top:3rem; }
     .ks-path::before { content:''; position:absolute; left:50%; top:30px; bottom:30px; width:3px; margin-left:-1.5px; background:linear-gradient(var(--brand-soft),var(--brand-deep)); border-radius:3px; }
     .ks-panel { position:relative; display:grid; grid-template-columns:1fr 84px 1fr; align-items:center; scroll-margin-top:100px; }
-    .ks-node { width:64px; height:64px; margin:0 auto; border-radius:50%; background:var(--surface); border:3px solid var(--brand); color:var(--brand-deep); display:grid; place-items:center; font-size:1.3rem; z-index:1; transition:all .35s ease; }
+    .ks-node { width:64px; height:64px; margin:0 auto; border-radius:50%; background:var(--surface); border:3px solid var(--brand); color:var(--brand-deep-text, var(--brand-deep)); display:grid; place-items:center; font-size:1.3rem; z-index:1; transition:all .35s ease; }
     .ks-body { background:var(--surface); border:1px solid var(--line-soft); border-radius:22px; padding:clamp(1.4rem,3vw,2.1rem); box-shadow:0 14px 40px rgba(36,95,90,.06); transition:border-color .35s ease, box-shadow .35s ease, transform .35s ease; }
     .ks-panel:hover .ks-body { transform:translateY(-5px); border-color:var(--brand-soft); box-shadow:0 26px 60px rgba(36,95,90,.13); }
     .ks-panel.lit .ks-body { border-color:var(--brand); box-shadow:0 26px 60px rgba(85,191,179,.22); }
     .ks-panel.lit .ks-node, .ks-panel:hover .ks-node { background:var(--brand-deep); border-color:var(--brand-deep); color:#fff; }
     .ks-side { padding:0 1.4rem; }
-    .ks-side .big { display:block; font-weight:800; font-size:clamp(2.6rem,5.4vw,4.2rem); letter-spacing:-.03em; line-height:1; color:var(--brand-deep); }
+    .ks-side .big { display:block; font-weight:800; font-size:clamp(2.6rem,5.4vw,4.2rem); letter-spacing:-.03em; line-height:1; color:var(--brand-deep-text, var(--brand-deep)); }
     .ks-side span.s { display:block; font-weight:700; color:var(--muted); margin-top:.5rem; }
     .ks-panel:nth-child(odd) .ks-side { text-align:right; }
     .ks-panel:nth-child(even) .ks-side { order:3; }
@@ -846,7 +846,7 @@
     .ks-body h3 small { display:block; font-size:.86rem; font-weight:700; color:#2b8379; margin-bottom:.35rem; letter-spacing:0; }
     .ks-body p { color:var(--muted); margin:.7rem 0 1rem; line-height:1.7; }
     .ks-subs { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
-    .ks-subs span { background:var(--sage); color:var(--brand-deep); border-radius:8px; padding:.28rem .7rem; font-weight:700; font-size:.78rem; }
+    .ks-subs span { background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); border-radius:8px; padding:.28rem .7rem; font-weight:700; font-size:.78rem; }
     .ks-to { display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:.88rem; padding:1rem 0; border-top:1px solid var(--line-soft); }
     .ks-to i { color:var(--gold); }
     @media(max-width:820px){
@@ -860,10 +860,16 @@
     .ks-other { display:grid; grid-template-columns:repeat(2,1fr); gap:1.2rem; margin-top:2rem; }
     .ks-other a { display:flex; gap:1.1rem; align-items:center; background:var(--surface); border:1px solid var(--line-soft); border-radius:18px; padding:1.4rem; color:var(--ink); transition:all .3s ease; }
     .ks-other a:hover { border-color:var(--brand); transform:translateY(-4px); box-shadow:0 18px 40px rgba(36,95,90,.1); }
-    .ks-other i.l { width:52px; height:52px; border-radius:14px; background:var(--sage); color:var(--brand-deep); display:grid; place-items:center; font-size:1.25rem; flex:none; }
+    .ks-other i.l { width:52px; height:52px; border-radius:14px; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); display:grid; place-items:center; font-size:1.25rem; flex:none; }
     .ks-other b { display:block; font-size:1.08rem; } .ks-other span { color:var(--muted); font-size:.9rem; }
     @media(max-width:700px){ .ks-other { grid-template-columns:1fr; } }
     @media(prefers-reduced-motion:reduce){ .ks-body,.ks-node,.age-row button { transition:none; } }
+  </style>
+  <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <script src="/js/ui/theme.js?v=1"></script>
+  <style>
+    /* compact, squared choices, in step with css/paisley-ui.css */
+    [data-age] { aspect-ratio:auto !important; min-height:40px !important; height:40px !important; padding:0 !important; border-radius:7px !important; }
   </style>
 </head>
 
@@ -873,7 +879,7 @@
 
 <header class="site-header" id="siteHeader">
   <div class="container header-inner">
-    <a href="index.html" class="logo" aria-label="Paisley Studio home">
+    <a href="/" class="logo" aria-label="Paisley Studio home">
       <img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" 
            alt="Paisley Studio Logo" 
            class="logo-img"
@@ -882,13 +888,13 @@
       <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
     </a>
     <nav class="main-nav" aria-label="Primary">
-       <a href="subjects.html">Subjects</a>
-      <a href="key-stages.html">Key Stages</a>
-      <a href="why-paisley.html">Why Paisley</a>
+       <a href="/subjects">Subjects</a>
+      <a href="/keystages">Key Stages</a>
+      <a href="/why-paisley">Why Paisley</a>
     </nav>
     <div class="header-cta">
-      <a href="index.html#contact" class="link-underline">Contact</a>
-      <a href="enrolment.html" class="btn btn-primary">Enrol Now</a>
+      <a href="/#contact" class="link-underline">Contact</a>
+      <a href="/enrolment" class="btn btn-primary">Enrol Now</a>
     </div>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
       <i class="fas fa-bars"></i>
@@ -898,13 +904,13 @@
 
 <div class="mobile-nav" id="mobileNav">
   <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
-  <a href="subjects.html">Subjects</a>
-  <a href="key-stages.html">Key Stages</a>
-  <a href="index.html#why-us">Why Paisley</a>
-  <a href="index.html#faq">FAQs</a>
+  <a href="/subjects">Subjects</a>
+  <a href="/keystages">Key Stages</a>
+  <a href="/#why-us">Why Paisley</a>
+  <a href="/#faq">FAQs</a>
   <div class="mobile-cta-group">
-    <a href="index.html#contact" class="link-underline">Contact</a>
-    <a href="enrolment.html" class="btn btn-primary">Enrol Now</a>
+    <a href="/#contact" class="link-underline">Contact</a>
+    <a href="/enrolment" class="btn btn-primary">Enrol Now</a>
   </div>
 </div>
 
@@ -943,7 +949,7 @@
             <p>Confident, independent reading and writing, mathematical problem-solving and early scientific enquiry, preparing pupils for the step up to Key Stage 3.</p>
             <div class="ks-subs"><span>English</span><span>Mathematics</span><span>Science</span><span>Computing</span></div>
             <div class="ks-to"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Ready for secondary study</div>
-            <a href="key-stage-2.html" class="btn btn-primary">Explore Key Stage 2 <i class="fas fa-arrow-right"></i></a>
+            <a href="/key-stage-2" class="btn btn-primary">Explore Key Stage 2 <i class="fas fa-arrow-right"></i></a>
           </div>
         </article>
         <article class="ks-panel" id="ks3">
@@ -954,7 +960,7 @@
             <p>A broad, balanced curriculum that develops mathematical reasoning, scientific explanation and safe digital literacy ahead of IGCSE study.</p>
             <div class="ks-subs"><span>English</span><span>Mathematics</span><span>Science</span><span>Computing</span></div>
             <div class="ks-to"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Ready to choose IGCSE subjects</div>
-            <a href="key-stage-3.html" class="btn btn-primary">Explore Key Stage 3 <i class="fas fa-arrow-right"></i></a>
+            <a href="/key-stage-3" class="btn btn-primary">Explore Key Stage 3 <i class="fas fa-arrow-right"></i></a>
           </div>
         </article>
         <article class="ks-panel" id="ks4">
@@ -965,7 +971,7 @@
             <p>Core subjects plus options including History, Geography, Business Studies and Economics, leading to IGCSE examinations graded 9 to 1.</p>
             <div class="ks-subs"><span>English</span><span>Mathematics</span><span>Physics</span><span>Chemistry</span><span>Biology</span><span>Computer Science</span><span>More options</span></div>
             <div class="ks-to"><i class="fas fa-flag-checkered" aria-hidden="true"></i> IGCSE qualifications</div>
-            <a href="key-stage-4.html" class="btn btn-primary">Explore Key Stage 4 <i class="fas fa-arrow-right"></i></a>
+            <a href="/key-stage-4" class="btn btn-primary">Explore Key Stage 4 <i class="fas fa-arrow-right"></i></a>
           </div>
         </article>
         <article class="ks-panel" id="ks5">
@@ -976,7 +982,7 @@
             <p>Advanced study for university entrance: independent research and specialised subject expertise leading to A-Level examinations.</p>
             <div class="ks-subs"><span>English Literature</span><span>Mathematics</span><span>Sciences</span><span>Humanities</span></div>
             <div class="ks-to"><i class="fas fa-flag-checkered" aria-hidden="true"></i> A-Levels and university entrance</div>
-            <a href="key-stage-5.html" class="btn btn-primary">Explore Key Stage 5 <i class="fas fa-arrow-right"></i></a>
+            <a href="/key-stage-5" class="btn btn-primary">Explore Key Stage 5 <i class="fas fa-arrow-right"></i></a>
           </div>
         </article>
       </div>
@@ -990,13 +996,13 @@
         <p class="section-sub">Paisley also teaches outside the British Key Stages.</p>
       </div>
       <div class="ks-other">
-        <a href="tuition.html"><i class="fas fa-book-open-reader l"></i><div><b>CBC tuition</b><span>Grades 1 to 12, on Kenya's own curriculum</span></div></a>
-        <a href="tech.html"><i class="fas fa-wand-magic-sparkles l"></i><div><b>AI Literacy</b><span>Building real projects with technology</span></div></a>
+        <a href="/tuition"><i class="fas fa-book-open-reader l"></i><div><b>CBC tuition</b><span>Grades 1 to 12, on Kenya's own curriculum</span></div></a>
+        <a href="/tech"><i class="fas fa-wand-magic-sparkles l"></i><div><b>AI Literacy</b><span>Building real projects with technology</span></div></a>
       </div>
       <div class="reveal" style="margin-top:3.5rem;text-align:center;">
         <h2 class="section-heading" style="margin-inline:auto;">Not sure which stage fits?</h2>
         <p class="section-sub" style="margin-inline:auto;">Tell us about your child and we will help you place them.</p>
-        <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.6rem;"><a href="enrolment.html" class="btn btn-primary"><i class="fas fa-user-plus"></i> Enrol Now</a><a href="index.html#contact" class="btn btn-ghost"><i class="fas fa-message"></i> Talk to us</a></div>
+        <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.6rem;"><a href="/enrolment" class="btn btn-primary"><i class="fas fa-user-plus"></i> Enrol Now</a><a href="/#contact" class="btn btn-ghost"><i class="fas fa-message"></i> Talk to us</a></div>
       </div>
     </div>
   </section>
@@ -1017,23 +1023,23 @@
       </div>
       <div class="footer-col">
         <h6>Key Stages</h6>
-        <a href="key-stage-2.html">Key Stage 2</a>
-        <a href="key-stage-3.html">Key Stage 3</a>
-        <a href="key-stage-4.html">Key Stage 4</a>
-        <a href="key-stage-5.html">Key Stage 5</a>
+        <a href="/key-stage-2">Key Stage 2</a>
+        <a href="/key-stage-3">Key Stage 3</a>
+        <a href="/key-stage-4">Key Stage 4</a>
+        <a href="/key-stage-5">Key Stage 5</a>
       </div>
       <div class="footer-col">
         <h6>Site</h6>
-        <a href="key-stages.html">Key Stages</a>
-        <a href="index.html#why-us">Why Paisley</a>
-        <a href="index.html#faq">FAQs</a>
+        <a href="/keystages">Key Stages</a>
+        <a href="/#why-us">Why Paisley</a>
+        <a href="/#faq">FAQs</a>
       </div>
       <div class="footer-col">
         <h6>Connect</h6>
-        <a href="index.html#contact">Contact Us</a>
-        <a href="teach-with-us.html">Teach With Us</a>
-        <a href="careers.html">Careers</a>
-        <a href="enrolment.html">Student Enrolment</a>
+        <a href="/#contact">Contact Us</a>
+        <a href="/teach-with-us">Teach With Us</a>
+        <a href="/careers">Careers</a>
+        <a href="/enrolment">Student Enrolment</a>
         <div class="footer-newsletter">
           <p><i class="fas fa-envelope" style="color:var(--brand);margin-right:0.4rem;"></i> Subscribe to our newsletter</p>
           <div class="newsletter-box">
@@ -1131,7 +1137,7 @@ document.querySelector('.footer-newsletter .btn')?.addEventListener('click', fun
 });
 </script>
 
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 <script>
 (function () {
   var last = null, box = document.getElementById('ageAnswer'), all = document.querySelectorAll('[data-age]');

@@ -2,7 +2,7 @@
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
 const CACHE_NAME = 'paisley-admin-v1'; // admin app (installable Studio Desk); scope /admin/
-const CACHE_URLS = ['./', './index.html'];
+const CACHE_URLS = ['./'];
 
 // Hosts that must NEVER be intercepted by the service worker.
 // Cloud Functions (cloudfunctions.net) MUST be here or CORS will fail.
@@ -74,7 +74,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           return response;
         })
-        .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
+        .catch(() => caches.match(event.request).then(c => c || caches.match('./')))
     );
     return;
   }

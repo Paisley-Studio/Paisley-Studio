@@ -9,14 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
-<link rel="stylesheet" href="/demo/demo.css?v=6" />
+<link rel="stylesheet" href="/demo/demo.css?v=8" />
 <style>
 
 html,body{height:100%}
 body{background:#12312e;color:#fff;display:flex;flex-direction:column;overflow:hidden}
 .sbar{display:flex;align-items:center;gap:.8rem;padding:.6rem 1.1rem;flex-wrap:wrap}
 .sbar b{font-size:.95rem}.sbar .sp{flex:1}
-.sbar a,.sbar button{color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:.42rem .95rem;font-weight:700;font-size:.78rem;text-decoration:none;cursor:pointer;display:inline-flex;gap:.45rem;align-items:center}
+.sbar a,.sbar button{color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:7px;padding:.42rem .8rem;font-weight:700;font-size:.78rem;text-decoration:none;cursor:pointer;display:inline-flex;gap:.45rem;align-items:center}
 .sbar a:hover,.sbar button:hover{background:rgba(255,255,255,.2)}
 .sbar .gold{background:var(--gold);border-color:var(--gold);color:#3c2f00}.sbar .gold:hover{background:#ffd75e}
 .wrap{flex:1;min-height:0;display:grid;grid-template-columns:330px 1fr;gap:1.2rem;padding:.4rem 1.1rem 1.1rem}
@@ -24,11 +24,11 @@ body{background:#12312e;color:#fff;display:flex;flex-direction:column;overflow:h
 .bars{display:flex;gap:5px;margin-bottom:1.3rem}.bars button{flex:1;height:22px;border:0;background:none;padding:9px 0;cursor:pointer}.bars button::before{content:'';display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.2)}.bars button.on::before{background:var(--gold)}
 .say h1{font-size:1.75rem;line-height:1.18;margin:0 0 .8rem;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 .say p{margin:0 0 .9rem;line-height:1.65;color:#d5e8e4;font-size:.96rem}
-.say .was{border-left:3px solid rgba(255,255,255,.25);padding-left:.8rem;color:#a9c9c3;font-size:.88rem}
+.say .was{padding-left:.8rem;color:#a9c9c3;font-size:.88rem}
 .log{list-style:none;margin:.3rem 0 1rem;padding:0;display:flex;flex-direction:column;gap:.45rem;min-height:92px}
 .log li{display:flex;gap:.65rem;align-items:flex-start;font-size:.86rem;font-weight:700;animation:fadeIn .35s both}.log i{color:var(--gold);width:18px;text-align:center;margin-top:.18rem}
 .ctl{display:flex;gap:.55rem;margin-top:auto;padding-top:.8rem}
-.ctl button{font-weight:800;font-size:.88rem;border-radius:12px;padding:.8rem 1.1rem;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;min-height:46px}
+.ctl button{font-weight:800;font-size:.88rem;border-radius:7px;padding:6px 14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;min-height:38px}
 .ctl button:hover:not(:disabled){background:rgba(255,255,255,.18)}.ctl .next{flex:1;background:var(--gold);border-color:var(--gold);color:#3c2f00}.ctl .next:hover:not(:disabled){background:#ffd75e}.ctl button:disabled{opacity:.45;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stage{position:relative;min-height:0;min-width:0}
@@ -43,7 +43,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes ping{0%{transform:translateY(-22px);opacity:0}7%,90%{transform:none;opacity:1}100%{transform:translateY(-10px);opacity:0}}
 .end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1rem;padding:1rem}
 .end.on{display:flex}.end h2{color:#fff;font-size:clamp(1.7rem,3.4vw,2.7rem);margin:0;max-width:22ch;line-height:1.15;text-wrap:balance}.end p{color:#d5e8e4;max-width:52ch;margin:0;line-height:1.65}
-.end .row{justify-content:center;margin-top:.6rem}.end .btn{padding:.9rem 1.5rem;font-size:.92rem;text-decoration:none}.end .btn.gold{background:var(--gold);color:#3c2f00}
+.end .row{justify-content:center;margin-top:.6rem}.end .btn{text-decoration:none}.end .btn.gold{background:var(--gold);color:#3c2f00}
 @media (max-width:940px){html,body{height:auto}body{overflow:auto}.wrap{grid-template-columns:1fr}.say{order:0}.log{min-height:0}.stage{height:620px}.ctl{margin-top:0}}
 @media (prefers-reduced-motion:reduce){.dev{transition:none}.ping,.log li{animation:none}}
 </style>
@@ -56,6 +56,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="/demo/js/demo-live.js?v=6"></script>
 <script src="/demo/js/demo-ui.js?v=6"></script>
 <script src="/demo/js/story.js?v=6"></script>
-<script src="/js/ui/site-status.js?v=3" defer></script>
+<script src="/js/ui/site-status.js?v=4" defer></script>
 </body>
 </html>

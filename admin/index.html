@@ -56,7 +56,7 @@
 <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
-<script src="../js/ui/paisley-ui.js?v=1"></script>
+<script src="../js/ui/paisley-ui.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -73,7 +73,7 @@
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
 <script src="../js/classroom/publish-helpers.js?v=gcse1"></script>
 <script src="../js/classroom/publish-ui.js?v=gcse1"></script>
-<script src="../js/diary/guardian-diary.js?v=2"></script>
+<script src="../js/diary/guardian-diary.js?v=3"></script>
 <script src="../js/classroom/ink-grader.js?v=conv1"></script>
 <script src="../js/admin/remote-students.js"></script>
 <script src="../js/tuition/tuition-helpers.js?v=icons1"></script>
@@ -87,8 +87,8 @@
 <script src="../js/admin/dash-charts.js?v=1"></script>
 <script src="../js/tech/tech-helpers.js?v=tech22"></script>
 <script src="../js/tech/tech-manage.js?v=tech11"></script>
-<script src="../js/tech/tech-work.js?v=12"></script>
-<script src="../js/tech/tech-group-chat.js?v=1"></script>
+<script src="../js/tech/tech-work.js?v=13"></script>
+<script src="../js/tech/tech-group-chat.js?v=2"></script>
 <script src="../js/tech/tech-groups.js?v=4"></script>
 <script src="../js/tech/tech-classes.js?v=16"></script>
 <script src="../js/tech/tech-timetable.js?v=1"></script>
@@ -99,7 +99,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=tech22"></script>
 <script src="../js/admin/dev-mode.js?v=4"></script>
-<script src="../js/admin/studio-docs.js?v=11"></script>
+<script src="../js/admin/studio-docs.js?v=12"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -464,12 +464,12 @@
       
 
       <div class="sidebar-section-label">System</div>
-      <a class="nav-item" href="/admin/tutors.html" style="text-decoration:none;"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Tutor Accounts</a>
+      <a class="nav-item" href="/admin/tutors" style="text-decoration:none;"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Tutor Accounts</a>
       <button class="nav-item" data-view="content" type="button"><i class="fas fa-folder-open" aria-hidden="true"></i> Timetable &amp; Notices</button>
-      <a class="nav-item" href="../activity/manage.html" style="text-decoration:none;"><i class="fas fa-gamepad" aria-hidden="true"></i> Activities</a>
+      <a class="nav-item" href="/activity/manage" style="text-decoration:none;"><i class="fas fa-gamepad" aria-hidden="true"></i> Activities</a>
       <button class="nav-item" data-view="liveclasses" type="button"><i class="fas fa-video" aria-hidden="true"></i> Live Classes <span class="nav-badge" id="navCountLive">0</span></button>
-      <a class="nav-item" href="integrity.html" style="text-decoration:none;"><i class="fas fa-shield-halved" aria-hidden="true"></i> Exam Integrity</a>
-      <a class="nav-item" href="../live-class-integrity.html" style="text-decoration:none;"><i class="fas fa-video" aria-hidden="true"></i> Live Class Integrity</a>
+      <a class="nav-item" href="/admin/integrity" style="text-decoration:none;"><i class="fas fa-shield-halved" aria-hidden="true"></i> Exam Integrity</a>
+      <a class="nav-item" href="/live-class-integrity" style="text-decoration:none;"><i class="fas fa-video" aria-hidden="true"></i> Live Class Integrity</a>
 
       <div class="sidebar-section-label">Partners</div>
       <button class="nav-item" data-view="schools" type="button"><i class="fas fa-school" aria-hidden="true"></i> Schools</button>
@@ -843,7 +843,7 @@
             <div class="table-toolbar">
               <div style="display:flex; gap:.6rem; flex-wrap:wrap;">
                 <button class="btn btn-primary btn-sm" id="addExamBtn" type="button"><i class="fas fa-plus" aria-hidden="true"></i> Create exam (manual)</button>
-                <a class="btn btn-ghost btn-sm" href="import-exam.html" style="text-decoration:none;"><i class="fas fa-file-import" aria-hidden="true"></i> Import from PDF (Gemini)</a>
+                <a class="btn btn-ghost btn-sm" href="/admin/import-exam" style="text-decoration:none;"><i class="fas fa-file-import" aria-hidden="true"></i> Import from PDF (Gemini)</a>
               </div>
               <div class="filter-chips" id="examKS" style="margin-left:auto;">
                 <button class="chip-btn" data-filter="Key Stage 2 (Years 3-6)" type="button">KS2</button>
@@ -3482,7 +3482,7 @@ function attemptAnswerHtml(q, i, answers){
     else if(isRight) verdictHtml = '<span style="color:#1d8b57;"><i class="fas fa-circle-check"></i> Correct.</span>';
     else             verdictHtml = '<span style="color:#b8362a;"><i class="fas fa-circle-xmark"></i> Wrong. Correct answer: <strong>' + escapeHtml(opts[correctIdx] || '') + '</strong>.</span>';
 
-    return `<div class="detail-block" style="border-left:3px solid ${isRight ? '#2EB872' : (isWrong || isSkipped ? '#E74C3C' : 'var(--line)')}; padding-left:.9rem;">
+    return `<div class="detail-block">
       <div class="k">Question ${i+1} &middot; Multiple choice</div>
       <div class="v">
         <div style="font-weight:700; margin-bottom:.55rem;">${escapeHtml(q.question||'')}</div>
@@ -3517,7 +3517,7 @@ function attemptAnswerHtml(q, i, answers){
       </tr>`;
     }).join('');
 
-    return `<div class="detail-block" style="border-left:3px solid ${wrongCount===0?'#2EB872':'#E74C3C'}; padding-left:.9rem;">
+    return `<div class="detail-block">
       <div class="k">Question ${i+1} &middot; Tick-one-per-row</div>
       <div class="v">
         <div style="font-weight:700; margin-bottom:.55rem;">${escapeHtml(q.question||'')}</div>
@@ -3553,7 +3553,7 @@ function attemptAnswerHtml(q, i, answers){
         </td>
       </tr>`;
     }).join('');
-    return `<div class="detail-block" style="border-left:3px solid ${wrongCount===0?'#2EB872':'#E74C3C'}; padding-left:.9rem;">
+    return `<div class="detail-block">
       <div class="k">Question ${i+1} &middot; Match</div>
       <div class="v">
         <div style="font-weight:700; margin-bottom:.55rem;">${escapeHtml(q.question||'')}</div>
@@ -3584,7 +3584,7 @@ function attemptAnswerHtml(q, i, answers){
       annotated.push(`<span class="qb-gap ${pickedSlot===slot?'active':''}" style="cursor:default; ${slot===correctSlot && !isRight ? 'border-color:#1d8b57;' : ''}">${pickedSlot===slot?escapeHtml(q.punctuation||','):(slot===correctSlot && !isRight ? '<i class="fas fa-check"></i>' : '·')}</span>`);
     }
 
-    return `<div class="detail-block" style="border-left:3px solid ${isRight?'#2EB872':'#E74C3C'}; padding-left:.9rem;">
+    return `<div class="detail-block">
       <div class="k">Question ${i+1} &middot; Insert punctuation</div>
       <div class="v">
         <div style="font-weight:700; margin-bottom:.55rem;">${escapeHtml(q.question||'')}</div>
@@ -3602,7 +3602,7 @@ function attemptAnswerHtml(q, i, answers){
     ? '<em style="color:var(--muted);">Not answered</em>'
     : nl2br(String(raw));
 
-  return `<div class="detail-block" style="border-left:3px solid var(--brand-soft); padding-left:.9rem;">
+  return `<div class="detail-block">
     <div class="k">Question ${i+1} &middot; ${type === 'essay' ? 'Essay' : 'Written answer'}</div>
     <div class="v">
       <div style="font-weight:700; margin-bottom:.55rem;">${escapeHtml(q.question||'')}</div>
@@ -4523,7 +4523,7 @@ function renderLiveTable(){
       <td class="row-actions">
         ${c.status!=='Live'
           ? `<button class="mini-btn success" title="Start live class" type="button" onclick="doStartLive('${c.id}')"><i class="fas fa-play" aria-hidden="true"></i></button>`
-          : `<a class="mini-btn" title="Join" href="../live-class.html?id=${c.id}" target="_blank" rel="noopener"><i class="fas fa-video" aria-hidden="true"></i></a>
+          : `<a class="mini-btn" title="Join" href="/live-class?id=${c.id}" target="_blank" rel="noopener"><i class="fas fa-video" aria-hidden="true"></i></a>
              <button class="mini-btn" title="End class" type="button" onclick="doEndLive('${c.id}')"><i class="fas fa-stop" aria-hidden="true"></i></button>`}
         <button class="mini-btn" title="Edit" type="button" onclick="editLive('${c.id}')"><i class="fas fa-pen" aria-hidden="true"></i></button>
         <button class="mini-btn danger" title="Delete" type="button" onclick="removeLive('${c.id}')"><i class="fas fa-trash" aria-hidden="true"></i></button>
@@ -4901,11 +4901,11 @@ function refreshAllNow(){
   }
 })();
 </script>
-<script src="/js/timetable/exam-timetable.js?v=3"></script>
+<script src="/js/timetable/exam-timetable.js?v=4"></script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script src="/js/results/report-cards.js?v=update1"></script>
-<script src="/js/conference/conference.js?v=2"></script>
-<script src="/js/admin/schools.js?v=1"></script>
+<script src="/js/conference/conference.js?v=3"></script>
+<script src="/js/admin/schools.js?v=2"></script>
 <script src="/js/admin/careers.js?v=1"></script>
 <script>
 /* Schools and Careers: mounted once, on first open; they keep themselves up to date after that. */
@@ -4957,6 +4957,6 @@ function refreshAllNow(){
   const tab = document.querySelector('.subtab-btn[data-sub="results"]'); if(tab) tab.addEventListener('click', fill);
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

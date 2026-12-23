@@ -17,7 +17,7 @@
 <body>
 <div class="ta">
   <aside class="ta-side">
-    <a class="ta-brand" href="/tech.html"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" /><span>Paisley<small>Tech Studio</small></span></a>
+    <a class="ta-brand" href="/tech"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" /><span>Paisley<small>Tech Studio</small></span></a>
     <div class="ta-side-body">
       <h1>Paisley Tech Studio <em>coach portal.</em></h1>
       <p>Review builds, approve mastery, and keep builders and their families moving.</p>
@@ -27,7 +27,7 @@
         <li><i class="fas fa-comments"></i>Messages with builders and their parents or guardians</li>
       </ul>
     </div>
-    <a class="ta-back" href="/tech.html"><i class="fas fa-arrow-left"></i><span>Back to Paisley Tech Studio</span></a>
+    <a class="ta-back" href="/tech"><i class="fas fa-arrow-left"></i><span>Back to Paisley Tech Studio</span></a>
   </aside>
   <main class="ta-main">
     <div class="ta-card view">
@@ -46,7 +46,7 @@
       <p class="auth-small"><a href="#" id="forgot">Forgot your password?</a></p>
       <p class="auth-small" id="applyLine">New coach? <a href="#" id="showApply">Apply here</a>. Already have a Paisley login? Use the same email and password.</p>
     </div>
-    <p class="ta-foot">Builder? <a href="/tech/index.html">Builder sign in</a> &middot; Parent? <a href="/tech/parent/index.html">Guardian sign in</a> &middot; Tutor? <a href="/tutor/login.html">Tutor sign in</a></p>
+    <p class="ta-foot">Builder? <a href="/tech/login">Builder sign in</a> &middot; Parent? <a href="/tech/parent">Guardian sign in</a> &middot; Tutor? <a href="/tutor/login">Tutor sign in</a></p>
   </main>
 </div>
 
@@ -159,7 +159,7 @@ async function check(user){
     if (r.state === 'pending') { await auth.signOut(); show('okMsg', 'Your coach application is with the Studio Desk. We will email <strong>' + esc(user.email || 'you') + '</strong> once it is approved.'); return; }
     /* A real login with no coach account yet, for example a tutor or a parent. Offer to apply. */
     setMode('apply', user);
-    show('okMsg', 'You do not have a coach account yet. Apply below with this same login. Tutors can still sign in at <a href="/tutor/login.html">/tutor</a>.');
+    show('okMsg', 'You do not have a coach account yet. Apply below with this same login. Tutors can still sign in at <a href="/tutor/login">/tutor</a>.');
   } catch (e) {
     $('go').disabled = false;
     show('errMsg', 'Could not open the coach portal: ' + esc(e.message || e.code) + (e.code === 'permission-denied' ? ' (the Studio Desk needs to deploy the latest Firestore rules).' : ''));
@@ -187,6 +187,6 @@ $('forgot').addEventListener('click', e => {
 });
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

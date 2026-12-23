@@ -60,7 +60,7 @@ a{color:var(--brand-deep);font-weight:700}
 .answer{display:flex;gap:.5rem;padding:.7rem 1.1rem;border-top:1px solid rgba(255,255,255,.1);background:#13302c}
 .answer input{flex:1;min-width:0;padding:.6rem .8rem;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0f1f1d;color:#fff;font:600 .9rem var(--font)}
 .answer input:focus{outline:2px solid var(--brand);outline-offset:1px}
-.learn{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.4rem;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:18px;padding:1.1rem 1.3rem}
+.learn{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.4rem;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1.1rem 1.3rem}
 .learn .li{width:44px;height:44px;border-radius:14px;background:var(--sage);color:var(--brand-deep);display:grid;place-items:center;font-size:1.15rem;flex:0 0 auto}
 .learn .lt{flex:1;min-width:220px}.learn b{display:block;color:var(--brand-deep);font-size:1rem}.learn span{color:var(--muted);font-size:.88rem;font-weight:600}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem}
@@ -218,6 +218,6 @@ if(!id||id.indexOf('/')!==-1) missing();
 else db.collection('techShowcase').doc(id).get().then(s=>{ if(s.exists) render(s.data()); else missing(); }).catch(missing);
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
   function money(n) { return Number(n).toLocaleString('en-GB'); }
   function pay(j) { var s = j.salary; if (!s || !(s.min || s.max)) return ''; return s.currency + ' ' + (s.min && s.max && s.min !== s.max ? money(s.min) + ' to ' + money(s.max) : money(s.min || s.max)); }
   function day(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
-  function none(title, text) { return '<div class="job-none"><i class="fas fa-seedling l"></i><h3>' + title + '</h3><p>' + text + '</p><a class="btn btn-primary" href="teach-with-us.html">Send a general application</a></div>'; }
+  function none(title, text) { return '<div class="job-none"><i class="fas fa-seedling l"></i><h3>' + title + '</h3><p>' + text + '</p><a class="btn btn-primary" href="/teach-with-us">Send a general application</a></div>'; }
 
   function card(j) {
     var left = j.positions - j.filled, done = j.status === 'filled' || left <= 0, p = pay(j), where = [NATURE[j.nature], j.location].filter(Boolean).join(', ');
@@ -18,7 +18,7 @@
       '<div class="job-meta"><span><i class="fas fa-location-dot"></i>' + esc(where) + '</span><span><i class="fas fa-clock"></i>' + esc(TYPE[j.employment] || '') + '</span>' + (ks ? '<span><i class="fas fa-layer-group"></i>' + esc(ks) + '</span>' : '') + (j.schoolName ? '<span><i class="fas fa-school"></i>' + esc(j.schoolName) + '</span>' : '') + '</div></div>' +
       '<div class="job-pay">' + (p ? esc(p) + '<small>' + esc(PERIOD[j.salary.period] || '') + '</small>' : '<small>Salary discussed at interview</small>') + '</div></summary>' +
       '<div class="job-more"><div><p>' + esc(j.description) + '</p>' + ((j.requirements || []).length ? '<h4>What you need</h4><ul>' + j.requirements.map(function (r) { return '<li><i class="fas fa-check"></i><span>' + esc(r) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>' +
-      '<aside class="job-facts"><dl>' + facts.filter(function (f) { return f[1]; }).map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' + (done ? '<a class="btn btn-ghost" href="teach-with-us.html">Apply for future jobs</a>' : '<a class="btn btn-primary" href="teach-with-us.html?job=' + encodeURIComponent(j.id) + '">Apply for this job <i class="fas fa-arrow-right"></i></a>') + '</aside></div></details>';
+      '<aside class="job-facts"><dl>' + facts.filter(function (f) { return f[1]; }).map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' + (done ? '<a class="btn btn-ghost" href="/teach-with-us">Apply for future jobs</a>' : '<a class="btn btn-primary" href="/teach-with-us?job=' + encodeURIComponent(j.id) + '">Apply for this job <i class="fas fa-arrow-right"></i></a>') + '</aside></div></details>';
   }
   function paint() {
     var q = $('jobFind').value.trim().toLowerCase(), n = $('jobNature').value, t = $('jobType').value, k = Number($('jobKs').value);

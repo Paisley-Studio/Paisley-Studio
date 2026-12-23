@@ -455,11 +455,11 @@
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="site-header" id="siteHeader">
   <div class="container header-inner">
-    <a href="index.html" class="logo" aria-label="Paisley Tech Studio home"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" width="38" height="38"><span class="logo-text">Paisley <b>Tech<span class="lg-studio"> Studio</span></b></span></a>
+    <a href="/" class="logo" aria-label="Paisley Tech Studio home"><img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" width="38" height="38"><span class="logo-text">Paisley <b>Tech<span class="lg-studio"> Studio</span></b></span></a>
     <nav class="main-nav" aria-label="Primary"><a href="#make">Learn</a><a href="#how">How it works</a><a href="#levels">Levels</a><a href="#term">Bootcamp</a><a href="#lab">Try it</a><a href="#game">Play</a><a href="#faq">FAQ</a></nav>
     <div class="header-cta">
-      <a href="tech/index.html" class="signin">Sign in</a>
-      <a href="tech/index.html?tab=signup" class="btn btn-primary"><span class="btn-long">Start today</span><span class="btn-short">Start</span></a>
+      <a href="/tech/login" class="signin">Sign in</a>
+      <a href="/tech/login?tab=signup" class="btn btn-primary"><span class="btn-long">Start today</span><span class="btn-short">Start</span></a>
     </div>
     <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu"><i class="fas fa-bars" aria-hidden="true"></i></button>
   </div>
@@ -475,8 +475,8 @@
         <a href="#faq"><i class="fas fa-circle-question" aria-hidden="true"></i>FAQ</a>
       </nav>
       <div class="m-actions">
-        <a href="tech/index.html" class="btn btn-ghost m-signin">Sign in</a>
-        <a href="tech/index.html?tab=signup" class="btn btn-primary"><i class="fas fa-rocket" aria-hidden="true"></i> Start today</a>
+        <a href="/tech/login" class="btn btn-ghost m-signin">Sign in</a>
+        <a href="/tech/login?tab=signup" class="btn btn-primary"><i class="fas fa-rocket" aria-hidden="true"></i> Start today</a>
       </div>
     </div>
   </div>
@@ -490,7 +490,7 @@
       <h1 id="heroTitle" class="anim-fade-up" style="animation-delay:.2s">Build cool things <em>with AI!</em></h1>
       <p class="lead anim-fade-up" style="animation-delay:.35s">Websites, games, blogs, portfolios and designs. Built by you. Reviewed by a coach. Real projects, one portfolio, and a graduation certificate.</p>
       <div class="hero-cta anim-fade-up" style="animation-delay:.5s">
-        <a href="tech/index.html?tab=signup" class="btn btn-primary"><i class="fas fa-rocket"></i> Start today</a>
+        <a href="/tech/login?tab=signup" class="btn btn-primary"><i class="fas fa-rocket"></i> Start today</a>
         <a href="#term" class="btn btn-ghost">See the bootcamp</a>
       </div>
       <div class="pills anim-fade-up" style="animation-delay:.65s">
@@ -653,7 +653,7 @@
     <div class="experience reveal">
       <div class="lbl">The full studio experience</div>
       <div class="val">Festive Creator Bootcamp · <em>USD 50</em> <small>≈ KES 6,500</small></div>
-      <a href="tech/index.html?tab=signup" class="go-mini">Reserve a place <i class="fas fa-arrow-right"></i></a>
+      <a href="/tech/login?tab=signup" class="go-mini">Reserve a place <i class="fas fa-arrow-right"></i></a>
     </div>
     
   </div>
@@ -680,7 +680,7 @@
     <h2 id="gT" class="reveal" style="margin-top:.8rem;transition-delay:.08s; max-width: 42rem; margin-left: auto; margin-right: auto;">See some of the best projects our students have built.</h2>
     <p class="sub reveal" style="transition-delay:.16s">From games and websites to clever AI helpers. Try the game below, then start building your own.</p>
     <div class="reveal-scale" style="margin: 2rem 0 2.5rem 0;">
-      <a href="tech/index.html?tab=signup" class="link-underline">
+      <a href="/tech/login?tab=signup" class="link-underline">
         Build Your Own Game <i class="fas fa-arrow-right"></i>
       </a>
     </div>
@@ -723,7 +723,7 @@
   <div class="container">
     <h2 id="fT" class="reveal-scale">Ready to build?</h2>
     <p class="reveal" style="transition-delay:.1s">Your first question is easy: what shall we make?</p>
-    <a href="tech/index.html?tab=signup" class="btn btn-gold cta-pulse reveal-scale" style="transition-delay:.2s"><i class="fas fa-rocket"></i> Start today</a>
+    <a href="/tech/login?tab=signup" class="btn btn-gold cta-pulse reveal-scale" style="transition-delay:.2s"><i class="fas fa-rocket"></i> Start today</a>
   </div>
 </section>
 </main>
@@ -731,7 +731,7 @@
 <footer class="site-footer">
   <div class="container">
     <div>© <span id="yr"></span> Paisley Studio · Paisley Tech Studio</div>
-    <nav aria-label="Footer"><a href="index.html">Paisley Studio</a><a href="programmes.html">All programmes</a><a href="tuition.html">CBC Tuition</a><a href="why-paisley.html">Why Paisley</a><a href="index.html#contact">Contact</a><a href="tech/index.html">Sign in</a></nav>
+    <nav aria-label="Footer"><a href="/">Paisley Studio</a><a href="/programmes">All programmes</a><a href="/tuition">CBC Tuition</a><a href="/why-paisley">Why Paisley</a><a href="/#contact">Contact</a><a href="/tech/login">Sign in</a></nav>
   </div>
 </footer>
 
@@ -896,6 +896,6 @@ if(statsEl&&'IntersectionObserver' in window&&!reduce){
   var so=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){runCounters();so.disconnect()}})},{threshold:.3});so.observe(statsEl)}
 })();
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

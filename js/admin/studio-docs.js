@@ -344,7 +344,7 @@
     s.textContent = [
       '.sd{max-width:1180px}',
       '.sd-hero{background:var(--surface,#fff);border:1px solid var(--line-soft,rgba(38,51,49,.06));border-radius:18px;padding:1.6rem 1.7rem;margin-bottom:1.1rem;display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;position:relative;overflow:hidden;animation:sdUp .55s ease both}',
-      '.sd-hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--brand,#55BFB3)}',
+      '',
       '.sd-eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-deep,#245F5A)}',
       '.sd-hero h2{font-size:1.55rem;font-weight:800;letter-spacing:-.02em;margin:.25rem 0 .35rem;color:var(--ink,#263331)}',
       '.sd-hero p{color:var(--muted,#5A6E6A);font-weight:600;font-size:.9rem;line-height:1.55;max-width:640px;margin:0}',
@@ -413,7 +413,7 @@
       '.sd-steps .n{flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:var(--brand,#55BFB3);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem}',
       '.sd-steps b{display:block;font-size:.9rem;margin-top:.3rem}',
       '.sd-steps p{margin:.15rem 0 0;font-size:.84rem;font-weight:600;color:var(--muted,#5A6E6A);line-height:1.55}',
-      '.sd-note{display:flex;gap:.7rem;align-items:flex-start;background:var(--paper,#F1F9F7);border:1px solid var(--line-soft,rgba(38,51,49,.06));border-left:4px solid var(--brand,#55BFB3);border-radius:12px;padding:.8rem .9rem;font-size:.84rem;font-weight:600;line-height:1.55;color:var(--ink,#263331)}',
+      '.sd-note{display:flex;gap:.7rem;align-items:flex-start;background:var(--paper,#F1F9F7);border:1px solid var(--line-soft,rgba(38,51,49,.06));border-radius:12px;padding:.8rem .9rem;font-size:.84rem;font-weight:600;line-height:1.55;color:var(--ink,#263331)}',
       '.sd-note i{color:var(--brand-deep,#245F5A);margin-top:.2rem}',
       '.sd-none{padding:2rem;text-align:center;color:var(--muted,#5A6E6A);font-weight:700}',
       '.sd-top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:12px;border:1px solid var(--line,rgba(38,51,49,.1));background:#fff;color:var(--brand-deep,#245F5A);cursor:pointer;box-shadow:0 8px 22px rgba(15,26,20,.12);opacity:0;pointer-events:none;transform:translateY(10px);transition:all .3s;z-index:150}',

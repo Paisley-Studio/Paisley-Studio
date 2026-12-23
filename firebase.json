@@ -48,14 +48,19 @@
       }
     ],
     "redirects": [
+      { "source": "/key-stages", "destination": "/keystages", "type": 301 },
+      { "source": "/key-stages.html", "destination": "/keystages", "type": 301 },
+      { "source": "/tech/index.html", "destination": "/tech/login", "type": 301 },
+      { "source": "/tuition/index.html", "destination": "/tuition/login", "type": 301 },
+      { "source": "/tutor/index.html", "destination": "/tutor/login", "type": 301 },
       {
         "source": "/tutor",
-        "destination": "/tutor/login.html",
+        "destination": "/tutor/login",
         "type": 301
       },
       {
         "source": "/tutors",
-        "destination": "/tutor/login.html",
+        "destination": "/tutor/login",
         "type": 301
       },
       {

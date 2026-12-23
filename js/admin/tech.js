@@ -275,7 +275,7 @@
     }
     function legacyBanner() {
       if (!S.legacy) return '';
-      return '<div class="cr-panel" style="border-left:4px solid var(--warn,#E8A33D);margin-bottom:1rem"><b>' + S.legacy + ' Tech Studio builder' + (S.legacy === 1 ? ' is' : 's are') + ' still on the old student records.</b>' +
+      return '<div class="cr-panel" style="margin-bottom:1rem"><b>' + S.legacy + ' Tech Studio builder' + (S.legacy === 1 ? ' is' : 's are') + ' still on the old student records.</b>' +
         '<div class="cr-note" style="margin:.3rem 0 .7rem">Move them to the new Tech Studio architecture: builders keep their status and coach, tutors who coach become Tech Studio coaches (same login), and guardians of active builders get their Tech Studio guardian login by email. Safe to run more than once.</div>' +
         '<div class="cr-actions"><button type="button" class="cr-btn sm" data-a="migrate" data-dry="1"><i class="fas fa-magnifying-glass"></i> Preview</button><button type="button" class="cr-btn sm primary" data-a="migrate"><i class="fas fa-right-left"></i> Move to new Tech Studio</button></div><div class="cr-note" id="txMig" style="margin-top:.5rem"></div></div>';
     }

@@ -100,7 +100,7 @@
   <h1 id="titleText">Welcome back</h1>
   <p class="sub" id="subText">Sign in to see your subjects, work, timetable and results.</p>
 
-  <a href="/tuition.html" style="display:inline-block;margin:-.4rem 0 .8rem;font-size:.78rem;font-weight:700;color:var(--brand-deep);text-decoration:none"><i class="fas fa-arrow-left"></i> Back to tuition</a>
+  <a href="/tuition" style="display:inline-block;margin:-.4rem 0 .8rem;font-size:.78rem;font-weight:700;color:var(--brand-deep);text-decoration:none"><i class="fas fa-arrow-left"></i> Back to tuition</a>
   <div class="tabs">
     <div class="tab active" data-tab="login">Sign In</div>
     <div class="tab" data-tab="signup">Create Account</div>
@@ -192,7 +192,7 @@
     <div class="pending-note"><i class="fas fa-circle-info"></i><div>New accounts start as <strong>Pending</strong> until the Studio Desk confirms your enrolment and activates your dashboard.</div></div>
   </div>
 
-  <a href="../index.html" class="back-link"><i class="fas fa-arrow-left"></i> Back to paisleystudio.online</a>
+  <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to paisleystudio.online</a>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
@@ -420,7 +420,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       email = await auth.verifyPasswordResetCode(oobCode);
     } catch (err) {
       showErr("This password reset link is invalid or has expired. Please request a new one from the admin.");
-      window.history.replaceState({}, document.title, "/tuition/index.html");
+      window.history.replaceState({}, document.title, "/tuition/login");
       return;
     }
 
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const cred = await auth.signInWithEmailAndPassword(email, newPassword);
       
       showOk("Password set successfully! Taking you to your dashboard...");
-      window.history.replaceState({}, document.title, "/tuition/index.html");
+      window.history.replaceState({}, document.title, "/tuition/login");
       
       setTimeout(() => {
         window.location.href = '/tuition/dashboard.html';
@@ -448,6 +448,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

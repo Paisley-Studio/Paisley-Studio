@@ -345,11 +345,7 @@
   }
   .id-verify-text .site{font-size:9px; color:#7BCBC2; margin-top:3px;}
 
-  .id-stripe{
-    position:absolute; left:0; right:0; bottom:0; height:5px;
-    background:linear-gradient(90deg, #55BFB3, #7BCBC2, #55BFB3);
-    z-index:3;
-  }
+  .id-stripe{ display:none; }
 
   .id-controls{
     display:flex; gap:.5rem; flex-wrap:wrap;
@@ -475,7 +471,7 @@
   </div>
 </div>
 
-<script src="../js/ui/paisley-ui.js?v=1"></script>
+<script src="../js/ui/paisley-ui.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -708,7 +704,7 @@ $('tkSend').addEventListener('click', async () => {
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
 <script src="/js/ui/tech-entry.js?v=2"></script>
-<script src="/js/timetable/exam-timetable.js?v=3"></script>
+<script src="/js/timetable/exam-timetable.js?v=4"></script>
 <script>
 /* Exam timetables sent to this person (js/timetable/exam-timetable.js). */
 firebase.auth().onAuthStateChanged(function (u) {
@@ -736,6 +732,6 @@ firebase.auth().onAuthStateChanged(function (u) {
   window.__reportCards = ReportCards.mountViewer(h, { role: 'student', uid: u.uid });
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

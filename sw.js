@@ -1,8 +1,8 @@
 // Paisley Studio Service Worker
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
-const CACHE_NAME = 'paisley-studio-v17-careers'; // bumped: JSON data (exam fees) is network-first
-const CACHE_URLS = ['./', './index.html'];
+const CACHE_NAME = 'paisley-studio-v18-clean-addresses'; // bumped: JSON data (exam fees) is network-first
+const CACHE_URLS = ['./'];
 
 // Hosts that must NEVER be intercepted by the service worker.
 // These handle their own CORS and caching; intercepting them breaks
@@ -84,7 +84,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           return response;
         })
-        .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')).then(c => c || Response.error()))
+        .catch(() => caches.match(event.request).then(c => c || caches.match('./')).then(c => c || Response.error()))
     );
     return;
   }

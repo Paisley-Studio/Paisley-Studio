@@ -194,7 +194,7 @@
       <button class="nav-item" data-v="coach" type="button"><i class="fas fa-comments"></i> Coach</button>
       <button class="nav-item" data-v="desk" type="button"><i class="fas fa-envelope"></i> Messages <span class="nav-dot" id="bDesk" hidden>0</span></button>
       <button class="nav-item" data-v="account" type="button"><i class="fas fa-user"></i> Account</button>
-      <a class="nav-item" id="otherPortal" href="/parent/dashboard.html" hidden><i class="fas fa-user-group"></i> Main Parent Portal</a>
+      <a class="nav-item" id="otherPortal" href="/parent/dashboard" hidden><i class="fas fa-user-group"></i> Main Parent Portal</a>
     </nav>
     <button class="signout" id="signOut" type="button"><i class="fas fa-arrow-right-from-bracket"></i> Sign out</button>
   </div>
@@ -229,8 +229,8 @@
 <script src="/js/ui/fast-video.js?v=4"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="/js/tech/tech-helpers.js?v=tech22"></script>
-<script src="/js/ui/push.js?v=1"></script>
-<script src="/js/tech/tech-work.js?v=12"></script>
+<script src="/js/ui/push.js?v=2"></script>
+<script src="/js/tech/tech-work.js?v=13"></script>
 <script src="/js/tech/tech-classes.js?v=16"></script>
 <script src="/js/tech/tech-timetable.js?v=1"></script>
 <script src="/js/tech/tech-homework.js?v=due2"></script>
@@ -271,7 +271,7 @@ auth.onAuthStateChanged(async user=>{
   let links;
   try{ links=await db.collection('techGuardianLinks').where('parentUid','==',user.uid).get(); }
   catch(e){ return gate('Could not open the Parent Portal',esc(T.errMsg(e))); }
-  if(links.empty) return gate('No Tech Studio builder linked','This account is not linked to a Paisley Tech Studio builder yet. If your child has just joined, you will be linked when the Studio Desk approves them.','<a class="btn" href="/parent/dashboard.html">Open the Parent Portal</a> <button class="btn light" id="gSign" type="button">Sign out</button>');
+  if(links.empty) return gate('No Tech Studio builder linked','This account is not linked to a Paisley Tech Studio builder yet. If your child has just joined, you will be linked when the Studio Desk approves them.','<a class="btn" href="/parent/dashboard">Open the Parent Portal</a> <button class="btn light" id="gSign" type="button">Sign out</button>');
   boot();
 });
 
@@ -535,6 +535,6 @@ document.addEventListener('click',e=>{
 })();
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

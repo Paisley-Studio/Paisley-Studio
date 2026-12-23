@@ -27,8 +27,8 @@ var SchoolsAdmin = (function () {
     '.sc-bar{height:7px;border-radius:7px;background:var(--sage);overflow:hidden}.sc-bar i{display:block;height:100%;background:var(--brand);border-radius:7px}' +
     '.sc-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.sc-row .sp{flex:1}.sc-sm{font-size:.76rem;color:var(--muted);font-weight:600}' +
     '.sc-top{display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}.sc-top h2{font-size:1.3rem;font-weight:800;margin:0}.sc-top .sp{flex:1}' +
-    '.sc-ins{display:flex;gap:.8rem;align-items:center;padding:.75rem .9rem;border:1px solid var(--line-soft);border-left:4px solid var(--brand-soft);border-radius:10px;background:var(--surface);font-size:.85rem;font-weight:600}' +
-    '.sc-ins.high{border-left-color:var(--error)}.sc-ins.mid{border-left-color:var(--warn)}.sc-ins>div{flex:1;min-width:0}.sc-stack{display:flex;flex-direction:column;gap:.6rem}' +
+    '.sc-ins{display:flex;gap:.8rem;align-items:center;padding:.75rem .9rem;border:1px solid var(--line-soft);border-radius:10px;background:var(--surface);font-size:.85rem;font-weight:600}' +
+    '.sc-ins.high{background:rgba(231,76,60,.07)}.sc-ins.mid{background:rgba(227,160,8,.09)}.sc-ins>div{flex:1;min-width:0}.sc-stack{display:flex;flex-direction:column;gap:.6rem}' +
     '.sc-two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.2rem;align-items:start}@media(max-width:1050px){.sc-two{grid-template-columns:minmax(0,1fr)}}' +
     '.sc-topic{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);overflow:hidden}.sc-topic>label{display:flex;gap:.7rem;align-items:center;padding:.65rem .9rem;background:var(--sage);font-weight:800;font-size:.86rem;cursor:pointer}' +
     '.sc-item{display:flex;gap:.7rem;align-items:center;padding:.55rem .9rem;border-top:1px solid var(--line-soft);font-size:.83rem;font-weight:600;cursor:pointer}.sc-item:hover{background:rgba(85,191,179,.05)}.sc-item .t{flex:1;min-width:0;overflow-wrap:anywhere}.sc-item i.k{color:var(--brand);width:18px;text-align:center}' +

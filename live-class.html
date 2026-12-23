@@ -75,7 +75,7 @@
     <i class="fas fa-clock"></i>
     <h1 id="waitingTitle">This class hasn't started yet</h1>
     <p id="waitingMsg">Your tutor hasn't started this live class yet. Come back closer to the scheduled time, or check your dashboard — you'll see a Join button the moment it goes live.</p>
-    <a class="btn" id="waitingBack" href="student/dashboard.html"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
+    <a class="btn" id="waitingBack" href="/student/dashboard"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
   </div>
 </div>
 
@@ -85,7 +85,7 @@
     <i class="fas fa-circle-check ended-icon"></i>
     <h1>This class has ended</h1>
     <p>Thanks for joining. Check Notes &amp; Materials or your Timetable for what's next.</p>
-    <a class="btn" id="endedBack" href="student/dashboard.html"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
+    <a class="btn" id="endedBack" href="/student/dashboard"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
   </div>
 </div>
 
@@ -95,7 +95,7 @@
     <i class="fas fa-triangle-exclamation" style="color:var(--error);"></i>
     <h1 id="blockedTitle">Class not found</h1>
     <p id="blockedMsg">This live class link isn't valid, or you may not have access to it.</p>
-    <a class="btn" id="blockedBack" href="student/dashboard.html"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
+    <a class="btn" id="blockedBack" href="/student/dashboard"><i class="fas fa-arrow-left"></i> Back to dashboard</a>
   </div>
 </div>
 
@@ -306,6 +306,6 @@ window.addEventListener('beforeunload', ()=>{
   if(integrityMonitor) integrityMonitor.stop('page_unload');
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

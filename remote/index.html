@@ -113,7 +113,7 @@
     <button class="btn" id="loginBtn" type="button"><span class="btn-text"><i class="fas fa-arrow-right-to-bracket"></i> Sign In</span></button>
     <div class="center"><button type="button" class="text-link" id="toSetup">First time here, or forgot your password?</button></div>
     <div class="pending-note"><i class="fas fa-circle-info"></i>
-      <div>Remote student accounts are created by Paisley Studio admissions — there is no self-registration. If you have not been admitted yet, please <a href="/index.html#contact">contact us</a>.</div></div>
+      <div>Remote student accounts are created by Paisley Studio admissions — there is no self-registration. If you have not been admitted yet, please <a href="/#contact">contact us</a>.</div></div>
   </div>
 
   <!-- ACTIVATE / RESET -->
@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       email = await auth.verifyPasswordResetCode(oobCode);
     } catch (err) {
       showErr("This password reset link is invalid or has expired. Please request a new one.");
-      window.history.replaceState({}, document.title, "/remote/index.html");
+      window.history.replaceState({}, document.title, "/remote");
       return;
     }
 
@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       db.collection('students').doc(cred.user.uid).update({ lastLoginAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(()=>{});
       
       showOk("Password set successfully! Taking you to your dashboard...");
-      window.history.replaceState({}, document.title, "/remote/index.html");
+      window.history.replaceState({}, document.title, "/remote");
       
       setTimeout(() => {
         window.location.href = '/remote/dashboard.html';
@@ -253,6 +253,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

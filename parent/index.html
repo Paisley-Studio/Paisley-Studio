@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
       showErr("This password reset link is invalid or has expired. Please request a new one.");
       document.getElementById('loginPane').classList.remove('hidden');
-      window.history.replaceState({}, document.title, "/parent/index.html");
+      window.history.replaceState({}, document.title, "/parent");
       return;
     }
 
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       await auth.confirmPasswordReset(oobCode, newPassword);
       const cred = await auth.signInWithEmailAndPassword(email, newPassword);
       
-      window.history.replaceState({}, document.title, "/parent/index.html");
+      window.history.replaceState({}, document.title, "/parent");
       
       // The auth.onAuthStateChanged at the top will handle redirecting to dashboard.html once signed in.
 
@@ -234,6 +234,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

@@ -365,8 +365,8 @@
 .btn-secondary:hover { border-color: var(--act-primary); color: var(--act-primary); transform: translateY(-2px); }
 
 .activity-review-row { text-align: left; border: 1px solid var(--act-border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-.activity-review-row.correct { border-left: 4px solid var(--act-success); }
-.activity-review-row.incorrect { border-left: 4px solid var(--act-danger); }
+.activity-review-row.correct { background: rgba(46,184,114,.08); }
+.activity-review-row.incorrect { background: rgba(231,76,60,.07); }
 .activity-review-verdict { font-weight: 700; font-size: 0.85rem; margin-top: 4px; }
 .activity-review-explanation { font-size: 0.85rem; color: #6b7280; margin-top: 4px; }
 

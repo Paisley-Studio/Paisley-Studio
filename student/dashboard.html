@@ -354,11 +354,7 @@
   }
   .id-verify-text .site{font-size:9px; color:#7BCBC2; margin-top:3px;}
 
-  .id-stripe{
-    position:absolute; left:0; right:0; bottom:0; height:5px;
-    background:linear-gradient(90deg, #55BFB3, #7BCBC2, #55BFB3);
-    z-index:3;
-  }
+  .id-stripe{ display:none; }
 
   .id-controls{
     display:flex; gap:.5rem; flex-wrap:wrap;
@@ -645,7 +641,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="../js/ui/paisley-ui.js?v=1"></script>
+<script src="../js/ui/paisley-ui.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -1386,8 +1382,8 @@ function renderHomework(){
         <div class="actions">
           ${h.fileURL?`<a class="btn-sm download-btn" href="${h.fileURL}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download</a>`:''}
           ${sub
-            ? `<a class="btn-sm" href="submit-homework.html?id=${h.id}"><i class="fas fa-eye"></i> View submission</a>`
-            : `<a class="btn-sm primary" href="submit-homework.html?id=${h.id}"><i class="fas fa-upload"></i> Submit</a>`}
+            ? `<a class="btn-sm" href="/student/submit-homework?id=${h.id}"><i class="fas fa-eye"></i> View submission</a>`
+            : `<a class="btn-sm primary" href="/student/submit-homework?id=${h.id}"><i class="fas fa-upload"></i> Submit</a>`}
         </div>
       </div>
     </div>`;
@@ -1414,10 +1410,10 @@ function renderExams(){
     } else {
       if(!attempt){
         statusPill = '<span class="pill open">Not started</span>';
-        action = `<a class="btn-sm primary" href="exam.html?id=${e.id}"><i class="fas fa-play"></i> Start Exam</a>`;
+        action = `<a class="btn-sm primary" href="/student/exam?id=${e.id}"><i class="fas fa-play"></i> Start Exam</a>`;
       } else if(attempt.status === 'In progress'){
         statusPill = '<span class="pill open">In progress</span>';
-        action = `<a class="btn-sm primary" href="exam.html?id=${e.id}"><i class="fas fa-play"></i> Resume</a>`;
+        action = `<a class="btn-sm primary" href="/student/exam?id=${e.id}"><i class="fas fa-play"></i> Resume</a>`;
       } else if(attempt.status === 'Suspended'){
         statusPill = '<span class="pill down">Suspended</span>';
         action = '';
@@ -1974,7 +1970,7 @@ async function downloadIdCardPng(){
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
 <script src="/js/ui/tech-entry.js?v=2"></script>
-<script src="/js/timetable/exam-timetable.js?v=3"></script>
+<script src="/js/timetable/exam-timetable.js?v=4"></script>
 <script>
 /* Exam timetables sent to this person (js/timetable/exam-timetable.js). */
 firebase.auth().onAuthStateChanged(function (u) {
@@ -1992,6 +1988,6 @@ firebase.auth().onAuthStateChanged(function (u) {
   window.__reportCards = ReportCards.mountViewer(h, { role: 'student', uid: u.uid });
 });
 </script>
-<script src="/js/ui/site-status.js?v=2" defer></script>
+<script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

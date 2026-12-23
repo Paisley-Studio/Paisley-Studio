@@ -49,7 +49,7 @@
 .pui-check path{stroke-dasharray:40;stroke-dashoffset:40;animation:puidraw .5s .15s ease forwards}\
 @keyframes puidraw{to{stroke-dashoffset:0}}\
 .pui-toasts{position:fixed;top:1rem;right:1rem;z-index:100001;display:flex;flex-direction:column;gap:.5rem;pointer-events:none}\
-.pui-toast{pointer-events:auto;min-width:230px;max-width:340px;background:#1f2933;color:#fff;border-radius:12px;padding:.75rem 1rem;font-size:.88rem;box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid #55BFB3;transform:translateX(120%);transition:transform .25s ease}\
+.pui-toast{pointer-events:auto;min-width:230px;max-width:340px;background:#1f2933;color:#fff;border-radius:12px;padding:.75rem 1rem;font-size:.88rem;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateX(120%);transition:transform .25s ease}\
 .pui-toast.in{transform:none}.pui-toast.success{border-color:#55BFB3}.pui-toast.error{border-color:#d33d3d}.pui-toast.warning{border-color:#F5C842}\
 @media (prefers-color-scheme:dark){.pui-card{background:#252a31;color:#f1f3f5}.pui-msg,.pui-ls{color:#aab2bd}.pui-btn.ghost{background:#363d46;color:#e5e7eb}.pui-input{background:#1c2026;color:#fff;border-color:#454d58}}\
 ';
