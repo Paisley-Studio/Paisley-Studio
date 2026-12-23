@@ -7,6 +7,8 @@
 
      schools/{id}             admins read; written here only
      schoolSecrets/{id}       the shared secret; nobody reads it
+     schoolTokens/{id}        every token ever made: school, length, end
+                              date, changes, how it ended (never the secret)
      schoolPublications/{id}  one row per item per school: what was
                               sent, whether it arrived, how far the
                               school has got. Deterministic ids, so
@@ -16,6 +18,9 @@
    schoolGateway        HTTPS, for the schools' systems: hello, sync,
                         progress, file (each request is signed)
    schoolDeliverySweep  every 15 minutes: retries, and autopilot
+
+   A token has an end date. When it passes, this side refuses every
+   message and sends nothing more; renewing it needs no new token.
 
    Only counts and dates come back from a school, never a pupil's name.
    Deploy: functions first, then rules, then hosting.
@@ -152,7 +157,7 @@ async function settle(pub, fields) {
   });
 }
 async function deliver(pub, school, secret) {
-  if (school.status === "suspended" || !school.connected || !school.receiveUrl || !secret) return { id: pub.id, ok: false, waiting: true };
+  if (C.access(school, E().now()) !== "active" || !school.connected || !school.receiveUrl || !secret) return { id: pub.id, ok: false, waiting: true };
   const now = E().now(), leaving = pub.state === "withdrawing";
   try {
     const m = await messageFor(pub, school);
@@ -269,11 +274,63 @@ function cleanSchool(x) {
   if (out.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.contactEmail)) throw bad("The contact email is not valid.");
   return out;
 }
-async function newCode(school) {
-  const secret = crypto.randomBytes(32).toString("base64url");
-  await E().db.collection("schoolSecrets").doc(school.id).set({ secret, createdAt: TS(E().now()) });
-  await schoolRef(school.id).update({ connected: false, receiveUrl: "", codeAt: TS(E().now()) });
-  return C.connectionCode({ schoolId: school.id, gateway: E().gateway, secret });
+const tokenRef = (id) => E().db.collection("schoolTokens").doc(id);
+const refOf = (secret) => C.sha(secret).slice(0, 6).toUpperCase();
+function endOf(from, term, now) {
+  const end = C.termEnd(from, term, now);
+  if (!end) throw bad("Choose how long the token lasts. It must end in the future, within 25 years.");
+  return end;
+}
+/* A new token: the old one stops at once and the school connects again with this one. */
+async function newToken(id, d, who) {
+  const now = E().now(), end = endOf(now, d.term, now), secret = crypto.randomBytes(32).toString("base64url"), tokenId = crypto.randomBytes(10).toString("hex");
+  await E().db.runTransaction(async (t) => {
+    const s = (await t.get(schoolRef(id))).data();
+    if (s.tokenId) t.update(tokenRef(s.tokenId), { endedAt: TS(now), endedReason: "replaced", endedBy: who.name });
+    t.set(tokenRef(tokenId), { schoolId: id, schoolName: s.name, ref: refOf(secret), term: C.termLabel(d.term), note: str(d.note, 200), issuedAt: TS(now), issuedBy: who.name, expiresMs: end, connectedAt: null, endedAt: null, endedReason: "", changes: [] });
+    t.set(E().db.collection("schoolSecrets").doc(id), { secret, createdAt: TS(now) });
+    t.update(schoolRef(id), { connected: false, receiveUrl: "", codeAt: TS(now), tokenId, tokenRef: refOf(secret), tokenExpiresMs: end, statusRev: (s.statusRev || 0) + 1 });
+  });
+  return { code: C.connectionCode({ schoolId: id, gateway: E().gateway, secret }), expiresMs: end };
+}
+/* More time, or another end date, on the token the school already has. Time is added after the present end. */
+async function renewToken(id, d, who) {
+  const now = E().now(), secret = await secretOf(id);
+  if (!secret) throw new HttpsError("failed-precondition", "This school has no token to renew. Make a new one.");
+  const end = await E().db.runTransaction(async (t) => {
+    const s = (await t.get(schoolRef(id))).data(), old = s.tokenExpiresMs || 0, e = endOf(Math.max(now, old), d.term, now);
+    const change = { atMs: now, by: who.name, fromMs: old, toMs: e, note: str(d.note, 200) };
+    let tokenId = s.tokenId;
+    if (tokenId) { const k = (await t.get(tokenRef(tokenId))).data(); t.update(tokenRef(tokenId), { expiresMs: e, changes: (k.changes || []).concat([change]).slice(-50) }); }
+    else { /* made before tokens had an end date */
+      tokenId = crypto.randomBytes(10).toString("hex");
+      t.set(tokenRef(tokenId), { schoolId: id, schoolName: s.name, ref: refOf(secret), term: C.termLabel(d.term), note: "", issuedAt: s.codeAt || TS(now), issuedBy: "", expiresMs: e, connectedAt: s.connectedAt || null, endedAt: null, endedReason: "", changes: [change] });
+    }
+    t.update(schoolRef(id), { tokenId, tokenRef: refOf(secret), tokenExpiresMs: e, statusRev: (s.statusRev || 0) + 1 });
+    return e;
+  });
+  return { expiresMs: end, told: await tell(id) };
+}
+/* Ends the token now, for good. The school is told first, while it can still check who is speaking. */
+async function revokeToken(id, who) {
+  const now = E().now();
+  await E().db.runTransaction(async (t) => {
+    const s = (await t.get(schoolRef(id))).data();
+    if (s.tokenId) t.update(tokenRef(s.tokenId), { expiresMs: Math.min(now, (await t.get(tokenRef(s.tokenId))).data().expiresMs), endedAt: TS(now), endedReason: "ended", endedBy: who.name });
+    t.update(schoolRef(id), { tokenExpiresMs: now, statusRev: (s.statusRev || 0) + 1 });
+  });
+  const told = await tell(id);
+  await E().db.collection("schoolSecrets").doc(id).delete();
+  await schoolRef(id).update({ connected: false, receiveUrl: "", tokenId: "", tokenRef: "", tokenExpiresMs: 0 });
+  return { told };
+}
+/* The school's present standing, to its own system. It also learns this whenever it next asks for content. */
+const standing = (s, now) => ({ status: C.access(s, now), statusRev: s.statusRev || 0, expiresMs: s.tokenExpiresMs || 0 });
+async function tell(id) {
+  const s = await loadSchool(id);
+  if (!s.connected) return false;
+  const x = standing(s, E().now());
+  try { await post(s, await secretOf(id), { v: 1, type: "status", status: x.status, rev: x.statusRev, expiresMs: x.expiresMs }); return true; } catch (e) { return false; }
 }
 
 async function adminAction(who, d) {
@@ -282,13 +339,16 @@ async function adminAction(who, d) {
   if (d.action === "save") {
     const data = cleanSchool(d.school);
     if (d.schoolId) { const s = await loadSchool(d.schoolId); await schoolRef(s.id).update({ ...data, updatedAt: TS(now) }); return { id: s.id }; }
+    endOf(now, d.term, now); /* before anything is saved */
     const id = data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) + "-" + crypto.randomBytes(3).toString("hex");
     await schoolRef(id).set({ ...data, status: "active", connected: false, receiveUrl: "", createdAt: TS(now), updatedAt: TS(now), createdBy: who.uid });
-    return { id, code: await newCode({ id }) };
+    return { id, ...(await newToken(id, d, who)) };
   }
   const school = await loadSchool(d.schoolId);
   switch (d.action) {
-    case "code": return { code: await newCode(school) };
+    case "code": return newToken(school.id, d, who);
+    case "renew": return renewToken(school.id, d, who);
+    case "revoke": return revokeToken(school.id, who);
     case "library": {
       const [catalog, pubs] = await Promise.all([catalogFor(school), pubsOf(school.id)]);
       const map = {}; pubs.forEach((p) => { map[p.key] = p; });
@@ -304,6 +364,7 @@ async function adminAction(who, d) {
     }
     case "test": {
       if (!school.connected) throw new HttpsError("failed-precondition", "The school has not connected yet.");
+      if (C.tokenState(school, now) === "expired") throw new HttpsError("failed-precondition", "This school's token has ended. Renew it first.");
       const t0 = now;
       try { const r = await post(school, await secretOf(school.id), { v: 1, type: "ping" }); return { ok: true, ms: E().now() - t0, received: Number(r.items) || 0 }; }
       catch (e) { return { ok: false, error: e.message }; }
@@ -311,9 +372,7 @@ async function adminAction(who, d) {
     case "status": {
       const status = d.status === "suspended" ? "suspended" : "active", rev = (school.statusRev || 0) + 1;
       await schoolRef(school.id).update({ status, statusRev: rev, updatedAt: TS(now) });
-      let told = false;
-      if (school.connected) { try { await post(school, await secretOf(school.id), { v: 1, type: "status", status, rev }); told = true; } catch (e) { told = false; } }
-      return { status, told };
+      return { status, told: await tell(school.id) };
     }
     default: throw bad("Unknown action.");
   }
@@ -334,16 +393,19 @@ async function gateway(req, res) {
   const raw = Buffer.isBuffer(req.rawBody) ? req.rawBody.toString("utf8") : "";
   const id = C.idSafe(req.headers["x-paisley-school"]);
   const secret = id && raw.length < 2000000 ? await secretOf(id) : "";
-  if (!C.verifySigned(secret, C.TO_PAISLEY, req.headers, raw, E().now())) return reply(401, { error: "Paisley did not recognise this connection. Ask the Studio Desk for a new code." });
+  if (!C.verifySigned(secret, C.TO_PAISLEY, req.headers, raw, E().now())) return reply(401, { error: "Paisley did not recognise this connection. Ask the Studio Desk for a new token." });
   let d; try { d = JSON.parse(raw); } catch (e) { return reply(400, { error: "bad request" }); }
   const school = await loadSchool(id), now = E().now();
+
+  if (C.tokenState(school, now) === "expired") return reply(403, { error: "This school's Paisley token ended on " + C.dayText(school.tokenExpiresMs) + ". Ask the Studio Desk to renew it.", ...standing(school, now), status: "expired" });
 
   if (d.type === "hello") {
     if (!C.receiveUrlOk(d.receiveUrl)) return reply(400, { error: "That is not an address Paisley can deliver to." });
     await schoolRef(id).update({ connected: true, receiveUrl: d.receiveUrl, systemName: str(d.name, 100), connectedAt: TS(now), lastSeenAt: TS(now) });
-    return reply(200, { ok: true, schoolName: school.name, status: school.status || "active", statusRev: school.statusRev || 0 });
+    if (school.tokenId) await tokenRef(school.tokenId).update({ connectedAt: TS(now) });
+    return reply(200, { ok: true, schoolName: school.name, ...standing(school, now) });
   }
-  if (school.status === "suspended") return reply(403, { error: "Paisley has paused this school's access.", status: "suspended", statusRev: school.statusRev || 0 });
+  if (school.status === "suspended") return reply(403, { error: "Paisley has paused this school's access.", ...standing(school, now) });
 
   if (d.type === "file") {
     const s = await pubRef(C.idSafe(d.id) || "-").get(), p = s.exists ? s.data() : null;
@@ -380,7 +442,7 @@ async function gateway(req, res) {
       } catch (e) { await settle(p, { state: "failed", lastError: str(e.message, 200), nextAttemptMs: 0 }); }
     }
     await schoolRef(id).update({ lastSeenAt: TS(now) });
-    return reply(200, { ok: true, messages, more });
+    return reply(200, { ok: true, messages, more, ...standing(school, now) });
   }
 
   if (d.type === "progress") {
@@ -408,7 +470,7 @@ exports.schoolGateway = onRequest({ region: LOCATION, invoker: "public", timeout
 --------------------------------------------------------- */
 async function sweep() {
   const now = E().now(), out = { retried: 0, autopilot: 0 };
-  const schools = (await E().db.collection("schools").where("status", "==", "active").get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => s.connected);
+  const schools = (await E().db.collection("schools").where("status", "==", "active").get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((s) => s.connected && C.access(s, now) === "active");
   for (const s of schools) {
     try {
       const pubs = await pubsOf(s.id);

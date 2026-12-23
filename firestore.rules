@@ -410,6 +410,7 @@ service cloud.firestore {
     // Partner schools: written by functions/schools.js only. The shared secrets are never readable.
     match /schools/{id}            { allow read: if isAdmin(); allow write: if false; }
     match /schoolPublications/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /schoolTokens/{id}       { allow read: if isAdmin(); allow write: if false; }
     match /schoolSecrets/{id}      { allow read, write: if false; }
 
     // =====================================================

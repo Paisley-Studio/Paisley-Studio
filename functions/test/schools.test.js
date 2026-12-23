@@ -66,6 +66,16 @@ test("a school reports counts and dates, and nothing else", () => {
   assert.equal("student" in p, false);
   assert.equal(C.cleanProgress({ state: "x" }, NOW).state, "waiting");
 });
+test("a token's length is counted in calendar months and years, and always ends in the future", () => {
+  const at = Date.UTC(2027, 0, 31, 9), iso = (t) => { const e = C.termEnd(at, t, at); return e && new Date(e).toISOString().slice(0, 16); };
+  assert.equal(iso({ n: 1, unit: "month" }), "2027-02-28T09:00"); assert.equal(iso({ n: 6, unit: "month" }), "2027-07-31T09:00");
+  assert.equal(iso({ n: 1, unit: "year" }), "2028-01-31T09:00"); assert.equal(iso({ n: 10, unit: "year" }), "2037-01-31T09:00"); assert.equal(iso({ n: 2, unit: "week" }), "2027-02-14T09:00");
+  assert.equal(C.termEnd(Date.UTC(2028, 1, 29), { n: 1, unit: "year" }, at), Date.UTC(2029, 1, 28));
+  [null, { n: 0, unit: "day" }, { n: "1; x", unit: "day" }, { n: 1 }, { n: 30, unit: "year" }, { untilMs: at }, { untilMs: "x" }].forEach((t) => assert.equal(C.termEnd(at, t, at), 0, JSON.stringify(t)));
+  const st = (ms) => C.tokenState({ tokenExpiresMs: ms }, NOW);
+  assert.deepEqual([st(0), st(NOW), st(NOW + DAY), st(NOW + 31 * DAY)], ["open", "expired", "soon", "active"]);
+  assert.equal(C.access({ status: "suspended", tokenExpiresMs: NOW }, NOW), "suspended");
+});
 test("retries wait longer each time, up to twelve hours", () => {
   assert.equal(C.backoffMs(1), 5 * 60000); assert.equal(C.backoffMs(2), 10 * 60000); assert.equal(C.backoffMs(50), 12 * 3600000);
 });

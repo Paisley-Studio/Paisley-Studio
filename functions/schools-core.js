@@ -44,6 +44,36 @@ function connectionCode(o) {
   return "PZ1." + Buffer.from(JSON.stringify({ s: o.schoolId, g: o.gateway, k: o.secret })).toString("base64url");
 }
 
+/* ---------- how long a token lasts ----------
+   A term is {n, unit} added to a moment (calendar months and years, Nairobi days) or {untilMs}. */
+const NAIROBI = 3 * 3600000, MAX_TERM = 25 * 366 * DAY;
+function termEnd(fromMs, t, now) {
+  t = t || {};
+  let end = 0;
+  if (t.untilMs) end = Number(t.untilMs);
+  else {
+    const n = Number(t.n);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return 0;
+    if (t.unit === "day" || t.unit === "week") end = fromMs + n * (t.unit === "week" ? 7 : 1) * DAY;
+    else if (t.unit === "month" || t.unit === "year") {
+      const d = new Date(fromMs + NAIROBI), day = d.getUTCDate();
+      d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n * (t.unit === "year" ? 12 : 1));
+      d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+      end = d.getTime() - NAIROBI;
+    }
+  }
+  return Number.isFinite(end) && end > now && end <= now + MAX_TERM ? Math.floor(end) : 0;
+}
+const termLabel = (t) => (t.untilMs ? "Set date" : t.n + " " + t.unit + (Number(t.n) === 1 ? "" : "s"));
+/* open: no end date (made before tokens had one); soon: ends within 30 days */
+function tokenState(school, now) {
+  const e = Number(school.tokenExpiresMs) || 0;
+  return !e ? "open" : e <= now ? "expired" : e - now <= 30 * DAY ? "soon" : "active";
+}
+/* What the school is told: suspended by the desk, expired, or active. */
+const access = (school, now) => (school.status === "suspended" ? "suspended" : tokenState(school, now) === "expired" ? "expired" : "active");
+const dayText = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
+
 /* Schools run on Firebase: only a Cloud Functions address may ever receive content. */
 function receiveUrlOk(raw) {
   let u;
@@ -227,7 +257,11 @@ function insights(school, catalog, pubList, now) {
   const add = (level, text, action, extra) => out.push(Object.assign({ level, text, action: action || "" }, extra || {}));
   const n = (k, one, many) => k + " " + (k === 1 ? one : many || one + "s");
   if (school.status === "suspended") add("high", "Suspended: nothing is delivered and the school cannot open files.", "resume");
-  if (!school.connected) add("high", "Not connected yet. Give the school its connection code.", "code");
+  if (!school.connected) add("high", "Not connected yet. Give the school its connection token.", "code");
+  const token = tokenState(school, now), days = Math.ceil(((school.tokenExpiresMs || 0) - now) / DAY);
+  if (token === "expired") add("high", "The token ended on " + dayText(school.tokenExpiresMs) + ". The school keeps what it already released, and gets nothing new until you renew it.", "renew");
+  else if (token === "soon") add(days <= 7 ? "high" : "mid", "The token ends in " + n(days, "day") + ", on " + dayText(school.tokenExpiresMs) + ".", "renew");
+  else if (token === "open" && school.connected) add("mid", "This school's token has no end date. Set one.", "renew");
   const failed = pubList.filter((p) => active(p) && p.state === "failed");
   if (failed.length) add("high", n(failed.length, "item") + " could not be delivered: " + (failed[0].lastError || "the school did not answer") + ".", "retry");
   const gone = [];
@@ -275,6 +309,6 @@ const backoffMs = (attempts) => Math.min(12 * 3600000, 5 * 60000 * Math.pow(2, M
 
 module.exports = {
   TO_SCHOOL, TO_PAISLEY, WINDOW_MS, MAX_FILE, CONTENT_KINDS, REPORT_SECTIONS, sha, idSafe, ms,
-  signature, signedHeaders, verifySigned, connectionCode, receiveUrlOk, parseKey, pubId, filesOf, linksOf, liftImages, describe, contentMessage,
+  signature, signedHeaders, verifySigned, connectionCode, termEnd, termLabel, tokenState, access, dayText, receiveUrlOk, parseKey, pubId, filesOf, linksOf, liftImages, describe, contentMessage,
   structurePackage, reportFormPackage, active, topicState, suggestNext, pace, changedKeys, insights, cleanProgress, backoffMs
 };

@@ -37,11 +37,51 @@ var SchoolsAdmin = (function () {
     '.sc-opts{display:flex;flex-wrap:wrap;gap:.45rem}.sc-opts label{display:inline-flex!important;align-items:center;gap:.45rem;border:1px solid var(--line);border-radius:8px;padding:.4rem .65rem;font-size:.8rem!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important;margin:0!important;cursor:pointer}.sc-opts label:has(input:checked){background:var(--sage);border-color:var(--brand)}' +
     '.sc-code{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;padding:.8rem;border:1.5px dashed var(--brand);border-radius:10px;background:var(--paper);color:var(--ink);word-break:break-all;user-select:all}' +
     '.sc-bulk{position:sticky;bottom:0;z-index:5;display:flex;gap:.8rem;align-items:center;background:var(--dark);color:#fff;border-radius:12px;padding:.7rem 1rem;margin-top:1rem;font-weight:700;font-size:.85rem}.sc-bulk .sp{flex:1}' +
+    '.sc-end{margin:.1rem 0 0;font-size:.84rem;font-weight:700}.sc-custom{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}.sc-custom input,.sc-custom select{width:auto!important}.sc-custom input[type=number]{max-width:110px}.sc-view .chip-btn{border-radius:7px;text-transform:none;letter-spacing:0;font-size:.8rem;padding:.35rem .75rem}.sc-view{margin-bottom:.9rem}' +
     '.sc-switch{display:inline-flex;align-items:center;gap:.55rem;font-weight:700;font-size:.82rem;cursor:pointer}.sc-switch input{accent-color:var(--brand-deep);width:17px;height:17px}';
+
+  /* ---------- how long a token lasts ---------- */
+  var DAY = 86400000, NBO = 3 * 3600000;
+  var TERMS = [['3-month', '3 months'], ['6-month', '6 months'], ['1-year', '1 year'], ['2-year', '2 years'], ['5-year', '5 years'], ['10-year', '10 years'], ['custom', 'Custom length'], ['date', 'Until a date']];
+  function day(ms) { return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' }); }
+  function dayTime(ms) { return new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' }); }
+  function left(ms) {
+    var d = Math.ceil((ms - Date.now()) / DAY);
+    return d < 60 ? plural(d, 'day') + ' left' : d < 700 ? Math.round(d / 30.44) + ' months left' : (Math.round(d / 36.525) / 10) + ' years left';
+  }
+  /* The same sum as termEnd in functions/schools-core.js, to show the date before it is saved; the server decides. */
+  function endOf(from, t) {
+    if (t.untilMs) return t.untilMs;
+    if (!(t.n >= 1)) return 0;
+    if (t.unit === 'day' || t.unit === 'week') return from + t.n * (t.unit === 'week' ? 7 : 1) * DAY;
+    var d = new Date(from + NBO), dd = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + t.n * (t.unit === 'year' ? 12 : 1));
+    d.setUTCDate(Math.min(dd, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.getTime() - NBO;
+  }
+  function termFields(label) {
+    return '<div class="form-field full" data-term><label>' + label + '</label><div class="sc-opts">' + TERMS.map(function (t) { return '<label><input type="radio" name="scTerm" value="' + t[0] + '"' + (t[0] === '1-year' ? ' checked' : '') + '>' + t[1] + '</label>'; }).join('') + '</div>' +
+      '<div class="sc-custom" data-c="custom" style="display:none"><input type="number" min="1" max="1000" step="1" value="1" aria-label="How many" data-n><select aria-label="Unit" data-u><option value="day">days</option><option value="week">weeks</option><option value="month" selected>months</option><option value="year">years</option></select></div>' +
+      '<div class="sc-custom" data-c="date" style="display:none"><input type="datetime-local" aria-label="End date and time, Nairobi" data-d></div><p class="sc-end" data-end></p></div>';
+  }
+  /* from: when the time is counted from. Returns a function that reads the choice. */
+  function termWire(root, from) {
+    var box = root.querySelector('[data-term]');
+    function read() {
+      var v = box.querySelector('input[name=scTerm]:checked').value;
+      if (v === 'date') { var d = box.querySelector('[data-d]').value; return { untilMs: d ? new Date(d + ':00+03:00').getTime() : 0 }; }
+      if (v === 'custom') return { n: Number(box.querySelector('[data-n]').value), unit: box.querySelector('[data-u]').value };
+      return { n: Number(v.split('-')[0]), unit: v.split('-')[1] };
+    }
+    function show() {
+      var v = box.querySelector('input[name=scTerm]:checked').value, e = endOf(from, read());
+      box.querySelectorAll('[data-c]').forEach(function (x) { x.style.display = x.dataset.c === v ? '' : 'none'; });
+      box.querySelector('[data-end]').textContent = !e ? 'Choose when it ends.' : e <= Date.now() ? 'That is in the past.' : 'Ends ' + dayTime(e) + ', Nairobi time.';
+    }
+    box.addEventListener('input', show); show(); return read;
+  }
 
   function mount(el) {
     if (!document.getElementById('sc-css')) { var st = document.createElement('style'); st.id = 'sc-css'; st.textContent = CSS; document.head.appendChild(st); }
-    var S = { schools: null, pubs: [], id: null, tab: 'overview', lib: null, libErr: '', picked: {}, cls: '', show: 'unsent', find: '' }, unsubPubs = null;
+    var S = { schools: null, pubs: [], id: null, tab: 'overview', lib: null, libErr: '', picked: {}, cls: '', show: 'unsent', find: '', tokens: [], view: 'schools', only: 'current' }, unsubPubs = null, unsubTokens = null;
 
     function school() { return (S.schools || []).filter(function (s) { return s.id === S.id; })[0]; }
     function pubsFor(id) { return S.pubs.filter(function (p) { return p.schoolId === id; }); }
@@ -55,6 +95,8 @@ var SchoolsAdmin = (function () {
     }, function (e) { el.innerHTML = '<div class="panel"><div class="table-empty"><i class="fas fa-lock"></i>Schools could not be loaded: ' + esc(e.code === 'permission-denied' ? 'the new database rules have not been deployed yet.' : e.message) + '</div></div>'; });
     unsubPubs = db().collection('schoolPublications').onSnapshot(function (q) { S.pubs = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); paint(true); }, function () { });
 
+    unsubTokens = db().collection('schoolTokens').onSnapshot(function (q) { S.tokens = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return msOf(b.issuedAt) - msOf(a.issuedAt); }); paint(true); }, function () { });
+
     function paint(soft) {
       if (!S.schools) { el.innerHTML = '<div class="panel"><div class="table-empty"><i class="fas fa-spinner fa-spin"></i>Loading schools…</div></div>'; return; }
       /* a background update never pulls a form or a half-typed search from under the desk */
@@ -64,20 +106,52 @@ var SchoolsAdmin = (function () {
     el.addEventListener('focusout', function () { if (S.stale) setTimeout(function () { if (!el.contains(document.activeElement)) { S.stale = false; paint(); } }, 150); });
 
     /* ---------- every school ---------- */
-    function statusTag(s) { return s.status === 'suspended' ? '<span class="sc-tag bad">Suspended</span>' : s.connected ? '<span class="sc-tag ok">Connected</span>' : '<span class="sc-tag warn">Waiting to connect</span>'; }
+    function tokenOf(s) { var e = s.tokenExpiresMs || 0, now = Date.now(); return !e ? 'open' : e <= now ? 'expired' : e - now <= 30 * DAY ? 'soon' : 'active'; }
+    function hasToken(s) { return !!(s.tokenId || s.connected); }
+    function endTag(s) {
+      if (!hasToken(s)) return '<span class="sc-tag off">No token</span>';
+      var t = tokenOf(s);
+      return t === 'open' ? '<span class="sc-tag warn">No end date</span>' : t === 'expired' ? '<span class="sc-tag bad">Ended ' + day(s.tokenExpiresMs) + '</span>' : '<span class="sc-tag ' + (t === 'soon' ? 'warn' : 'off') + '" title="Ends ' + esc(dayTime(s.tokenExpiresMs)) + '">Token: ' + left(s.tokenExpiresMs) + '</span>';
+    }
+    function tokenRow(k) {
+      var s = (S.schools || []).filter(function (x) { return x.id === k.schoolId; })[0], current = s && s.tokenId === k.id, gone = k.expiresMs <= Date.now();
+      var state = k.endedReason === 'replaced' ? ['Replaced', 'off'] : k.endedReason ? ['Ended early', 'off'] : gone ? ['Expired', 'bad'] : s && s.status === 'suspended' ? ['Suspended', 'warn'] : !k.connectedAt ? ['Not used yet', 'warn'] : k.expiresMs - Date.now() <= 30 * DAY ? ['Ending soon', 'warn'] : ['Active', 'ok'];
+      return { k: k, s: s, current: !!current, gone: gone, state: state };
+    }
+    function tokenTable(rows, one) {
+      return rows.length ? '<div class="table-wrap"><table><thead><tr>' + (one ? '' : '<th>School</th>') + '<th>Token</th><th>Made</th><th>Ends</th><th>Status</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+        var k = r.k, last = (k.changes || []).slice(-1)[0], notes = [k.note].concat((k.changes || []).map(function (c) { return c.note; })).filter(Boolean).slice(-2);
+        return '<tr data-sid="' + esc(k.schoolId) + '">' + (one ? '' : '<td><button type="button" data-open="' + esc(k.schoolId) + '" style="background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left">' + esc(r.s ? r.s.name : k.schoolName) + '</button></td>') +
+          '<td><div class="cell-name">' + esc(k.ref) + '</div><div class="cell-sub">' + esc([k.term].concat(notes).filter(Boolean).join(', ')) + '</div></td><td class="cell-sub">' + (msOf(k.issuedAt) ? day(msOf(k.issuedAt)) : '') + '<br>' + esc(k.issuedBy || '') + '</td>' +
+          '<td><div class="cell-name">' + esc(dayTime(k.expiresMs)) + '</div><div class="cell-sub">' + (k.endedReason ? 'stopped ' + day(msOf(k.endedAt)) : r.gone ? '' : left(k.expiresMs)) + (last ? (k.endedReason || r.gone ? '' : ', ') + 'changed ' + day(last.atMs) + ' by ' + esc(last.by) : '') + '</div></td>' +
+          '<td><span class="sc-tag ' + r.state[1] + '">' + r.state[0] + '</span></td><td style="white-space:nowrap;text-align:right">' + (r.current ? '<button class="btn btn-ghost btn-sm" type="button" data-tok="renew">' + (r.gone ? 'Renew' : 'Change end date') + '</button> <button class="btn btn-ghost btn-sm" type="button" data-tok="revoke">End now</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="table-empty"><i class="fas fa-key"></i>No tokens here.</div>';
+    }
+    function older(s) { return s.connected && !s.tokenId; }
+    function olderNote(s) { return '<div class="sc-ins mid" data-sid="' + esc(s.id) + '"><div>' + esc(s.name) + ' connects with an older token that has no end date.</div><button class="btn btn-ghost btn-sm" type="button" data-tok="renew">Set an end date</button></div>'; }
+    function statusTag(s) { return s.status === 'suspended' ? '<span class="sc-tag bad">Suspended</span>' : hasToken(s) && tokenOf(s) === 'expired' ? '<span class="sc-tag bad">Disconnected</span>' : s.connected ? '<span class="sc-tag ok">Connected</span>' : '<span class="sc-tag warn">Waiting to connect</span>'; }
     function stat(icon, n, label) { return '<div class="stat-card"><div class="top-row"><div class="icon-wrap" style="background:var(--sage);color:var(--brand-deep)"><i class="fas ' + icon + '"></i></div></div><div class="num">' + n + '</div><div class="lbl">' + label + '</div></div>'; }
     function list() {
       var all = S.pubs.filter(live), failed = all.filter(function (p) { return p.state === 'failed'; }).length, st = lessonStats(S.pubs);
-      el.innerHTML = '<div class="stats-row">' + stat('fa-school', S.schools.length, 'Partner schools') + stat('fa-link', S.schools.filter(function (s) { return s.connected && s.status === 'active'; }).length, 'Connected now') +
+      el.innerHTML = '<div class="stats-row">' + stat('fa-school', S.schools.length, 'Partner schools') + stat('fa-link', S.schools.filter(function (s) { return s.connected && s.status === 'active' && tokenOf(s) !== 'expired'; }).length, 'Connected now') +
         stat('fa-chalkboard', st.taught + '<span style="font-size:1rem;color:var(--muted)"> of ' + st.sent + '</span>', 'Lessons taught') + stat('fa-triangle-exclamation', failed, 'Deliveries to retry') + '</div>' +
+        '<div class="filter-chips sc-view">' + [['schools', 'Schools'], ['tokens', 'Tokens']].map(function (v) { return '<button type="button" class="chip-btn' + (S.view === v[0] ? ' active' : '') + '" data-view2="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' + (S.view === 'tokens' ? tokens() :
         '<div class="panel"><div class="panel-head"><div><h3>Schools</h3><div class="sub">Each school runs its own system. Send content here; its administrator releases it to the teachers.</div></div><button class="btn btn-primary btn-sm" type="button" data-a="new"><i class="fas fa-plus"></i> Add a school</button></div>' +
         (S.schools.length ? '<div class="sc-grid">' + S.schools.map(function (s) {
           var mine = pubsFor(s.id), x = lessonStats(mine), pct = x.sent ? Math.round(x.taught / x.sent * 100) : 0, bad = mine.filter(function (p) { return live(p) && p.state === 'failed'; }).length;
           return '<button type="button" class="sc-card" data-open="' + esc(s.id) + '"><div class="sc-h"><span class="sc-ic"><i class="fas fa-school"></i></span><div><b>' + esc(s.name) + '</b><span class="s">' + esc(s.location || 'No location set') + '</span></div></div>' +
-            '<div class="sc-row">' + statusTag(s) + (s.autopilot && s.autopilot.on ? '<span class="sc-tag"><i class="fas fa-paper-plane"></i> Autopilot</span>' : '') + (bad ? '<span class="sc-tag bad">' + bad + ' not delivered</span>' : '') + '</div>' +
+            '<div class="sc-row">' + statusTag(s) + endTag(s) + (s.autopilot && s.autopilot.on ? '<span class="sc-tag"><i class="fas fa-paper-plane"></i> Autopilot</span>' : '') + (bad ? '<span class="sc-tag bad">' + bad + ' not delivered</span>' : '') + '</div>' +
             '<div><div class="sc-row sc-sm" style="margin-bottom:.35rem"><span>' + x.taught + ' of ' + plural(x.sent, 'lesson') + ' taught</span><span class="sp"></span><span>' + pct + '%</span></div><div class="sc-bar"><i style="width:' + pct + '%"></i></div></div>' +
             '<div class="sc-sm">Years ' + esc((s.years || []).join(', ')) + ' · ' + plural((s.subjects || []).length, 'subject') + ' · ' + esc(msOf(s.lastSeenAt) ? 'heard from ' + ago(msOf(s.lastSeenAt)) : 'not heard from yet') + '</div></button>';
-        }).join('') + '</div>' : '<div class="table-empty"><i class="fas fa-school"></i>No partner schools yet.<br>Add the first one to get its connection code.</div>') + '</div>';
+        }).join('') + '</div>' : '<div class="table-empty"><i class="fas fa-school"></i>No partner schools yet.<br>Add the first one to get its connection token.</div>') + '</div>');
+    }
+    function tokens() {
+      var rows = S.tokens.map(tokenRow), old = S.schools.filter(older), is = {
+        current: function (r) { return r.current && !r.gone; }, soon: function (r) { return r.current && !r.gone && r.k.expiresMs - Date.now() <= 30 * DAY; }, expired: function (r) { return r.current && r.gone; }, all: function () { return true; }
+      };
+      return '<div class="panel"><div class="panel-head"><div><h3>Tokens</h3><div class="sub">Every school connects with one token. When it ends, the school is cut off by itself and keeps what it already released.</div></div></div><div class="filter-chips sc-view">' +
+        [['current', 'In use'], ['soon', 'Ending in 30 days'], ['expired', 'Expired'], ['all', 'All, with old ones']].map(function (f) { return '<button type="button" class="chip-btn' + (S.only === f[0] ? ' active' : '') + '" data-only="' + f[0] + '">' + f[1] + ' ' + rows.filter(is[f[0]]).length + '</button>'; }).join('') + '</div>' +
+        (old.length ? '<div class="sc-stack" style="margin-bottom:.9rem">' + old.map(olderNote).join('') + '</div>' : '') + tokenTable(rows.filter(is[S.only])) + '</div>';
     }
 
     /* ---------- one school ---------- */
@@ -88,18 +162,23 @@ var SchoolsAdmin = (function () {
     }
     function detail() {
       var s = school(), mine = pubsFor(s.id), keep = window.scrollY;
-      var tabs = [['overview', 'Overview'], ['content', 'Send content'], ['sent', 'Sent (' + mine.filter(live).length + ')'], ['forms', 'Structure and report form']];
-      el.innerHTML = '<div class="sc-top"><button class="mini-btn" type="button" data-a="back" title="All schools" aria-label="All schools"><i class="fas fa-arrow-left"></i></button><div><h2>' + esc(s.name) + '</h2><div class="sc-row" style="margin-top:.4rem">' + statusTag(s) + '<span class="sc-sm">' + esc([s.location, BOARDS[s.board], 'Years ' + (s.years || []).join(', ')].filter(Boolean).join(' · ')) + '</span></div></div><span class="sp"></span>' +
-        '<div class="sc-row">' + (s.connected ? '<button class="btn btn-ghost btn-sm" type="button" data-a="test"><i class="fas fa-satellite-dish"></i> Test connection</button>' : '<button class="btn btn-primary btn-sm" type="button" data-a="code"><i class="fas fa-key"></i> Connection code</button>') +
+      var tabs = [['overview', 'Overview'], ['content', 'Send content'], ['sent', 'Sent (' + mine.filter(live).length + ')'], ['forms', 'Structure and report form'], ['token', 'Token']];
+      el.innerHTML = '<div class="sc-top"><button class="mini-btn" type="button" data-a="back" title="All schools" aria-label="All schools"><i class="fas fa-arrow-left"></i></button><div><h2>' + esc(s.name) + '</h2><div class="sc-row" style="margin-top:.4rem">' + statusTag(s) + endTag(s) + '<span class="sc-sm">' + esc([s.location, BOARDS[s.board], 'Years ' + (s.years || []).join(', ')].filter(Boolean).join(' · ')) + '</span></div></div><span class="sp"></span>' +
+        '<div class="sc-row">' + (hasToken(s) && tokenOf(s) === 'expired' ? '<button class="btn btn-primary btn-sm" type="button" data-a="renew"><i class="fas fa-rotate"></i> Renew the token</button>' : s.connected ? '<button class="btn btn-ghost btn-sm" type="button" data-a="test"><i class="fas fa-satellite-dish"></i> Test connection</button>' : '<button class="btn btn-primary btn-sm" type="button" data-a="code"><i class="fas fa-key"></i> New token</button>') +
         '<button class="btn btn-ghost btn-sm" type="button" data-a="edit"><i class="fas fa-pen"></i> Edit</button><button class="btn btn-ghost btn-sm" type="button" data-a="suspend"><i class="fas ' + (s.status === 'suspended' ? 'fa-play' : 'fa-pause') + '"></i> ' + (s.status === 'suspended' ? 'Resume' : 'Suspend') + '</button></div></div>' +
         '<div class="subtab-bar" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="subtab-btn' + (S.tab === t[0] ? ' active' : '') + '" aria-selected="' + (S.tab === t[0]) + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="scPane"></div>';
       var pane = el.querySelector('#scPane');
-      ({ overview: overview, content: content, sent: sent, forms: forms })[S.tab](pane, s, mine);
+      ({ overview: overview, content: content, sent: sent, forms: forms, token: tokenPane })[S.tab](pane, s, mine);
       window.scrollTo(0, keep);
     }
     function waiting(p) { p.innerHTML = S.libErr ? '<div class="panel"><div class="table-empty"><i class="fas fa-circle-exclamation"></i>' + esc(S.libErr) + '<br><button class="btn btn-ghost btn-sm" type="button" data-a="reload" style="margin-top:.8rem">Try again</button></div></div>' : '<div class="panel"><div class="table-empty"><i class="fas fa-spinner fa-spin"></i>Reading Paisley’s content for this school…</div></div>'; }
 
-    var ACT = { code: ['Get the code', 'fa-key'], resume: ['Resume', 'fa-play'], retry: ['Send again', 'fa-rotate'], withdraw: ['Withdraw', 'fa-xmark'], structure: ['Send it', 'fa-paper-plane'], reportForm: ['Open', 'fa-file-lines'], publish: ['Send', 'fa-paper-plane'], suggest: ['See what is next', 'fa-arrow-down'], gaps: ['Show', 'fa-list'] };
+    function tokenPane(p, s) {
+      var rows = S.tokens.filter(function (k) { return k.schoolId === s.id; }).map(tokenRow);
+      p.innerHTML = '<div class="panel"><div class="panel-head"><div><h3>Tokens for this school</h3><div class="sub">Changing the end date keeps the connection. A new token replaces the present one, and the school must paste it.</div></div><button class="btn btn-ghost btn-sm" type="button" data-a="code"><i class="fas fa-key"></i> New token</button></div>' + (older(s) ? olderNote(s) : '') + (rows.length || !older(s) ? tokenTable(rows, true) : '') + '</div>';
+    }
+
+    var ACT = { renew: ['Renew', 'fa-rotate'], code: ['Make a token', 'fa-key'], resume: ['Resume', 'fa-play'], retry: ['Send again', 'fa-rotate'], withdraw: ['Withdraw', 'fa-xmark'], structure: ['Send it', 'fa-paper-plane'], reportForm: ['Open', 'fa-file-lines'], publish: ['Send', 'fa-paper-plane'], suggest: ['See what is next', 'fa-arrow-down'], gaps: ['Show', 'fa-list'] };
     function overview(p, s) {
       if (!S.lib) return waiting(p);
       var L = S.lib, sug = L.suggestions, ap = s.autopilot || {};
@@ -175,7 +254,7 @@ var SchoolsAdmin = (function () {
     function report(r) {
       var bits = [];
       if (r.sent) bits.push(plural(r.sent, 'item') + ' delivered.');
-      if (r.waiting) bits.push(plural(r.waiting, 'item') + ' waiting: the school is not connected or is suspended.');
+      if (r.waiting) bits.push(plural(r.waiting, 'item') + ' waiting: the school is not connected, is suspended, or its token has ended.');
       if (r.failed.length) bits.push(plural(r.failed.length, 'item') + ' not delivered (' + r.failed[0].error + '). Paisley will keep trying.');
       (r.skipped || []).forEach(function (x) { bits.push('Not sent: ' + (x.title || 'an item') + ', ' + x.reason + '.'); });
       if (r.sent && bits.length === 1) toast(bits[0]); else PaisleyUI.alert(bits.join('\n') || 'Nothing to send.', { title: 'Sending', type: r.failed.length || r.waiting ? 'warning' : 'info' });
@@ -205,8 +284,27 @@ var SchoolsAdmin = (function () {
       var f = o.querySelector('input,textarea,button.btn'); if (f) f.focus();
       return { el: o, close: close };
     }
-    function showCode(name, code) {
-      var d = dialog('Connection code for ' + name, '<p style="font-size:.88rem;line-height:1.6;margin-bottom:.9rem">Give this to the school’s administrator privately. They paste it in their own system under <b>Paisley Studio</b>. It is shown <b>only now</b>; if it is lost, make a new one, which also cuts the old connection.</p><div class="sc-code" tabindex="0">' + esc(code) + '</div>',
+    /* a new token, or a new end date for the one in use */
+    function askTerm(s, renew) {
+      var cur = renew && s.tokenExpiresMs || 0, from = Math.max(Date.now(), cur);
+      var d = dialog(renew ? 'Token for ' + s.name : 'New token for ' + s.name, '<p style="font-size:.86rem;line-height:1.6;margin-bottom:.9rem">' + (renew ? (cur > Date.now() ? 'It ends ' + esc(dayTime(cur)) + '. Time you add is counted from then; choose Until a date to set any other end.' : cur ? 'It ended ' + esc(dayTime(cur)) + '. Time is counted from now.' : 'It has no end date yet. Time is counted from now.') + ' The school does not need to do anything.' : s.connected || s.tokenId ? 'The token in use stops at once, and the school connects again with the new one. To give more time without that, use Change end date.' : 'The time starts now.') + '</p><div class="form-grid">' +
+        termFields(renew ? 'Add' : 'How long it lasts') + '<div class="form-field full"><label for="scTn">Note (optional)</label><input id="scTn" maxlength="200" placeholder="e.g. invoice or payment reference"></div></div>',
+        '<button class="btn btn-ghost btn-sm" type="button" data-x>Cancel</button><button class="btn btn-primary btn-sm" type="button" data-save>' + (renew ? 'Save' : 'Make the token') + '</button>');
+      var read = termWire(d.el, from);
+      d.el.querySelector('[data-save]').onclick = function () {
+        busy(this, call({ action: renew ? 'renew' : 'code', schoolId: s.id, term: read(), note: d.el.querySelector('#scTn').value })).then(function (r) {
+          d.close(); if (renew) toast('The token now ends ' + dayTime(r.expiresMs) + '.' + (r.told || !s.connected ? '' : ' The school will see it at its next check.')); else showCode(s.name, r.code, r.expiresMs);
+          if (S.id === s.id) loadLib();
+        }, function () { });
+      };
+    }
+    function revoke(s, b) {
+      return PaisleyUI.confirm('The school is disconnected for good and gets nothing new. It keeps what it already released to its teachers. To connect again it needs a new token.', { title: 'End the token of ' + s.name + ' now?', confirmLabel: 'End it now', danger: true }).then(function (ok) {
+        if (ok) return busy(b, call({ action: 'revoke', schoolId: s.id })).then(function () { toast('The token has ended.'); if (S.id === s.id) return loadLib(); }, function () { });
+      });
+    }
+    function showCode(name, code, ends) {
+      var d = dialog('Connection token for ' + name, '<p style="font-size:.88rem;line-height:1.6;margin-bottom:.9rem">Give this to the school’s administrator privately. They paste it in their own system under <b>Paisley Studio</b>. It is shown <b>only now</b>; if it is lost, make a new one, which also cuts the old connection. It ends <b>' + esc(dayTime(ends)) + '</b>.</p><div class="sc-code" tabindex="0">' + esc(code) + '</div>',
         '<button class="btn btn-ghost btn-sm" type="button" data-x>Done</button><button class="btn btn-primary btn-sm" type="button" data-copy><i class="fas fa-copy"></i> Copy</button>');
       d.el.querySelector('[data-copy]').onclick = function () { navigator.clipboard.writeText(code).then(function () { toast('Copied.'); }, function () { toast('Select the code and copy it.', 'warning'); }); };
     }
@@ -218,18 +316,21 @@ var SchoolsAdmin = (function () {
         '<div class="form-field full"><label>Years taught</label><div class="sc-opts">' + [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(function (y) { return '<label><input type="checkbox" data-y="' + y + '"' + ((s.years || []).indexOf(y) !== -1 ? ' checked' : '') + '>Year ' + y + '</label>'; }).join('') + '</div></div>' +
         '<div class="form-field full"><label>Subjects</label><div class="sc-opts">' + subjects().map(function (x) { return '<label><input type="checkbox" data-s="' + x.id + '"' + ((s.subjects || []).indexOf(x.id) !== -1 ? ' checked' : '') + '>' + esc(x.name) + '</label>'; }).join('') + '</div></div>' +
         '<div class="form-field"><label for="scBoard">Exam board</label><select id="scBoard">' + Object.keys(BOARDS).map(function (b) { return '<option value="' + b + '"' + (s.board === b ? ' selected' : '') + '>' + BOARDS[b] + '</option>'; }).join('') + '</select></div><div class="form-field"><label for="scScale">Grades</label><select id="scScale"><option value="letters">A* to U</option><option value="numbers"' + (s.scale === 'numbers' ? ' selected' : '') + '>9 to 1</option></select></div>' +
-        '<div class="form-field full"><label for="scNotes">Private notes</label><textarea id="scNotes" maxlength="1000">' + esc(s.notes || '') + '</textarea></div></div>',
-        '<button class="btn btn-ghost btn-sm" type="button" data-x>Cancel</button><button class="btn btn-primary btn-sm" type="button" data-save>' + (isNew ? 'Add and get the code' : 'Save') + '</button>');
+        '<div class="form-field full"><label for="scNotes">Private notes</label><textarea id="scNotes" maxlength="1000">' + esc(s.notes || '') + '</textarea></div>' + (isNew ? termFields('How long its token lasts') : '') + '</div>',
+        '<button class="btn btn-ghost btn-sm" type="button" data-x>Cancel</button><button class="btn btn-primary btn-sm" type="button" data-save>' + (isNew ? 'Add and get the token' : 'Save') + '</button>');
+      var term = isNew && termWire(d.el, Date.now());
       function v(id) { return d.el.querySelector('#' + id).value; }
       function ticks(sel, k) { return Array.prototype.map.call(d.el.querySelectorAll(sel + ':checked'), function (i) { return i.dataset[k]; }); }
       d.el.querySelector('[data-save]').onclick = function () {
         var subs = ticks('[data-s]', 's');
-        busy(this, call({ action: 'save', schoolId: s.id || '', school: { name: v('scName'), location: v('scLoc'), contactName: v('scCn'), contactEmail: v('scCe'), contactPhone: v('scCp'), notes: v('scNotes'), board: v('scBoard'), scale: v('scScale'), years: ticks('[data-y]', 'y').map(Number), subjects: subs, subjectNames: subs.map(function (id) { return { id: id, name: subjectName(id) }; }), autopilot: s.autopilot } }))
-          .then(function (r) { d.close(); if (r.code) { open(r.id); showCode(v('scName'), r.code); } else { toast('Saved.'); S.lib = null; loadLib(); } }, function () { });
+        busy(this, call({ action: 'save', schoolId: s.id || '', term: term ? term() : undefined, school: { name: v('scName'), location: v('scLoc'), contactName: v('scCn'), contactEmail: v('scCe'), contactPhone: v('scCp'), notes: v('scNotes'), board: v('scBoard'), scale: v('scScale'), years: ticks('[data-y]', 'y').map(Number), subjects: subs, subjectNames: subs.map(function (id) { return { id: id, name: subjectName(id) }; }), autopilot: s.autopilot } }))
+          .then(function (r) { d.close(); if (r.code) { open(r.id); showCode(v('scName'), r.code, r.expiresMs); } else { toast('Saved.'); S.lib = null; loadLib(); } }, function () { });
       };
     }
 
     el.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-view2],[data-only]'); if (c) { if (c.dataset.view2) S.view = c.dataset.view2; else S.only = c.dataset.only; paint(); return; }
+      var k = e.target.closest('[data-tok]'); if (k) { var ks = S.schools.filter(function (x) { return x.id === k.closest('[data-sid]').dataset.sid; })[0]; if (k.dataset.tok === 'renew') askTerm(ks, true); else revoke(ks, k); return; }
       var o = e.target.closest('[data-open]'); if (o) { open(o.dataset.open); return; }
       var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.dataset.tab; paint(); return; }
       var w = e.target.closest('[data-withdraw]'); if (w) { withdraw([w.dataset.withdraw], w); return; }
@@ -240,7 +341,7 @@ var SchoolsAdmin = (function () {
         if (x.action === 'publish') send(x.keys, ins); else if (x.action === 'withdraw') withdraw(x.ids, ins); else if (x.action === 'structure') pack('structure', null, ins);
         else if (x.action === 'reportForm') { S.tab = 'forms'; paint(); } else if (x.action === 'suggest') document.getElementById('scNext').scrollIntoView({ behavior: 'smooth' });
         else if (x.action === 'gaps') PaisleyUI.alert(x.gaps.map(function (q) { return subjectName(q.subjectId) + ', Year ' + q.year; }).join('\n'), { title: 'Nothing published yet', type: 'info' });
-        else act({ code: 'code', resume: 'suspend', retry: 'retry' }[x.action], ins);
+        else act({ renew: 'renew', code: 'code', resume: 'suspend', retry: 'retry' }[x.action], ins);
         return;
       }
       var b = e.target.closest('button[data-a]'); if (b) act(b.dataset.a, b);
@@ -259,7 +360,8 @@ var SchoolsAdmin = (function () {
       if (a === 'sendstructure') return pack('structure', null, b);
       if (a === 'sendform') { var sec = {}; el.querySelectorAll('[data-sec]').forEach(function (i) { sec[i.dataset.sec] = i.checked; }); return pack('reportForm', { title: el.querySelector('#rfTitle').value, subjectHeading: el.querySelector('#rfHead').value, note: el.querySelector('#rfNote').value, sections: sec }, b); }
       if (a === 'test') return busy(b, call({ action: 'test', schoolId: s.id })).then(function (r) { if (r.ok) toast('Connected. The school answered in ' + (r.ms / 1000).toFixed(1) + ' s and holds ' + plural(r.received, 'item') + '.'); else PaisleyUI.alert('No answer: ' + r.error + '.', { type: 'error', title: 'Not connected' }); }, function () { });
-      if (a === 'code') return (s.connected || s.codeAt ? PaisleyUI.confirm('Any earlier code stops working and the school must connect again with the new one.', { title: 'Make a new connection code?', confirmLabel: 'Make a code' }) : Promise.resolve(true)).then(function (ok) { if (ok) return busy(b, call({ action: 'code', schoolId: s.id })).then(function (r) { showCode(s.name, r.code); loadLib(); }, function () { }); });
+      if (a === 'code') return askTerm(s);
+      if (a === 'renew') return askTerm(s, true);
       if (a === 'suspend') {
         var on = s.status === 'suspended';
         return (on ? Promise.resolve(true) : PaisleyUI.confirm('Deliveries stop, and the school’s teachers cannot open Paisley’s lessons or files until you resume. Nothing is deleted.', { title: 'Suspend ' + s.name + '?', confirmLabel: 'Suspend', danger: true })).then(function (ok) { if (ok) return busy(b, call({ action: 'status', schoolId: s.id, status: on ? 'active' : 'suspended' })).then(function (r) { toast(on ? 'Resumed.' : r.told ? 'Suspended.' : 'Suspended. The school will be told when it can be reached.'); return loadLib(); }, function () { }); });
@@ -282,7 +384,7 @@ var SchoolsAdmin = (function () {
       }
     });
     paint();
-    return { destroy: function () { if (unsubPubs) unsubPubs(); } };
+    return { destroy: function () { if (unsubPubs) unsubPubs(); if (unsubTokens) unsubTokens(); } };
   }
   return { mount: mount };
 })();

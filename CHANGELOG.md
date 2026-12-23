@@ -1,3 +1,13 @@
+# School tokens with an end date (2026-12-23)
+
+- **Every token has an end**: 3 or 6 months, 1, 2, 5 or 10 years, any other length, or an exact date and time (Nairobi). Chosen when a school is added or a new token is made.
+- **Schools > Tokens** lists all of them (in use, ending in 30 days, expired, old ones), each with its reference, length, who made it, end date, changes and a payment note; the same list for one school is under its Token tab. The secret is never kept there.
+- **Change end date / Renew** keeps the connection: the school pastes nothing. Added time counts from the present end, or from now if it has passed. **End now** stops a token for good; **New token** replaces it.
+- **On the end date** `schoolGateway` refuses every message, deliveries and autopilot stop, and the school's own system stops too. The school keeps what it already released; in the last 30 days it saves the files its teachers were given but had not opened.
+- Tokens made before this have no end date and keep working; the desk is asked to set one.
+- Data: `schoolTokens/{id}` (admins read, functions write); `schools.tokenId/tokenRef/tokenExpiresMs`. The end date travels with `hello`, `sync` and `status`.
+- Tests: `functions/test/schools.test.js` (10); expiry, renewal and ending are tested between the two real back ends in the Muguku project. Deploy: Paisley functions, rules, hosting, then the school's functions.
+
 # Job applications for Careers (2026-12-23)
 
 - **Applying**: every job has its own form at `/careers/apply?job=ID` (`careers.html`, `js/careers.js`): contact, teaching background, why this job, the job's own questions, CV and certificate. `/careers/apply` alone is a general application. Careers no longer sends anyone to `teach-with-us`; old `?job=` links are forwarded.

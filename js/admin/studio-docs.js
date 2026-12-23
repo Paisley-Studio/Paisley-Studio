@@ -277,14 +277,15 @@
     { id: 'schools', icon: 'fa-school', title: 'Partner schools and careers', lead: 'Other schools teach Paisley\'s content from their own systems.',
       body: function () {
         return table(['Step', 'What happens'], [
-          ['Sign the school', 'Schools > Add a school: its Years, subjects, board and grading. You get a connection code, shown once. The school\'s administrator pastes it into their own system.'],
+          ['Sign the school', 'Schools > Add a school: its Years, subjects, board and grading. Choose how long its token lasts: 3 or 6 months, 1, 2, 5 or 10 years, any other length, or an exact date. The token is shown once. The school\'s administrator pastes it into their own system.'],
           ['Send', 'Send the class structure and report form first, then lessons, homework, exams and resources. Suggested next follows Paisley\'s topic order; Autopilot sends it by itself when switched on.'],
           ['The school releases', 'Its administrator releases what arrived to the teachers of each class.'],
           ['Follow', 'Progress by class shows lessons taught and how long the rest will last. Only counts and dates come back.'],
+          ['Tokens', 'Schools > Tokens lists every school\'s token: when it was made, when it ends and its status. Change the end date at any time, and the school does nothing. On the end date the school is disconnected by itself: it keeps what it already released to teachers and gets nothing new until you renew. End now stops a token for good.'],
           ['Suspend', 'Stops delivery and closes the files until you resume.'],
           ['Careers', 'Post tutor jobs under Careers, with your own questions if you like. People apply on the careers page. The Applicants tab has every answer and the CV: move someone to a new stage, email them, add notes. Marking someone Hired takes a position, and the last one marks the job filled.']
         ]) +
-        note('The connection secret is in ' + code('schoolSecrets') + ', which no browser can read. A new code disconnects the old one.', 'fa-circle-info');
+        note('The connection secret is in ' + code('schoolSecrets') + ', which no browser can read. A new token disconnects the old one.', 'fa-circle-info');
       } },
     { id: 'devmode', icon: 'fa-screwdriver-wrench', title: 'Developer mode', lead: 'Two switches for working on the live system safely.',
       body: function () {
