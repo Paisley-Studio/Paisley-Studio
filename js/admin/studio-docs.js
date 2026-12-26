@@ -140,6 +140,7 @@
     { id: 'selfled', icon: 'fa-compass', title: 'Self-Led Students', lead: 'A programme of its own: the same school work, sent by the Studio Desk.',
       body: function () {
         return steps([
+          ['Find a student', 'Students are grouped by Year; press a Year to fold it. Press Active, Not signed in yet or Suspended to see only those. <b>More</b> on a student has Resend invitation and Suspend.'],
           ['Admit', 'Self-Led Students > Students > Admit. The student (and a parent, if you add one) gets an invitation and chooses a password.'],
           ['Send work', 'Classroom & Homework > Send work lists the school’s lessons, homework and exams. Tick what they should get. “Post to All” elsewhere never reaches them.'],
           ['Mark', 'Homework & marking and Exams & marking show their hand-ins. Posted content has <b>Take back</b>, which removes an item from self-led students only.'],

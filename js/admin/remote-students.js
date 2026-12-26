@@ -65,18 +65,61 @@
     return '<span class="badge ' + cls + '">' + esc(s || 'Pending') + '</span>';
   }
   function guardians(s) { return (s.guardians && s.guardians.length ? s.guardians : (s.guardianEmail ? [{ name: s.guardianName, email: s.guardianEmail, phone: s.guardianPhone }] : [])); }
+  /* Same look as the admin Classroom: folding group bars, cards from PaisleyExamCards (work-helpers.js). */
+  function style() {
+    if (document.getElementById('rs-style')) return;
+    var st = document.createElement('style'); st.id = 'rs-style';
+    st.textContent = [
+      '.rs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-bottom:.9rem}',
+      '.rs-stat{display:flex;align-items:center;gap:.7rem;padding:.7rem .9rem;border:1.5px solid var(--line,rgba(38,51,49,.1));border-radius:12px;background:var(--surface,#fff);font:inherit;color:inherit;text-align:left;cursor:pointer}',
+      '.rs-stat:hover,.rs-stat.on{border-color:var(--brand,#55BFB3)}.rs-stat.on{background:var(--sage,#E5F2EF)}',
+      '.rs-stat b{font-size:1.25rem;line-height:1;color:var(--brand-deep,#245F5A);min-width:1.4rem}',
+      '.rs-stat span{font-size:.8rem;font-weight:700;color:var(--muted,#5A6E6A)}',
+      '.rs-find{display:grid;grid-template-columns:minmax(200px,1fr) auto auto;gap:.6rem;margin-bottom:1rem}',
+      '.cr-filters.rs-find input,.cr-filters.rs-find select{width:100%;min-width:0}',
+      '.rs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:.6rem;padding:.6rem}',
+      '.rs-cards .wx-card{padding:.8rem .9rem;gap:.55rem;border-radius:12px;align-content:start}',
+      '.rs-cards.rs-one{grid-template-columns:minmax(0,1fr)}',
+      '.rs-cards .wx-actions{padding-top:.55rem}.rs-cards .wx-main:empty{display:none}.rs-cards .wx-actions:not(:has(.cr-btn)){display:none}',
+      '.rs-cards .wx-num{width:2.3rem;height:2.3rem;padding:0}',
+      '.rs-cards .wx-head{flex-wrap:nowrap}.rs-cards .wx-lead,.rs-cards .wx-title{flex:1 1 0}.rs-cards .wx-state{flex:0 0 auto}',
+      '.rs-cards .wx-title small{overflow-wrap:anywhere}',
+      '.rs-cards .wx-aud{align-items:flex-start;align-content:start}',
+      '.rs-subs{display:flex;flex-wrap:wrap;gap:.3rem}',
+      '.rs-subs span{background:var(--paper,#F1F9F7);border:1px solid var(--line,rgba(38,51,49,.08));border-radius:7px;padding:.16rem .5rem;font-size:.74rem;font-weight:700;color:var(--brand-deep,#245F5A)}',
+      '.rs-kids{display:grid;gap:.4rem;width:100%}',
+      '.rs-kid{display:flex;align-items:center;gap:.6rem;background:var(--paper,#F1F9F7);border-radius:10px;padding:.4rem .4rem .4rem .7rem;font-size:.84rem;font-weight:700}',
+      '.wx-aud .rs-kid details{flex:0 0 auto}.rs-kid .wx-more>summary{width:auto}',
+      '.rs-kid>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.rs-kid small{display:block;font-weight:500;color:var(--muted,#5A6E6A);font-size:.72rem}',
+      '.rs-quote{font-size:.84rem;line-height:1.5;overflow-wrap:anywhere;width:100%}',
+      '.rs-row{flex-wrap:nowrap}.rs-row .wx-icon{width:2rem;height:2rem}.rs-row .badge{flex:0 0 auto}',
+      '.rs-ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.45rem}',
+      '.rs-ticks label{display:flex;align-items:center;gap:.5rem;padding:.5rem .65rem;border:1.5px solid var(--line,rgba(38,51,49,.12));border-radius:10px;font-size:.84rem;font-weight:600;cursor:pointer}',
+      '.rs-ticks label:has(input:checked){border-color:var(--brand,#55BFB3);background:var(--sage,#E5F2EF);color:var(--brand-deep,#245F5A)}',
+      '.rs-ticks input{accent-color:var(--brand-deep,#245F5A);width:16px;height:16px;margin:0;flex:0 0 auto}',
+      '.rs-seg{display:inline-flex;flex-wrap:wrap;gap:.2rem;padding:.25rem;border-radius:12px;background:var(--sage,#E5F2EF);margin-bottom:1rem;max-width:100%}',
+      '.rs-seg .cr-btn{border-color:transparent;background:transparent}.rs-seg .cr-btn.on{background:var(--surface,#fff);border-color:var(--line,rgba(38,51,49,.1))}',
+      '@media (max-width:640px){.rs-stats{grid-template-columns:1fr 1fr}.rs-find{grid-template-columns:1fr 1fr}.rs-find input{grid-column:1/-1}.rs-cards .wx-head{flex-wrap:wrap}.rs-cards .wx-lead{flex:1 1 215px}.rs-cards .wx-menu{left:auto;right:0;width:auto;min-width:215px}.rs-row{flex-wrap:wrap}.rs-cards{padding:.5rem}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function initials(n) { var w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+  function lead(n) { return '<span class="wx-num" aria-hidden="true">' + esc(initials(n)) + '</span>'; }
+  function chips(names, none) { return '<span class="rs-subs">' + (names.length ? names : [none]).map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</span>'; }
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function toast(el, msg, bad) { if (el) { el.textContent = msg; el.style.color = bad ? 'var(--error,#E74C3C)' : 'var(--brand-deep,#245F5A)'; } }
   function errMsg(e) { return (e && (e.message || e.code)) ? String(e.message || e.code).replace(/^.*?:\s*/, '') : 'Something went wrong.'; }
 
   function mount(root, opts) {
-    CU.injectStyle(); WH.injectStyle();
+    CU.injectStyle(); WH.injectStyle(); style();
+    var XC = global.PaisleyExamCards; XC.style();
     root.classList.add('cr-root');
     var K = KINDS[opts.kind] || KINDS.remote, selfled = K.type === 'selfled', rcView = null;
     var S = {
       requests: [], tutors: [], unsubReq: null,
       tab: 'students', dsub: selfled ? 'send' : 'classwork',
       students: [], links: [], parents: {}, loaded: false,
-      q: '', status: 'all', ks: 'all', sort: 'newest', page: 1, size: 10, unsub: null
+      q: '', status: 'all', ks: 'all', sort: 'ks', page: 1, size: 25, folded: {}, unsub: null
     };
 
     /* ---------------- data ---------------- */
@@ -153,10 +196,19 @@
         return true;
       });
       var by = { name: function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); },
-        ks: function (a, b) { return String(a.keyStage || '').localeCompare(String(b.keyStage || '')) || (a.year || 0) - (b.year || 0); },
+        ks: function (a, b) { return groupOf(a).localeCompare(groupOf(b), 'en', { numeric: true }) || by.name(a, b); },
         newest: function (a, b) { return ts(b.createdAt) - ts(a.createdAt); },
         login: function (a, b) { return ts(b.lastLoginAt) - ts(a.lastLoginAt); } };
       return list.sort(by[S.sort] || by.newest);
+    }
+    function groupOf(s) { return String(s.keyStage || 'zz') + '|' + (s.year || ''); }
+    function classLine(s) { return [CU.ksShort(s.keyStage || ''), s.year ? 'Year ' + s.year : ''].filter(Boolean).join(' · '); }
+    function stateBadge(s) { return s.status === 'Active' && !s.lastLoginAt ? '<span class="badge b-pending">Not signed in yet</span>' : statusBadge(s.status); }
+    /* A folding bar with its content, like a topic in the Classroom. */
+    function group(key, title, small, inner, right) {
+      var shut = !!S.folded[key];
+      return '<div class="cr-topic"><div class="cr-topic-head"><span class="t" data-a="fold" data-id="' + esc(key) + '" role="button" tabindex="0" aria-expanded="' + !shut + '"><i class="fas fa-chevron-' + (shut ? 'right' : 'down') + '" style="font-size:.7rem;margin-right:.4rem"></i>' +
+        esc(title) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span>' + (right || '') + '</div>' + (shut ? '' : inner) + '</div>';
     }
     function accountState(s) { return s.status === 'Suspended' ? 'Suspended' : (s.lastLoginAt ? 'Activated' : 'Invited — not yet signed in'); }
 
@@ -167,35 +219,51 @@
       var n = function (f) { return all.filter(f).length; };
       var h = '<div class="cr-bar"><div><h3>' + K.Word + ' students</h3><div class="cr-sub">' + (selfled ? 'They work at their own pace on what you send them. No live classes and no timetable.' : 'Admit and manage students who learn through the Remote Student portal.') + '</div></div>' +
         '<button type="button" class="cr-btn primary" data-a="admit"><i class="fas fa-user-plus"></i> Admit ' + K.word + ' student</button></div>' +
-        '<div class="cr-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:1rem">' +
-        [['Total', all.length], ['Active', n(function (s) { return s.status === 'Active'; })], ['Invited, not signed in', n(function (s) { return s.status === 'Active' && !s.lastLoginAt; })], ['Suspended', n(function (s) { return s.status === 'Suspended'; })]].map(function (x) {
-          return '<div class="cr-panel" style="margin:0;padding:.8rem 1rem"><div style="font-size:1.4rem;font-weight:800;color:var(--brand-deep)">' + x[1] + '</div><div class="cr-note">' + x[0] + '</div></div>';
+        '<div class="rs-stats">' +
+        [['all', 'All students', all.length], ['Active', 'Active', n(function (s) { return s.status === 'Active'; })], ['Invited', 'Not signed in yet', n(function (s) { return s.status === 'Active' && !s.lastLoginAt; })], ['Suspended', 'Suspended', n(function (s) { return s.status === 'Suspended'; })]].map(function (x) {
+          return '<button type="button" class="rs-stat' + (S.status === x[0] ? ' on' : '') + '" aria-pressed="' + (S.status === x[0]) + '" data-a="fstat" data-id="' + x[0] + '"><b>' + x[2] + '</b><span>' + x[1] + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="cr-filters"><input type="search" data-f="q" placeholder="Search name, email, parent, subject…" value="' + esc(S.q) + '" aria-label="Search ' + K.word + ' students" style="min-width:230px">' +
-        sel('status', S.status, [['all', 'All statuses'], ['Active', 'Active'], ['Invited', 'Invited, not signed in'], ['Suspended', 'Suspended']]) +
+        '<div class="cr-filters rs-find"><input type="search" data-f="q" placeholder="Search name, email, parent or subject" value="' + esc(S.q) + '" aria-label="Search ' + K.word + ' students">' +
         sel('ks', S.ks, [['all', 'All Key Stages']].concat(CU.KEY_STAGES.map(function (k) { return [k, CU.ksShort(k)]; }))) +
-        sel('sort', S.sort, [['newest', 'Newest first'], ['name', 'Name A–Z'], ['ks', 'Key Stage / Year'], ['login', 'Last sign-in']]) + '</div>';
-      if (!rows.length) h += '<div class="cr-panel"><div class="cr-empty">' + (all.length ? 'No ' + K.word + ' students match these filters.' : 'No ' + K.word + ' students yet. Use “Admit ' + K.word + ' student” to add the first one.') + '</div></div>';
+        sel('sort', S.sort, [['ks', 'Arrange by Year'], ['name', 'Name A–Z'], ['newest', 'Newest first'], ['login', 'Last sign-in']]) + '</div>';
+      if (!rows.length) h += '<div class="cr-panel"><div class="cr-empty">' + (all.length ? 'No ' + K.word + ' students match. Clear the search or choose “All students”.' : 'No ' + K.word + ' students yet. Use “Admit ' + K.word + ' student” to add the first one.') + '</div></div>';
       else {
-        h += '<div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Student</th><th>Key Stage</th><th>Subjects</th>' + (selfled ? '<th>Tutors</th>' : '') + '<th>Parents / guardians</th><th>Account</th><th></th></tr></thead><tbody>' + rows.map(function (s) {
-          var ps = parentsOf(s.id);
-          return '<tr><td><b>' + esc(s.name) + '</b><div class="cr-note">' + esc(s.email || '') + (s.phone ? ' · ' + esc(s.phone) : '') + '</div></td>' +
-            '<td>' + esc(CU.ksShort(s.keyStage)) + '<div class="cr-note">' + (s.year ? 'Year ' + esc(s.year) : '') + '</div></td>' +
-            '<td>' + (lmzSubjectLabels(s.subjects).length ? esc(lmzSubjectLabels(s.subjects).join(', ')) : '<span class="cr-note">None</span>') + '</td>' +
-            (selfled ? '<td>' + (tutorNames(s).length ? esc(tutorNames(s).join(', ')) : '<span class="cr-note">On request</span>') + '</td>' : '') +
-            '<td>' + (ps.length ? ps.map(function (p) { return esc(p.name || p.email); }).join('<br>') : esc(guardians(s).map(function (g) { return g.name || g.email; }).join(', ') || '—') + '<div class="cr-note">no portal account yet</div>') + '</td>' +
-            '<td>' + statusBadge(s.status) + '<div class="cr-note">' + esc(accountState(s)) + '</div></td>' +
-            '<td><div class="cr-actions"><button type="button" class="cr-btn sm primary" data-a="view" data-id="' + esc(s.id) + '"><i class="fas fa-eye"></i> Profile</button>' +
-            '<button type="button" class="cr-btn sm" data-a="edit" data-id="' + esc(s.id) + '"><i class="fas fa-pen"></i></button>' +
-            (s.status === 'Suspended'
-              ? '<button type="button" class="cr-btn sm" data-a="reactivate" data-id="' + esc(s.id) + '"><i class="fas fa-user-check"></i> Reactivate</button>'
-              : '<button type="button" class="cr-btn sm danger" data-a="suspend" data-id="' + esc(s.id) + '"><i class="fas fa-user-slash"></i> Suspend</button>') + '</div></td></tr>';
-        }).join('') + '</tbody></table></div>' +
-          '<div class="cr-bar" style="margin-top:.7rem"><span class="cr-note">' + list.length + ' record' + (list.length === 1 ? '' : 's') + ' · page ' + S.page + ' of ' + pages + '</span><div class="cr-actions">' +
-          '<select data-f="size" aria-label="Rows per page">' + PAGE_SIZES.map(function (z) { return '<option value="' + z + '"' + (z === S.size ? ' selected' : '') + '>' + z + ' per page</option>'; }).join('') + '</select>' +
-          '<button type="button" class="cr-btn sm" data-a="prev"' + (S.page <= 1 ? ' disabled' : '') + '>Previous</button><button type="button" class="cr-btn sm" data-a="next"' + (S.page >= pages ? ' disabled' : '') + '>Next</button></div></div>';
+        var cards = function (list2) { return '<div class="rs-cards rs-one">' + list2.map(studentCard).join('') + '</div>'; };
+        if (S.sort === 'ks') {
+          var seen = [], by = {};
+          rows.forEach(function (s) { var g = groupOf(s); if (!by[g]) { by[g] = []; seen.push(g); } by[g].push(s); });
+          h += seen.map(function (g) {
+            var f = by[g][0], total = list.filter(function (s) { return groupOf(s) === g; }).length;
+            return group('stu|' + g, f.year ? 'Year ' + f.year : (CU.ksShort(f.keyStage || '') || 'No Year set'), (f.year ? CU.ksShort(f.keyStage || '') + ' · ' : '') + count(total, 'student'), cards(by[g]));
+          }).join('');
+        } else h += '<div class="cr-topic">' + cards(rows) + '</div>';
+        if (list.length > PAGE_SIZES[0]) h += '<div class="cr-bar" style="margin-top:.7rem"><span class="cr-note">' + count(list.length, 'student') + ' · page ' + S.page + ' of ' + pages + '</span><div class="cr-actions cr-filters" style="margin:0">' +
+          '<select data-f="size" aria-label="Students per page">' + PAGE_SIZES.map(function (z) { return '<option value="' + z + '"' + (z === S.size ? ' selected' : '') + '>' + z + ' per page</option>'; }).join('') + '</select>' +
+          '<button type="button" class="cr-btn" data-a="prev"' + (S.page <= 1 ? ' disabled' : '') + '>Previous</button><button type="button" class="cr-btn" data-a="next"' + (S.page >= pages ? ' disabled' : '') + '>Next</button></div></div>';
       }
       body.innerHTML = h;
+    }
+    function studentCard(s) {
+      var ps = parentsOf(s.id), names = ps.length ? ps.map(function (p) { return p.name || p.email; }) : guardians(s).map(function (g) { return g.name || g.email; });
+      var tutors = tutorNames(s);
+      return XC.card({
+        title: s.name, sub: [s.email, s.phone].filter(Boolean).join(' · '), lead: lead(s.name), state: stateBadge(s),
+        meta: [S.sort === 'ks' ? null : ['fa-graduation-cap', 'Class', classLine(s) || 'Not set'],
+          ['fa-people-roof', names.length > 1 ? 'Parents' : 'Parent', (names.join(', ') || 'None') + (names.length && !ps.length ? ' (no portal account yet)' : '')],
+          selfled || tutors.length ? ['fa-chalkboard-user', tutors.length > 1 ? 'Tutors' : 'Tutor', tutors.join(', ') || 'On request'] : null,
+          s.lastLoginAt ? ['fa-clock', 'Last sign-in', CU.fmtDate(s.lastLoginAt)] : null],
+        given: chips(lmzSubjectLabels(s.subjects).slice().sort(), 'No subjects chosen'),
+        main: ['<button type="button" class="cr-btn sm primary" data-a="view" data-id="' + esc(s.id) + '"><i class="fas fa-user"></i> Open profile</button>'],
+        side: ['<button type="button" class="cr-btn sm" data-a="edit" data-id="' + esc(s.id) + '"><i class="fas fa-pen"></i> Edit</button>'],
+        more: [s.status === 'Suspended' ? '' : XC.item('invite', s.id, 'fa-envelope', 'Resend invitation'), s.status === 'Suspended' ? '' : XC.item('', '', '', '', 'hr'),
+          s.status === 'Suspended' ? XC.item('reactivate', s.id, 'fa-user-check', 'Reactivate') : XC.item('suspend', s.id, 'fa-user-slash', 'Suspend', 'danger')]
+      });
+    }
+    async function invite(s) {
+      var ok = await CU.confirmModal({ title: 'Resend invitation', confirmLabel: 'Send', message: 'Email <b>' + esc(s.name) + '</b> a new sign-in invitation at ' + esc(s.email || '') + '?' });
+      if (!ok) return;
+      try { var r = await fetchAction(K.invite, { studentId: s.id }); alert(r.inviteSent ? 'Invitation sent to ' + s.email + '.' : 'Could not send the email. Check the SMTP settings.'); }
+      catch (e) { alert('Could not send: ' + errMsg(e)); }
     }
     function sel(key, cur, pairs) {
       return '<select data-f="' + key + '" aria-label="' + esc(key) + '">' + pairs.map(function (p) { return '<option value="' + esc(p[0]) + '"' + (String(cur) === String(p[0]) ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>';
@@ -204,7 +272,7 @@
     /* ---- admit / edit ---- */
     function subjectChecks(ks, chosen) {
       return lmzSubjectsForKeyStage(ks).map(function (s) {
-        return '<label style="display:inline-flex;gap:.35rem;margin:0 .8rem .3rem 0;font-size:.84rem"><input type="checkbox" value="' + esc(s.id) + '"' + (chosen.indexOf(s.id) !== -1 ? ' checked' : '') + '> ' + esc(s.name) + '</label>';
+        return '<label><input type="checkbox" value="' + esc(s.id) + '"' + (chosen.indexOf(s.id) !== -1 ? ' checked' : '') + '> ' + esc(s.name) + '</label>';
       }).join('');
     }
     function guardianBlock(i, g) {
@@ -228,7 +296,7 @@
         '<div class="cr-field"><label for="rsPhone">Student phone (optional)</label><input type="text" id="rsPhone" maxlength="40" value="' + esc(s ? s.phone || '' : '') + '"></div>' +
         '<div class="cr-row2"><div class="cr-field"><label for="rsKs">Key Stage</label><select id="rsKs">' + CU.KEY_STAGES.map(function (k) { return '<option value="' + esc(k) + '"' + (k === ks0 ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>' +
         '<div class="cr-field"><label for="rsYear">Year</label><select id="rsYear"></select></div></div>' +
-        '<div class="cr-field"><label>Subjects</label><div id="rsSubjects"></div></div>' +
+        '<div class="cr-field"><label>Subjects</label><div id="rsSubjects" class="rs-ticks"></div></div>' +
         (s ? '<div id="rsBoards"></div>' : '') +
         (s ? '' : '<h4 style="margin:.6rem 0;font-size:.8rem;color:var(--brand-deep)">Parents / guardians (at least one)</h4>' + guardianBlock(0) + '<details><summary class="cr-note" style="cursor:pointer">Add a second parent / guardian</summary>' + guardianBlock(1) + '</details>');
       var ks = m.body.querySelector('#rsKs'), yr = m.body.querySelector('#rsYear'), sb = m.body.querySelector('#rsSubjects');
@@ -352,7 +420,7 @@
       var ps = parentsOf(s.id);
       m.body.innerHTML = '<div class="cr-panel"><div class="cr-row2"><div><b>Email</b><div class="cr-note">' + esc(s.email || '—') + '</div><b>Phone</b><div class="cr-note">' + esc(s.phone || '—') + '</div></div>' +
         '<div><b>Key Stage</b><div class="cr-note">' + esc(s.keyStage || '—') + (s.year ? ' · Year ' + esc(s.year) : '') + '</div><b>Account</b><div class="cr-note">' + statusBadge(s.status) + ' ' + esc(accountState(s)) + (s.lastLoginAt ? ' · last sign-in ' + esc(CU.fmtDateTime(s.lastLoginAt)) : '') + '</div></div></div>' +
-        '<b>Subjects</b><div class="cr-note">' + esc(lmzSubjectLabels(s.subjects).join(', ') || 'None') + '</div>' +
+        '<b>Subjects</b><div style="margin:.3rem 0 .2rem">' + chips(lmzSubjectLabels(s.subjects).slice().sort(), 'None') + '</div>' +
         '<b style="display:block;margin-top:.5rem">Parents / guardians</b><div class="cr-note">' + (ps.length ? ps.map(function (p) { return esc(p.name || '') + ' &lt;' + esc(p.email || '') + '&gt;'; }).join('<br>') : 'No linked portal account yet — open the Parents tab to link one.') + '</div></div>' +
         '<div id="rsProg"><div class="cr-empty">Loading homework progress…</div></div>';
       m.foot.innerHTML = '<span class="cr-err" id="rsErr"></span>' + (s.status !== 'Suspended' ? '<button type="button" class="cr-btn" data-a="invite"><i class="fas fa-envelope"></i> Resend invitation</button>' : '') + '<button type="button" class="cr-btn primary" data-a="x">Close</button>';
@@ -383,27 +451,36 @@
     function renderParents(body) {
       var byParent = {};
       S.links.forEach(function (l) { (byParent[l.parentUid] = byParent[l.parentUid] || []).push(l); });
-      var ids = Object.keys(byParent);
-      var h = '<div class="cr-bar"><div><h3>Parents &amp; guardians</h3><div class="cr-sub">Linked to ' + K.word + ' students through verified relationships. Parents see only their own linked children — and a parent of both online and ' + K.word + ' children sees each child’s own content.</div></div></div>';
-      if (!ids.length) h += '<div class="cr-panel"><div class="cr-empty">No parent accounts are linked to ' + K.word + ' students yet. Admitting a student creates or links their parents automatically; you can also link one below.</div></div>';
-      else h += '<div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Parent / guardian</th><th>' + K.Word + ' children</th><th></th></tr></thead><tbody>' + ids.map(function (pid) {
+      var ids = Object.keys(byParent).sort(function (a, b) { return String((S.parents[a] || {}).name || '').localeCompare(String((S.parents[b] || {}).name || '')); });
+      var h = '<div class="cr-bar"><div><h3>Parents and guardians</h3><div class="cr-sub">Each parent sees only the children linked to them here.</div></div>' +
+        '<button type="button" class="cr-btn primary" data-a="add-parent"' + (S.students.length ? '' : ' disabled') + '><i class="fas fa-user-plus"></i> Add or link a parent</button></div>';
+      if (!ids.length) h += '<div class="cr-panel"><div class="cr-empty">No parents yet. Admitting a student adds their parents for you.</div></div>';
+      else h += '<div class="cr-topic"><div class="rs-cards">' + ids.map(function (pid) {
         var p = S.parents[pid] || { name: '…', email: '' };
-        return '<tr><td><b>' + esc(p.name || '—') + '</b><div class="cr-note">' + esc(p.email || '') + '</div></td><td>' + byParent[pid].map(function (l) {
-          var st = S.students.filter(function (x) { return x.id === l.studentUid; })[0];
-          return '<div>' + esc(st ? st.name : '(removed)') + ' <button type="button" class="cr-btn sm danger" title="Remove this link" data-a="unlink" data-p="' + esc(pid) + '" data-s="' + esc(l.studentUid) + '"><i class="fas fa-link-slash"></i></button> ' +
-            '<button type="button" class="cr-btn sm" title="Move this link to a different student" data-a="move" data-p="' + esc(pid) + '" data-s="' + esc(l.studentUid) + '"><i class="fas fa-right-left"></i></button></div>';
-        }).join('') + '</td><td><div class="cr-actions"><button type="button" class="cr-btn sm" data-a="parent-reset" data-e="' + esc(p.email || '') + '"><i class="fas fa-envelope"></i> Send password setup email</button></div></td></tr>';
-      }).join('') + '</tbody></table></div>';
-      h += '<div class="cr-panel" style="margin-top:1rem"><h4 style="margin:0 0 .6rem;color:var(--brand-deep)">Create or link a parent</h4><div class="cr-row2">' +
-        '<div class="cr-field"><label for="lpStudent">' + K.Word + ' student</label><select id="lpStudent">' + S.students.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="cr-field"><label for="lpName">Parent name</label><input type="text" id="lpName" maxlength="120"></div></div><div class="cr-row2">' +
-        '<div class="cr-field"><label for="lpEmail">Parent email</label><input type="text" id="lpEmail" maxlength="200"></div><div class="cr-field"><label for="lpPhone">Phone (required)</label><input type="text" id="lpPhone" maxlength="40"></div></div>' +
-        '<div class="cr-actions"><button type="button" class="cr-btn primary" data-a="link-parent"' + (S.students.length ? '' : ' disabled') + '><i class="fas fa-user-plus"></i> Create / link parent</button><span class="cr-note" id="lpMsg" role="status"></span></div>' +
-        '<div class="cr-note" style="margin-top:.4rem">An existing parent account (matched by email) is reused — never duplicated — and a new parent receives a single-use password link.</div></div>';
+        return XC.card({
+          title: p.name || 'No name', sub: [p.email, p.phone].filter(Boolean).join(' · '), lead: lead(p.name), state: '<span class="badge b-plain">' + count(byParent[pid].length, 'child', 'children') + '</span>', meta: [],
+          given: '<div class="rs-kids">' + byParent[pid].map(function (l) {
+            var st = find(l.studentUid), at = '" data-p="' + esc(pid) + '" data-s="' + esc(l.studentUid) + '"';
+            return '<div class="rs-kid"><span>' + esc(st ? st.name : '(removed)') + (st ? '<small>' + esc(classLine(st)) + '</small>' : '') + '</span>' +
+              XC.menu(['<button type="button" role="menuitem" data-a="move' + at + '><i class="fas fa-right-left"></i> Move to another student</button>', '<button type="button" role="menuitem" class="danger" data-a="unlink' + at + '><i class="fas fa-link-slash"></i> Remove this link</button>']) + '</div>';
+          }).join('') + '</div>',
+          main: ['<button type="button" class="cr-btn sm" data-a="parent-reset" data-e="' + esc(p.email || '') + '"><i class="fas fa-envelope"></i> Send password email</button>']
+        });
+      }).join('') + '</div></div>';
       body.innerHTML = h;
     }
-    async function linkParent(body) {
-      var msg = body.querySelector('#lpMsg'), sid = body.querySelector('#lpStudent').value;
+    function addParent() {
+      var m = CU.openModal({ title: 'Add or link a parent' });
+      m.body.innerHTML = '<div class="cr-field"><label for="lpStudent">' + K.Word + ' student</label><select id="lpStudent">' + S.students.slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); }).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="cr-field"><label for="lpName">Parent name</label><input type="text" id="lpName" maxlength="120"></div><div class="cr-row2">' +
+        '<div class="cr-field"><label for="lpEmail">Parent email</label><input type="text" id="lpEmail" maxlength="200"></div><div class="cr-field"><label for="lpPhone">Phone (required)</label><input type="text" id="lpPhone" maxlength="40"></div></div>' +
+        '<div class="cr-note">If this email already has a parent account, that account is linked. A new parent gets an email to set a password.</div>';
+      m.foot.innerHTML = '<span class="cr-note" id="lpMsg" role="status" style="flex:1 1 0;min-width:0;text-align:left"></span><button type="button" class="cr-btn" data-a="x">Close</button><button type="button" class="cr-btn primary" data-a="go"><i class="fas fa-user-plus"></i> Add parent</button>';
+      m.foot.querySelector('[data-a="x"]').onclick = function () { m.close(); };
+      m.foot.querySelector('[data-a="go"]').onclick = async function () { this.disabled = true; await linkParent(m.body, m.foot.querySelector('#lpMsg')); this.disabled = false; };
+    }
+    async function linkParent(body, msg) {
+      var sid = body.querySelector('#lpStudent').value;
       var name = body.querySelector('#lpName').value.trim(), email = body.querySelector('#lpEmail').value.trim(), phone = body.querySelector('#lpPhone').value.trim();
       if (!name || !/^\S+@\S+\.\S+$/.test(email) || phone.replace(/\D/g, '').length < 6) { toast(msg, 'Enter the parent’s name, a valid email and a phone number (required).', true); return; }
       toast(msg, 'Working…');
@@ -452,7 +529,7 @@
         ['exams', 'Exams & marking']
       ];
       if (selfled) tabs.unshift(['send', 'Send work']);
-      body.innerHTML = '<div class="cr-tabs">' + tabs.map(function (t) {
+      body.innerHTML = '<div class="rs-seg">' + tabs.map(function (t) {
           return '<button type="button" class="cr-btn ' + (sub === t[0] ? 'on' : '') + '" data-a="dsub" data-v="' + t[0] + '">' + t[1] + '</button>';
         }).join('') + '</div><div id="rsDel"></div>';
       var host = body.querySelector('#rsDel');
@@ -472,12 +549,7 @@
 
     /* ---------------- classwork (remote-scoped classroom builder) ---------------- */
     function renderClasswork(host) {
-      host.innerHTML = '<div class="cr-note" style="margin-bottom:.6rem">' +
-        '<i class="fas ' + K.icon + '"></i> ' +
-        (selfled ? 'Write a new lesson for <b>self-led students only</b>. Saving it sends it to them. To send something the school already has, use <b>Send work</b>.' :
-        'Author lessons and resources for <b>remote students only</b>. Every lesson saved here is posted to Remote — no need to pick an audience. ' +
-        'Online students and tutors never see this content.') + '</div>' +
-        '<div id="rsCw"></div>';
+      host.innerHTML = '<div id="rsCw"></div>';
       var inner = host.querySelector('#rsCw');
       CU.injectStyle();
       global.ClassroomUI.mountManager(inner, {
@@ -503,8 +575,9 @@
       try { await r.ref.update(patch); done(); } catch (e) { alert('Could not take it back: ' + errMsg(e)); }
     }
     async function renderPostedContent(host) {
-      host.innerHTML = '<div class="cr-filters">' +
-        '<select id="pcKs" aria-label="Key Stage"><option value="">Choose a Key Stage</option>' + CU.KEY_STAGES.map(function (k) { return '<option value="' + esc(k) + '"' + (S.pcKs === k ? ' selected' : '') + '>' + esc(CU.ksShort(k)) + '</option>'; }).join('') + '</select></div><div id="pcOut"><div class="cr-empty">Choose a Key Stage to see what has been posted to ' + K.word + ' students.</div></div>';
+      if (!S.pcKs) S.pcKs = CU.KEY_STAGES.filter(function (k) { return S.students.some(function (s) { return s.keyStage === k; }); })[0] || '';
+      host.innerHTML = '<div class="cr-bar"><div><h3>Posted content</h3><div class="cr-sub">What ' + K.word + ' students have now, by class.</div></div><div class="cr-filters" style="margin:0">' +
+        '<select id="pcKs" aria-label="Key Stage"><option value="">Choose a Key Stage</option>' + CU.KEY_STAGES.map(function (k) { return '<option value="' + esc(k) + '"' + (S.pcKs === k ? ' selected' : '') + '>' + esc(CU.ksShort(k)) + '</option>'; }).join('') + '</select></div></div><div id="pcOut"><div class="cr-empty">Choose a Key Stage to see what has been posted to ' + K.word + ' students.</div></div>';
       var ksEl = host.querySelector('#pcKs'), out = host.querySelector('#pcOut');
       async function load() {
         S.pcKs = ksEl.value; if (!S.pcKs) return;
@@ -517,16 +590,22 @@
               var r = await Promise.all([
                 sentDocs(CU.clsRef(c.id).collection('topics').doc(t.id).collection('lessons')),
                 sentDocs(WH.coll(c.id, t.id, 'assignment'))]);
-              r[0].docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Lesson', title: x.title, cls: CU.displayName(c) + ' · Year ' + c.year, topic: t.title, state: x.status === 'published' ? 'Live' : x.status, at: sentAt(x) || x.publishedAt }); });
-              r[1].docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Homework', title: x.title, cls: CU.displayName(c) + ' · Year ' + c.year, topic: t.title, state: x.dueAt ? 'Due ' + CU.fmtDateTime(x.dueAt) : 'No deadline', at: sentAt(x) }); });
+              r[0].docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Lesson', title: x.title, cls: CU.displayName(c) + ' — Year ' + c.year, topic: t.title, state: x.status === 'published' ? 'Live' : x.status, at: sentAt(x) || x.publishedAt }); });
+              r[1].docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Homework', title: x.title, cls: CU.displayName(c) + ' — Year ' + c.year, topic: t.title, state: x.dueAt ? 'Due ' + CU.fmtDateTime(x.dueAt) : 'No deadline', at: sentAt(x) }); });
             }));
             var fx = await sentDocs(db.collection('classrooms').doc(c.id).collection('exams'));
-            fx.docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Exam', title: x.title, cls: CU.displayName(c) + ' · Year ' + c.year, topic: x.examType || '', state: x.status, at: sentAt(x) }); });
+            fx.docs.forEach(function (d) { var x = d.data(); rows.push({ ref: d.ref, x: x, k: 'Exam', title: x.title, cls: CU.displayName(c) + ' — Year ' + c.year, topic: x.examType || '', state: x.status, at: sentAt(x) }); });
           }));
           rows.sort(function (a, b) { return ts(b.at) - ts(a.at); });
-          out.innerHTML = rows.length ? '<div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Type</th><th>Title</th><th>Classroom</th><th>Topic</th><th>State / deadline</th><th>Posted</th>' + (selfled ? '<th></th>' : '') + '</tr></thead><tbody>' + rows.map(function (r, i) {
-            return '<tr><td>' + esc(r.k) + '</td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.cls) + '</td><td>' + esc(r.topic) + '</td><td>' + esc(r.state || '') + '</td><td>' + esc(r.at ? CU.fmtDateTime(r.at) : '—') + '</td>' + (selfled ? '<td><button type="button" class="cr-btn sm" data-back="' + i + '"><i class="fas fa-rotate-left"></i> Take back</button></td>' : '') + '</tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="cr-panel"><div class="cr-empty">Nothing has been posted to ' + K.word + ' students in this Key Stage yet.</div></div>';
+          var KIND = { Lesson: ['fa-book-open', 0], Homework: ['fa-clipboard-check', 1], Exam: ['fa-file-pen', 2] }, by = {};
+          rows.forEach(function (r, i) { r.i = i; (by[r.cls] = by[r.cls] || []).push(r); });
+          out.innerHTML = rows.length ? Object.keys(by).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).map(function (c) {
+            var list = by[c].sort(function (a, b) { return KIND[a.k][1] - KIND[b.k][1] || lmzWorkOrder(a.x, b.x); });
+            return '<details class="cr-topic" open><summary class="cr-topic-head" style="list-style:none"><span class="t">' + esc(c) + '<small>' + count(list.length, 'item') + '</small></span></summary>' + list.map(function (r) {
+              return '<div class="cr-lesson rs-row"><span class="wx-icon"><i class="fas ' + KIND[r.k][0] + '"></i></span><span class="tt">' + esc(r.title) + '<small>' + esc([r.k, r.topic, r.at ? 'Posted ' + CU.fmtDate(r.at) : ''].filter(Boolean).join(' · ')) + '</small></span>' +
+                '<span class="badge b-plain">' + esc(r.state || 'Draft') + '</span>' + (selfled ? '<button type="button" class="cr-btn sm" data-back="' + r.i + '"><i class="fas fa-rotate-left"></i> Take back</button>' : '') + '</div>';
+            }).join('') + '</details>';
+          }).join('') : '<div class="cr-panel"><div class="cr-empty">Nothing has been posted to ' + K.word + ' students in this Key Stage yet.</div></div>';
           out.querySelectorAll('[data-back]').forEach(function (b) { b.onclick = function () { takeBack(rows[Number(b.dataset.back)], load); }; });
         } catch (e) { out.innerHTML = '<div class="cr-empty">Could not load: ' + esc(e.message || e) + '</div>'; }
       }
@@ -540,24 +619,28 @@
       body.innerHTML = '<div class="cr-bar"><div><h3>Tutor requests</h3><div class="cr-sub">A self-led student gets a tutor only after they or their parent asks. The tutor can message them; you still send and mark their work.</div></div>' +
         (S.students.length ? '<button type="button" class="cr-btn" data-a="req-log"><i class="fas fa-phone"></i> Record a request made by phone</button>' : '') + '</div>' +
         (!rows.length ? '<div class="cr-panel"><div class="cr-empty">No tutor requests yet.</div></div>' :
-        '<div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Student</th><th>Subjects</th><th>Note</th><th>Status</th><th>Asked</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
-          var st = find(r.studentId);
-          return '<tr><td><b>' + esc(r.studentName || (st && st.name) || 'Student') + '</b><div class="cr-note">' + esc([CU.ksShort(r.keyStage || ''), r.year ? 'Year ' + r.year : ''].filter(Boolean).join(' · ')) + '</div></td>' +
-            '<td>' + esc((r.subjectNames || []).join(', ') || 'All subjects') + '</td><td style="max-width:260px">' + esc(r.note || '') + (r.adminNote ? '<div class="cr-note"><b>Your reply:</b> ' + esc(r.adminNote) + '</div>' : '') + '</td>' +
-            '<td><span class="badge ' + (r.status === 'Approved' ? 'b-confirmed' : r.status === 'Declined' ? 'b-declined' : 'b-pending') + '">' + esc(r.status) + '</span></td>' +
-            '<td>' + esc(r.createdAt ? CU.fmtDateTime(r.createdAt) : '') + '<div class="cr-note">' + esc(by[r.askedBy] || '') + '</div></td>' +
-            '<td><div class="cr-actions">' + (r.status === 'Pending' ? '<button type="button" class="cr-btn sm primary" data-a="req-approve" data-id="' + esc(r.id) + '"><i class="fas fa-check"></i> Assign a tutor</button><button type="button" class="cr-btn sm danger" data-a="req-decline" data-id="' + esc(r.id) + '"><i class="fas fa-xmark"></i> Decline</button>'
-              : (r.status === 'Approved' && st && tutorNames(st).length ? '<button type="button" class="cr-btn sm" data-a="req-approve" data-id="' + esc(r.id) + '"><i class="fas fa-right-left"></i> Change tutors</button>' : '')) + '</div></td></tr>';
-        }).join('') + '</tbody></table></div>');
+          [['Pending', 'Waiting for you'], ['', 'Answered']].map(function (g) {
+            var list = rows.filter(function (r) { return (r.status === 'Pending') === !!g[0]; });
+            return list.length ? group('req|' + g[0], g[1], count(list.length, 'request'), '<div class="rs-cards rs-one">' + list.map(function (r) {
+              var st = find(r.studentId), name = r.studentName || (st && st.name) || 'Student';
+              return XC.card({ title: name, sub: [CU.ksShort(r.keyStage || ''), r.year ? 'Year ' + r.year : ''].filter(Boolean).join(' · '), lead: lead(name),
+                state: '<span class="badge ' + (r.status === 'Approved' ? 'b-confirmed' : r.status === 'Declined' ? 'b-declined' : 'b-pending') + '">' + esc(r.status) + '</span>',
+                meta: [['fa-user', 'Asked by', by[r.askedBy] || 'Student'], r.createdAt ? ['fa-clock', 'On', CU.fmtDate(r.createdAt)] : null],
+                given: chips(r.subjectNames || [], 'All subjects') + (r.note ? '<div class="rs-quote">“' + esc(r.note) + '”</div>' : '') + (r.adminNote ? '<div class="rs-quote"><b>Your reply:</b> ' + esc(r.adminNote) + '</div>' : ''),
+                main: r.status === 'Pending' ? ['<button type="button" class="cr-btn sm primary" data-a="req-approve" data-id="' + esc(r.id) + '"><i class="fas fa-check"></i> Assign a tutor</button>']
+                  : (r.status === 'Approved' && st && tutorNames(st).length ? ['<button type="button" class="cr-btn sm" data-a="req-approve" data-id="' + esc(r.id) + '"><i class="fas fa-right-left"></i> Change tutors</button>'] : []),
+                side: r.status === 'Pending' ? ['<button type="button" class="cr-btn sm danger" data-a="req-decline" data-id="' + esc(r.id) + '"><i class="fas fa-xmark"></i> Decline</button>'] : [] });
+            }).join('') + '</div>') : '';
+          }).join(''));
     }
     function reqFind(id) { return S.requests.filter(function (r) { return r.id === id; })[0]; }
     function logRequest() {
       var m = CU.openModal({ title: 'Record a tutor request' });
       m.body.innerHTML = '<div class="cr-field"><label for="rqStu">Student</label><select id="rqStu">' + S.students.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="cr-field"><label>Subjects</label><div id="rqSubs"></div></div><div class="cr-field"><label for="rqTxt">What did they ask for?</label><textarea id="rqTxt" rows="3" maxlength="1000"></textarea></div>';
+        '<div class="cr-field"><label>Subjects</label><div id="rqSubs" class="rs-ticks"></div></div><div class="cr-field"><label for="rqTxt">What did they ask for?</label><textarea id="rqTxt" rows="3" maxlength="1000"></textarea></div>';
       m.foot.innerHTML = '<span class="cr-err" id="rqErr"></span><button type="button" class="cr-btn" data-a="x">Cancel</button><button type="button" class="cr-btn primary" data-a="go">Save request</button>';
       var pick = m.body.querySelector('#rqStu'), box = m.body.querySelector('#rqSubs');
-      function subs() { box.innerHTML = lmzSubjectKeys((find(pick.value) || {}).subjects).map(function (k) { return '<label style="display:inline-flex;gap:.35rem;margin:0 .8rem .3rem 0;font-size:.84rem"><input type="checkbox" value="' + esc(k) + '"> ' + esc(lmzSubjectLabel(k)) + '</label>'; }).join(''); }
+      function subs() { box.innerHTML = lmzSubjectKeys((find(pick.value) || {}).subjects).map(function (k) { return '<label><input type="checkbox" value="' + esc(k) + '"> ' + esc(lmzSubjectLabel(k)) + '</label>'; }).join(''); }
       pick.onchange = subs; subs();
       m.foot.querySelector('[data-a="x"]').onclick = function () { m.close(); };
       m.foot.querySelector('[data-a="go"]').onclick = async function () {
@@ -617,9 +700,9 @@
         var snap = await db.collection('tickets').where('studentType', '==', K.type).get();
         var rows = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return ts(b.createdAt) - ts(a.createdAt); });
         body.innerHTML = '<div class="cr-bar"><div><h3>' + K.Word + ' student tickets</h3><div class="cr-sub">Raised from the ' + K.portal + '. Reply from the existing Student Tickets screen.</div></div><button type="button" class="cr-btn" data-a="goto-tickets"><i class="fas fa-headset"></i> Open Student Tickets</button></div>' +
-          (rows.length ? '<div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Student</th><th>Subject</th><th>Status</th><th>Raised</th></tr></thead><tbody>' + rows.map(function (t) {
-            return '<tr><td>' + esc(t.studentName || '') + '</td><td><b>' + esc(t.subject || '') + '</b><div class="cr-note">' + esc((t.message || '').slice(0, 120)) + '</div></td><td>' + esc(t.status || 'Open') + '</td><td>' + esc(t.createdAt ? CU.fmtDateTime(t.createdAt) : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="cr-panel"><div class="cr-empty">No tickets from ' + K.word + ' students yet.</div></div>');
+          (rows.length ? '<div class="cr-topic">' + rows.map(function (t) {
+            return '<div class="cr-lesson rs-row">' + lead(t.studentName) + '<span class="tt">' + esc(t.subject || 'Ticket') + '<small>' + esc([t.studentName, t.createdAt ? CU.fmtDate(t.createdAt) : ''].filter(Boolean).join(' · ')) + '</small><small>' + esc((t.message || '').slice(0, 160)) + '</small></span><span class="badge ' + (/closed|resolved/i.test(t.status || '') ? 'b-confirmed' : 'b-pending') + '">' + esc(t.status || 'Open') + '</span></div>';
+          }).join('') + '</div>' : '<div class="cr-panel"><div class="cr-empty">No tickets from ' + K.word + ' students yet.</div></div>');
       } catch (e) { body.innerHTML = '<div class="cr-empty">Could not load tickets: ' + esc(e.message || e) + '</div>'; }
     }
 
@@ -638,7 +721,10 @@
       else if (a === 'reactivate') { var s4 = find(id); if (s4) setStatus(s4, 'Active'); }
       else if (a === 'prev') { S.page = Math.max(1, S.page - 1); render(); }
       else if (a === 'next') { S.page++; render(); }
-      else if (a === 'link-parent') linkParent(root.querySelector('#rsBody'));
+      else if (a === 'fstat') { S.status = S.status === id ? 'all' : id; S.page = 1; render(); }
+      else if (a === 'fold') { S.folded[id] = !S.folded[id]; render(); }
+      else if (a === 'invite') { var s5 = find(id); if (s5) invite(s5); }
+      else if (a === 'add-parent') addParent();
       else if (a === 'unlink') unlink(el.dataset.p, el.dataset.s);
       else if (a === 'move') move(el.dataset.p, el.dataset.s);
       else if (a === 'parent-reset') parentReset(el.dataset.e);
@@ -654,6 +740,8 @@
     root.addEventListener('input', function (e) {
       if (e.target.dataset && e.target.dataset.f === 'q' && !nested(e.target)) { S.q = e.target.value; S.page = 1; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-f="q"]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
     });
+
+    root.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.a === 'fold') { e.preventDefault(); e.target.click(); } });
 
     render(); listen();
     return { destroy: function () { if (S.unsub) S.unsub(); if (S.unsubReq) S.unsubReq(); if (rcView) rcView.destroy(); } };

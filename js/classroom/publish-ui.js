@@ -73,13 +73,18 @@
       '.pb-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.14rem .5rem;border-radius:99px;font-size:.66rem;font-weight:800;margin:0 .15rem .15rem 0}',
       '.pb-chip.on{background:rgba(46,184,114,.14);color:#1d8b57}',
       '.pb-chip.off{background:rgba(90,110,106,.1);color:var(--muted,#5A6E6A);opacity:.75}',
-      '.pb-row{display:flex;align-items:flex-start;gap:.7rem;padding:.65rem .9rem;border-top:1px solid var(--line-soft,rgba(38,51,49,.06))}',
+      '.pb-row{display:flex;align-items:center;cursor:pointer;gap:.7rem;padding:.65rem .9rem;border-top:1px solid var(--line-soft,rgba(38,51,49,.06))}',
       '.pb-row:hover{background:var(--paper,#F1F9F7)}',
-      '.pb-row input[type=checkbox]{margin-top:.25rem;width:17px;height:17px;accent-color:var(--brand-deep,#245F5A)}',
-      '.pb-row .main{flex:1;min-width:0}',
-      '.pb-row .t{font-weight:700;font-size:.88rem}',
-      '.pb-row .s{font-size:.74rem;color:var(--muted,#5A6E6A)}',
+      '.pb-row input[type=checkbox]{margin:0;flex:0 0 auto;width:17px;height:17px;accent-color:var(--brand-deep,#245F5A)}',
+      '.pb-row .pb-main{flex:1;min-width:0}',
+      '.pb-row .pb-ic{flex:0 0 auto;width:2rem;height:2rem;border-radius:9px;background:rgba(85,191,179,.16);color:var(--brand-deep,#245F5A);display:grid;place-items:center;font-size:.82rem}',
+      '.pb-row .pb-auds{flex:0 0 auto}',
+      '.cr-filters.pb-find{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-bottom:.6rem}.cr-filters.pb-find select,.cr-filters.pb-find input{width:100%;min-width:0}',
+      '@media (max-width:760px){.pb-row{flex-wrap:wrap}.pb-row .pb-auds{flex:1 1 100%;padding-left:1.8rem}}',
+      '.pb-row .t{display:block;overflow-wrap:anywhere;font-weight:700;font-size:.88rem}',
+      '.pb-row .s{display:block;margin-top:.1rem;font-size:.74rem;color:var(--muted,#5A6E6A)}',
       '.pb-group{border:1px solid var(--line,rgba(38,51,49,.1));border-radius:14px;background:var(--surface,#fff);overflow:hidden;margin-bottom:.9rem}',
+      '.pb-group-head .gt{flex:1;min-width:160px;cursor:pointer}.pb-group-head small{display:block;font-weight:500;color:var(--muted,#5A6E6A);font-size:.74rem;padding-left:1.05rem}',
       '.pb-group-head{display:flex;align-items:center;gap:.6rem;background:var(--sage,#E5F2EF);padding:.6rem .9rem;font-weight:800;color:var(--brand-deep,#245F5A);font-size:.86rem;flex-wrap:wrap}',
       '.pb-review ul{margin:.3rem 0 .8rem;padding-left:1.1rem;font-size:.84rem}',
       '.pb-review .box{background:var(--paper,#F1F9F7);border:1px solid var(--line,rgba(38,51,49,.1));border-radius:12px;padding:.7rem .9rem;margin-bottom:.8rem;font-size:.84rem}',
@@ -108,6 +113,7 @@
     document.head.appendChild(st);
   }
 
+  function typeRank(it) { return { lesson: 0, assignment: 1 }[it.type] == null ? 2 : { lesson: 0, assignment: 1 }[it.type]; }
   function ksNum(ks) { var m = /Key Stage\s*(\d)/i.exec(String(ks || '')); return m ? m[1] : ''; }
   function legacyAud(type, d) {
     var live = type === 'lesson' ? (d.status === 'published' || d.status === 'scheduled') : (type === 'assignment' ? true : d.status === 'Published');
@@ -180,7 +186,7 @@
     var CHOICES = selfled ? [SELFLED_CHOICE] : scope === 'remote'
       ? ALL_CHOICES.filter(function (c) { return c.id === 'remote'; })
       : ALL_CHOICES;
-    var S = { classrooms: opts.classrooms || null, items: [], selected: {}, loaded: false,
+    var S = { classrooms: opts.classrooms || null, items: [], selected: {}, folded: {}, loaded: false,
       f: { ks: '', year: '', subject: '', topic: '', type: '', state: '', aud: '', q: '' }, menuOpen: false };
     if (opts.lockClassroom) S.lock = opts.lockClassroom;
 
@@ -236,7 +242,7 @@
         if (f.state === 'scheduled' && it.status !== 'scheduled') return false;
         if (f.q && (String(it.title) + ' ' + String(it.topicTitle || '')).toLowerCase().indexOf(f.q.toLowerCase()) === -1) return false;
         return true;
-      }).sort(function (a, b) { return String(a.clsLabel).localeCompare(String(b.clsLabel)) || String(a.topicTitle).localeCompare(String(b.topicTitle)) || CU.byOrder(a, b); });
+      }).sort(function (a, b) { return String(a.clsLabel).localeCompare(String(b.clsLabel)) || String(a.topicTitle).localeCompare(String(b.topicTitle)) || typeRank(a) - typeRank(b) || CU.byOrder(a, b); });
     }
 
     function render() {
@@ -247,13 +253,12 @@
         h += '<div class="pb-info"><i class="fas fa-house-laptop"></i> <b>Remote only.</b> This publisher posts content to remote students. Adding a Remote audience does not remove other audiences already set on an item.</div>';
       }
       if (!S.lock) {
-        h += '<div class="cr-filters">' +
+        h += '<div class="cr-filters pb-find">' +
           sel('ks', 'Key Stage', CU.KEY_STAGES.map(function (k) { return [k, CU.ksShort(k)]; }), f.ks) +
           sel('year', 'Year', [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(function (y) { return [String(y), 'Year ' + y]; }), f.year) +
-          sel('subject', 'Subject', LMZ_SUBJECTS.map(function (s) { return [s.id, s.name]; }), f.subject) +
-          '<button type="button" class="cr-btn primary" data-a="load"><i class="fas fa-magnifying-glass"></i> Load content</button></div>';
+          sel('subject', 'Subject', LMZ_SUBJECTS.map(function (s) { return [s.id, s.name]; }), f.subject) + '</div>';
       }
-      h += '<div class="cr-filters">' +
+      if (S.loaded) h += '<div class="cr-filters pb-find">' +
         sel('topic', 'All topics', Object.keys(topics).sort().map(function (t) { return [t, t]; }), f.topic) +
         sel('type', 'All content types', [['lesson', 'Lessons'], ['assignment', 'Homework'], ['exam', 'Exams']], f.type) +
         sel('state', 'Any state', [['draft', 'Draft'], ['ready', 'Ready'], ['scheduled', 'Scheduled']], f.state) +
@@ -270,19 +275,21 @@
 
       if (S.loading) h += '<div class="cr-empty">Loading content…</div>';
       else if (S.hint) h += '<div class="cr-panel"><div class="cr-empty">' + esc(S.hint) + '</div></div>';
-      else if (!S.loaded) h += '<div class="cr-panel"><div class="cr-empty">Choose a Key Stage, Year or subject, then “Load content”.</div></div>';
+      else if (!S.loaded) h += '<div class="cr-panel"><div class="cr-empty">Choose a Key Stage, Year or subject to see its work.</div></div>';
       else if (!rows.length) h += '<div class="cr-panel"><div class="cr-empty">Nothing matches these filters. Prepare lessons and homework in the classroom first, then come back to post them.</div></div>';
       else {
         var groups = {}, order = [];
         rows.forEach(function (it) { var k = it.clsLabel + ' — ' + it.topicTitle; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(it); });
         order.forEach(function (k) {
-          h += '<div class="pb-group"><div class="pb-group-head">' + esc(k) + '</div>' + groups[k].map(function (it) {
+          var g = groups[k], shut = !!S.folded[k], free = g.filter(function (it) { return !blocked(it); }), allOn = free.length > 0 && free.every(function (it) { return S.selected[it.path]; });
+          h += '<div class="pb-group"><div class="pb-group-head"><span class="gt" data-a="fold" data-k="' + esc(k) + '" role="button" tabindex="0" aria-expanded="' + !shut + '"><i class="fas fa-chevron-' + (shut ? 'right' : 'down') + '" style="font-size:.7rem;margin-right:.4rem"></i>' + esc(g[0].topicTitle) + '<small>' + esc(g[0].clsLabel) + ' · ' + g.length + (g.length === 1 ? ' item' : ' items') + '</small></span>' +
+            '<button type="button" class="cr-btn sm" data-a="topic-all" data-k="' + esc(k) + '"' + (free.length ? '' : ' disabled') + '>' + (allOn ? 'Clear these' : 'Select these') + '</button></div>' + (shut ? '' : g.map(function (it) {
             var dis = blocked(it);
             return '<label class="pb-row"><input type="checkbox" data-p="' + esc(it.path) + '"' + (S.selected[it.path] ? ' checked' : '') + (dis ? ' disabled' : '') + ' aria-label="Select ' + esc(it.title) + '">' +
-              '<span class="main"><span class="t"><i class="fas ' + TYPE_ICON[it.type] + '" style="color:var(--brand-deep);margin-right:.35rem"></i>' + esc(it.title) + '</span>' +
+              '<span class="pb-ic"><i class="fas ' + TYPE_ICON[it.type] + '"></i></span><span class="pb-main"><span class="t">' + esc(it.title) + '</span>' +
               '<span class="s">' + esc(TYPE_LABEL[it.type]) + ' · ' + esc(stateText(it)) + (it.type === 'lesson' && it.attachments && it.attachments.length ? ' · ' + it.attachments.length + ' resource' + (it.attachments.length === 1 ? '' : 's') : '') + '</span></span>' +
-              '<span>' + chips(it.audiencesEff) + '</span></label>';
-          }).join('') + '</div>';
+              '<span class="pb-auds">' + chips(it.audiencesEff) + '</span></label>';
+          }).join('')) + '</div>';
         });
       }
       root.innerHTML = h;
@@ -504,6 +511,11 @@
       if (a === 'load') loadItems();
       else if (a === 'select-all') { visible().forEach(function (it) { if (!blocked(it)) S.selected[it.path] = true; }); render(); }
       else if (a === 'clear') { S.selected = {}; render(); }
+      else if (a === 'fold') { S.folded[el.dataset.k] = !S.folded[el.dataset.k]; render(); }
+      else if (a === 'topic-all') {
+        var its = visible().filter(function (it) { return it.clsLabel + ' — ' + it.topicTitle === el.dataset.k && !blocked(it); }), on = its.every(function (it) { return S.selected[it.path]; });
+        its.forEach(function (it) { if (on) delete S.selected[it.path]; else S.selected[it.path] = true; }); render();
+      }
       else if (a === 'menu') { S.menuOpen = !S.menuOpen; render(); }
       else if (a === 'choose') review(el.dataset.c);
     });
@@ -516,7 +528,7 @@
     root.addEventListener('input', function (e) {
       if (e.target.dataset.f === 'q') { S.f.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-f="q"]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
     });
-    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.menuOpen) { S.menuOpen = false; render(); } });
+    root.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.a === 'fold') { e.preventDefault(); e.target.click(); } else if (e.key === 'Escape' && S.menuOpen) { S.menuOpen = false; render(); } });
 
     (async function init() {
       root.innerHTML = '<div class="cr-empty">Loading…</div>';

@@ -1,3 +1,12 @@
+# A tidier Self-Led and Remote Students screen (2026-12-26)
+
+- **Students** are grouped by Year in folding sections, one card each like the lessons in Classroom: name, status, parent, tutor, subjects as labels, then Open profile, Edit and More (Resend invitation, Suspend).
+- The four counts at the top filter the list. Opens arranged by Year; Name, Newest and Last sign-in are still there.
+- **Parents**, **Tutor requests**, **Posted content** and **Support** use the same cards. Add or link a parent opens in its own window.
+- **Send work** (and Publish): work sits under its topic, with Select these for a whole topic. Choosing a Key Stage, Year or subject loads straight away.
+- Subjects in the forms are an even grid of tick boxes. Works on phones.
+- Files: `js/admin/remote-students.js`, `js/classroom/publish-ui.js` (`?v=neat1`). No rules or function change. Deploy: hosting only.
+
 # School work is private to the people who need it (2026-12-26)
 
 - **Hand-ins, marks and feedback** open only for the student, their linked parent, tutors of that subject, a tutor given that homework to mark, and the Studio Desk. Before, any signed-in account could open them.
