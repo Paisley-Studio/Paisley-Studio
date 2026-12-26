@@ -1,3 +1,11 @@
+# A new dashboard for self-led students (2026-12-26)
+
+- **My Plan**: a welcome banner, five counts (to do, due this week, finished, average mark, new messages), what to do next with filters, the week ahead, a card for each subject, work handed in over 14 days, and the latest marks.
+- Subject cards show the tutor, progress, average, what is left and the next piece, with buttons to open the subject or get a tutor. Start next opens the homework or lesson itself.
+- Grouped menu that can be collapsed, an account menu, and an address for each tab, so Back and Refresh work. Menu numbers now show work left to do.
+- Classroom, Homework and Exams cards have subject icons and progress. Ask for a tutor, Support tickets and My Profile are laid out again. Works on phones.
+- Files: `selfled/dashboard.html`, `js/selfled/selfled.js` (`?v=2`, also in the parent portal). No rules or function change. Deploy: hosting only.
+
 # Learning page: scroll motion and new questions section (2026-12-26)
 
 - Sections slide in from the sides as they arrive and slide out as they leave, scrolling down or up. People who switch off animation on their device get a fade only.
