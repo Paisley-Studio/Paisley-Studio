@@ -238,6 +238,7 @@
       var subj = opts.subjectsFor ? opts.subjectsFor(s) : [];
       if (subj && subj.length) bits.push(subj.join(', '));
       if (s.studentType === 'remote') bits.push('Remote');
+      if (s.studentType === 'selfled') bits.push('Self-led');
       return bits.join(' · ');
     }
     function shown() {
@@ -406,7 +407,7 @@
         return '<div class="tch-row' + (current === t.id ? ' on' : '') + (un ? ' unread' : '') + '" role="listitem" data-t="' + esc(t.id) + '"><div class="tch-av t">' + esc(initials(t.name)) + '</div>' +
           '<div class="bd"><b>' + esc(t.name) + '</b><small>' + esc(line) + '</small></div>' +
           '<div class="rt">' + (c && c.lastAt ? esc(when(c.lastAt)) : '') + (un ? '<span class="tch-dot" title="Unread"></span>' : '') + '</div></div>';
-      }).join('') : '<div class="tch-empty" style="padding:1.4rem .6rem">You have no tutor assigned yet. The Studio Desk will pair you with one.</div>';
+      }).join('') : '<div class="tch-empty" style="padding:1.4rem .6rem">' + (opts.profile && opts.profile.studentType === 'selfled' ? 'You have no tutor. If you would like one, open Ask for a Tutor.' : 'You have no tutor assigned yet. The Studio Desk will pair you with one.') + '</div>';
       if (opts.onUnread) opts.onUnread(Object.keys(chats).filter(function (k) { return unreadFor(chats[k], 'student', me.uid); }).length);
     }
     function markRead(tid) {

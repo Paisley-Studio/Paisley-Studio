@@ -18,6 +18,7 @@
 
   function schoolPortal(type) {
     if (type === 'remote') return ['Remote school portal', '/remote/dashboard.html'];
+    if (type === 'selfled') return ['Self-led portal', '/selfled/dashboard.html'];
     if (type === 'tuition') return ['CBC tuition portal', '/tuition/dashboard.html'];
     return ['School portal', '/student/dashboard.html'];
   }

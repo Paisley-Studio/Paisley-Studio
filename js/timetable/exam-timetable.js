@@ -458,7 +458,7 @@
         E.students = null; paint();
         FS().collection('students').where('keyStage', '==', E.keyStage).get().then(function (snap) {
           E.students = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (s) {
-            var st = String(s.status || '').toLowerCase(); return st !== 'suspended' && s.studentType !== 'tuition';
+            var st = String(s.status || '').toLowerCase(); return st !== 'suspended' && s.studentType !== 'tuition' && s.studentType !== 'selfled';
           }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
           paint();
         }).catch(function (e) { E.students = []; paint(); toast(errText(e), true); });

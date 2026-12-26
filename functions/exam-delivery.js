@@ -50,7 +50,7 @@ const BACKOFF_MIN = [2, 10, 30, 60, 120, 240, 480, 720];
 const LEASE_MS = 6 * 60 * 1000;
 const ATTACH_LIMIT = 18 * 1024 * 1024;   /* mail servers refuse ~20-25 MB; above this the parent gets a portal link */
 const CATCHUP_VERSION = "2026-11-29-downtime";
-const STUDENT_AUDS = ["online", "remote", "tuition"];
+const STUDENT_AUDS = ["online", "remote", "tuition", "selfled"];
 
 /* Swappable for tests. */
 let env = null;

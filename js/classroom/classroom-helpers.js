@@ -292,8 +292,8 @@
     return out.innerHTML;
   }
 
-  var AUD_NAMES = { online: 'Online', remote: 'Remote', tuition: 'Tuition', tutors: 'Tutors' };
-  function audFor(p) { var t = p && p.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
+  var AUD_NAMES = { online: 'Online', remote: 'Remote', tuition: 'Tuition', selfled: 'Self-led', tutors: 'Tutors' };
+  function audFor(p) { var t = p && p.studentType; return /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online'; }
   function isCbcStage(ks) { return /^CBC\b/i.test(String(ks || '')); }
   function effAud(l) {
     if (l && l.audiences && typeof l.audiences === 'object') return l.audiences;
@@ -711,12 +711,13 @@
     injectStyle();
     var isAdmin = opts.role === 'admin';
     var scope = opts.scope || null;
-    var isScoped = scope === 'remote' || scope === 'tuition';
-    var scopeName = scope === 'tuition' ? 'Tuition' : 'Remote';
-    var scopeWho = scope === 'tuition' ? 'CBC tuition students' : 'remote students';
+    var isScoped = scope === 'remote' || scope === 'tuition' || scope === 'selfled';
+    var scopeName = scope === 'tuition' ? 'Tuition' : (scope === 'selfled' ? 'Self-Led' : 'Remote');
+    var scopeWho = scope === 'tuition' ? 'CBC tuition students' : (scope === 'selfled' ? 'self-led students' : 'remote students');
+    var scopeNot = scope === 'tuition' ? 'Online and remote students' : (scope === 'selfled' ? 'Other students' : 'Online students');
     function stageList() { return scope === 'tuition' ? (typeof CBC_BANDS !== 'undefined' ? CBC_BANDS : []) : KEY_STAGES; }
     var scopeBanner = isScoped
-      ? '<div class="cr-scope-banner"><i class="fas ' + (scope === 'tuition' ? 'fa-graduation-cap' : 'fa-house-laptop') + '"></i> <b>Classwork — ' + scopeName + ' ' + (scope === 'tuition' ? 'students' : 'students') + ' only.</b> Everything saved here is posted to ' + scopeWho + '. ' + (scope === 'tuition' ? 'Online and remote students' : 'Online students') + ' and tutors will not see it.</div>'
+      ? '<div class="cr-scope-banner"><i class="fas ' + (scope === 'tuition' ? 'fa-graduation-cap' : (scope === 'selfled' ? 'fa-compass' : 'fa-house-laptop')) + '"></i> <b>Classwork — ' + scopeName + ' ' + (scope === 'tuition' ? 'students' : 'students') + ' only.</b> Everything saved here is posted to ' + scopeWho + '. ' + scopeNot + ' and tutors will not see it.</div>'
       : '';
     var tutorScope = { teaching: opts.teaching, subjects: opts.subjects, keyStages: opts.keyStages };
     var tutorSubjects = lmzTutorSubjectKeys(tutorScope);
@@ -1014,7 +1015,7 @@
         : '';
       var tutorHint = isAdmin
         ? (isScoped
-            ? 'Everything you add here is posted to ' + scopeWho + ' only. ' + (scope === 'tuition' ? 'Online and remote students' : 'Online students') + ' and tutors never see it.'
+            ? 'Everything you add here is posted to ' + scopeWho + ' only. ' + scopeNot + ' and tutors never see it.'
             : 'Topics and lessons appear to students in this order. Scheduled lessons are released automatically within a minute of their time.')
         : 'Material posted to you by the Studio Desk. Open a lesson to release it to your students.';
       var h = scopeBanner +
@@ -1285,10 +1286,13 @@
         (global.WorkUI ? '<button type="button" class="cr-btn" data-a="post-assignment"><i class="fas fa-clipboard-check"></i> Prepare Assignment</button>' : '') +
         '<button type="button" class="cr-btn primary" data-s="published" title="Marks the lesson ready."><i class="fas fa-circle-check"></i> Mark Ready</button>';
 
-      var pendingAudiences = isScoped
+      var pendingAudiences = scope === 'selfled'
+        /* A lesson the school already uses keeps its audiences; self-led is added to them. */
+        ? Object.assign({ online: false, remote: false, tuition: false, tutors: false }, (lesson && lesson.audiences) || {}, { selfled: true })
+        : isScoped
         ? { online: false, remote: scope === 'remote', tuition: scope === 'tuition', tutors: scope === 'tuition' }
         : ((lesson && lesson.audiences && typeof lesson.audiences === 'object')
-            ? { online: !!lesson.audiences.online, remote: !!lesson.audiences.remote, tuition: !!lesson.audiences.tuition, tutors: !!lesson.audiences.tutors }
+            ? { online: !!lesson.audiences.online, remote: !!lesson.audiences.remote, tuition: !!lesson.audiences.tuition, selfled: !!lesson.audiences.selfled, tutors: !!lesson.audiences.tutors }
             : { online: false, remote: false, tuition: false, tutors: false });
 
       var errEl = m.foot.querySelector('#crLErr');
@@ -1347,6 +1351,7 @@
             online: !!onlineBox.checked,
             remote: !!remoteBox.checked,
             tuition: !!pendingAudiences.tuition,
+            selfled: !!pendingAudiences.selfled,
             tutors: !!tutorsBox.checked
           };
           markDirty();

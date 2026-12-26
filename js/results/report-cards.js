@@ -7,7 +7,8 @@
      whole report card with the tutor's subjects highlighted; for each one the marks come
      straight from the graded exams, and the tutor writes (types or handwrites) the
      comment, signs and presses Submit for review. Submitted cards move to "Done".
-   ReportCards.mountAdmin(host, { uid, name, onOpenExams })
+   ReportCards.mountAdmin(host, { uid, name, onOpenExams, programme })
+     programme 'selfled' (Admin > Self-Led Students) keeps its own periods; without it, the school's.
      Exam Management > Report cards (Studio Desk): Generate report cards for an exam
      series, follow which tutors have signed, add the Principal's remarks, signature and
      stamp card by card (or sign and stamp all at once), then Release them all at once.
@@ -1156,13 +1157,14 @@
   function mountAdmin(host, opts) {
     style();
     opts = opts || {};
+    var programme = opts.programme || 'school';
     var S = { cycles: [], cycleId: null, cards: [], unsubC: null, unsubK: null, sig: null, lane: 'all', tab: 'students' };
     var F = {};
     host.innerHTML = '<div class="rc"><div class="rc-empty"><i class="fas fa-spinner fa-spin"></i>Loading report cards…</div></div>';
     var root = host.firstChild;
     savedSignature(opts.uid).then(function (s) { S.sig = s; if (S.cycleId) render(); });
     S.unsubC = FS().collection('reportCycles').orderBy('generatedAt', 'desc').limit(60).onSnapshot(function (snap) {
-      S.cycles = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      S.cycles = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (c) { return (c.programme || 'school') === programme; });
       render();
     }, function (e) { root.innerHTML = '<div class="rc-empty"><i class="fas fa-lock"></i>' + esc(errText(e)) + '</div>'; });
 
@@ -1680,7 +1682,7 @@
       m.foot.querySelector('[data-pv]').onclick = function () {
         var d = read(), why = check(d); err.textContent = why; if (why) return;
         var btn = this, pv = m.body.querySelector('[data-preview]');
-        busy(btn, 'Checking…', call('generate', Object.assign({ dryRun: true }, d)).then(function (r) {
+        busy(btn, 'Checking…', call('generate', Object.assign({ dryRun: true, programme: programme }, d)).then(function (r) {
           pv.innerHTML = '<div class="rc-panel" style="background:#F1F9F7"><h4><i class="fas fa-eye" style="color:#55BFB3"></i> What will be generated</h4><div class="rc-chips"><span class="rc-chip">' + r.students + ' students</span><span class="rc-chip">' + r.subjects + ' subject rows</span><span class="rc-chip ok">' + r.marked + ' with marks</span>' +
             (r.ungraded ? '<span class="rc-chip warn">' + r.ungraded + ' exams not graded yet</span>' : '') + (r.noExam ? '<span class="rc-chip grey">' + r.noExam + ' with no exam</span>' : '') + '<span class="rc-chip">' + r.tutors + ' tutors to tell</span>' + (r.noTutor ? '<span class="rc-chip red">' + r.noTutor + ' subjects with no tutor</span>' : '') + '</div>' +
             (r.noTutor ? '<div class="rc-note warn" style="margin-top:.5rem"><i class="fas fa-triangle-exclamation"></i><div>Subjects with no tutor assigned can be completed by the Studio Desk from the card, or assign a tutor in Students and press <b>Update students and marks</b>.</div></div>' : '') +
@@ -1690,7 +1692,7 @@
       m.foot.querySelector('[data-go]').onclick = function () {
         var d = read(), why = check(d); err.textContent = why; if (why) return;
         var btn = this;
-        busy(btn, 'Generating…', call('generate', d).then(function (r) {
+        busy(btn, 'Generating…', call('generate', Object.assign({ programme: programme }, d)).then(function (r) {
           m.close();
           alertBox(r.students + ' report cards generated. ' + (r.tutorsTold || 0) + ' tutor' + (r.tutorsTold === 1 ? ' has' : 's have') + ' been asked to check grades, comment and sign.', 'Report cards generated', 'success');
           open(r.cycleId);

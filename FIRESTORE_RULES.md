@@ -185,9 +185,13 @@ then hosting. The index takes a few minutes to build; scheduled release starts
 working once it is ready.
 
 
+## Self-Led Students
+
+`studentType == 'selfled'`. They read only lessons, homework, classwork and exams with `audiences.selfled == true`, or released to them by name; the older wide read rules at the top of the file exclude them, and their linked parents are checked through `parentSlotSelfLed`. `selfledRequests/{id}`: the student or their linked parent creates a `pending` request for that student only; admins read and answer all; nobody else reads them. Tests: `tests/rules/selfled.rules.test.js`.
+
 ## Audience model (Remote Students upgrade)
 
-Lessons, assignments and exams are readable per audience via `audiences.{online,remote,tutors}`; queries must filter on the same flag. `students.studentType` is writable only by admins/Cloud Functions. Tutors cannot create or modify curriculum, assignments, exams or notes. See `REMOTE_UPGRADE.md` for the data model, deployment order and the emulator tests in `tests/rules/`.
+Lessons, assignments and exams are readable per audience via `audiences.{online,remote,selfled,tutors}`; queries must filter on the same flag. `students.studentType` is writable only by admins/Cloud Functions. Tutors cannot create or modify curriculum, assignments, exams or notes. See `REMOTE_UPGRADE.md` for the data model, deployment order and the emulator tests in `tests/rules/`.
 
 ## Paisley Tech Studio (its own architecture)
 

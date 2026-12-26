@@ -258,8 +258,8 @@
     return { items: items, subs: subs };
   }
 
-  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', tutors: 'Tutors' };
-  function studentAud(s) { var t = s && s.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
+  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', selfled: 'Self-led', tutors: 'Tutors' };
+  function studentAud(s) { var t = s && s.studentType; return /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online'; }
   function effAudiences(it) { return it && it.audiences && typeof it.audiences === 'object' ? it.audiences : { online: true, remote: false, tuition: false, tutors: true }; }
   function studentSees(s, it) {
     if (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1) return true;
@@ -711,7 +711,7 @@
     var want = lmzSubjectKey(it.subjectId || cls.subjectId);
     
     var list = Object.keys(found).map(function (k) { return found[k]; }).filter(function (st) {
-      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false;
+      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false; if (st.studentType === 'selfled') return false; /* the desk sends their work */
       if (lmzSubjectKeys(st.subjects).indexOf(want) === -1) return false;
       if (U.studentBoardFor(st, cls.subjectId) !== U.boardOf(cls)) return false;
       return !(st.year != null && cls.year != null && Number(st.year) !== Number(cls.year));
@@ -988,7 +988,7 @@
         subText = 'Subject \u2192 Topic \u2192 Assignment. Open an assignment to see every student and grade their work.';
       }
       var h = '<div class="cr-bar"><div><h3>' + title + '</h3><div class="cr-sub">' + subText + '</div></div>' +
-        (isAdmin ? '<div class="cr-actions"><button type="button" class="cr-btn" data-a="withdraw-all" title="Remove all ' + (kind === 'exam' ? 'exams' : 'homework and classwork') + ' from every tutor, student and parent portal" style="border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw all (start fresh)</button><button type="button" class="cr-btn primary" data-a="add-class"><i class="fas fa-plus"></i> Add classroom</button></div>' : '') + '</div>';
+        (isAdmin && opts.audience !== 'remote' && opts.audience !== 'selfled' /* it empties the whole school */ ? '<div class="cr-actions"><button type="button" class="cr-btn" data-a="withdraw-all" title="Remove all ' + (kind === 'exam' ? 'exams' : 'homework and classwork') + ' from every tutor, student and parent portal" style="border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw all (start fresh)</button><button type="button" class="cr-btn primary" data-a="add-class"><i class="fas fa-plus"></i> Add classroom</button></div>' : '') + '</div>';
       if (isAdmin) {
         h += '<div class="cr-tabs">' +
           '<button type="button" class="cr-btn ' + (S.tab === 'classes' ? 'on' : '') + '" data-a="tab" data-v="classes"><i class="fas fa-chalkboard"></i> Classrooms</button>' +
@@ -1096,8 +1096,11 @@
         S.items = res2[0].items; S.subs = res2[0].subs; S.enrolled = res2[1];
       }
       if (opts.audience) {
-        S.items = S.items.filter(function (it) { return effAudiences(it)[opts.audience] === true; });
         S.enrolled = S.enrolled.filter(function (st) { return studentAud(st) === opts.audience; });
+        /* Posted to this audience, or sent by name to one of its students. */
+        S.items = S.items.filter(function (it) {
+          return effAudiences(it)[opts.audience] === true || S.enrolled.some(function (st) { return (it.releasedTo || []).indexOf(st.id) !== -1; });
+        });
       }
     }
     async function refresh() { await reload(); render(); }
@@ -1108,10 +1111,10 @@
         var seen = {};
         aud.forEach(function(s){ seen[s.id] = true; });
         it.releasedTo.forEach(function(id){
-          if (!seen[id]) { aud.push({ id: id, name: 'Student' }); seen[id] = true; }
+          if (!seen[id] && !opts.audience) { aud.push({ id: id, name: 'Student' }); seen[id] = true; }
         });
         /* Tutors see only the students it was released to, unless it is open to the whole class on some portal. */
-        var ea = effAudiences(it), classWide = ea.online === true || ea.remote === true || ea.tuition === true;
+        var ea = effAudiences(it), classWide = ea.online === true || ea.remote === true || ea.tuition === true || ea.selfled === true;
         if (!isAdmin && !classWide) aud = aud.filter(function (s) { return it.releasedTo.indexOf(s.id) !== -1; });
       }
       return aud;
@@ -1185,6 +1188,7 @@
 
     function delBtnHtml(it) {
       if (!isAdmin) return '';
+      if (opts.audience === 'selfled') return '';   /* these act on the whole school; Self-Led has its own Take back */
       var wd = '<button type="button" class="cr-btn sm wk-wd" data-a="withdraw" data-id="' + esc(it.id) + '" title="Removes it from every tutor, student and parent portal. Keeps the item so you can post it again." style="border-color:#D98A00;color:#9A6200;background:#FFF8E6;flex-shrink:0;white-space:nowrap"><i class="fas fa-eye-slash"></i> Withdraw</button>';
       if (kind !== 'exam' && it.isClasswork) return wd;
       return wd + '<button type="button" class="cr-btn sm danger wk-del" data-a="del" data-id="' + esc(it.id) + '" title="Permanently deletes it, its files and the hand-ins" style="border-color:#E74C3C;color:#E74C3C;background:#fff;flex-shrink:0;white-space:nowrap"><i class="fas fa-trash"></i> Delete</button>';
@@ -1298,7 +1302,7 @@
       
       m.foot.innerHTML = 
         (isAdmin ? '<button type="button" class="cr-btn" data-a="wd-here" style="margin-right:.4rem;border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw</button>' : '') +
-        (isAdmin && (kind === 'exam' || !it.isClasswork) ? '<button type="button" class="cr-btn danger" data-a="del-here" style="margin-right:auto;border-color:#E74C3C;color:#E74C3C;background:#fff"><i class="fas fa-trash"></i> Delete</button>' : (isAdmin ? '<span style="margin-right:auto"></span>' : '')) +
+        (isAdmin && opts.audience !== 'selfled' && (kind === 'exam' || !it.isClasswork) ? '<button type="button" class="cr-btn danger" data-a="del-here" style="margin-right:auto;border-color:#E74C3C;color:#E74C3C;background:#fff"><i class="fas fa-trash"></i> Delete</button>' : (isAdmin ? '<span style="margin-right:auto"></span>' : '')) +
         (!isAdmin && kind !== 'exam' ? U.releaseBtnHtml(it, user.uid, 'data-a="release-here" style="margin-right:auto;"', U.releasedByMe(it, user.uid) ? ' ' : 'primary') : (!isAdmin ? '<span style="margin-right:auto"></span>' : '')) +
         (kind !== 'exam' && !S.monitoringOnly ? '<button type="button" class="cr-btn" data-a="renew-here" title="Open hand-ins again so students can hand in more work"><i class="fas fa-rotate-right"></i> Renew</button>' : '') +
         (global.WorkTools ? '<button type="button" class="cr-btn" data-a="preview-here" title="See it as students see it. Read-only, with downloads."><i class="fas fa-eye"></i> Preview</button>' : '') +
@@ -1557,7 +1561,7 @@
     function isLive(d) {
       if (!d) return false;
       var a = effAudiences(d);
-      return a.online === true || a.remote === true || a.tuition === true || a.tutors === true ||
+      return a.online === true || a.remote === true || a.tuition === true || a.selfled === true || a.tutors === true ||
         (Array.isArray(d.releasedTo) && d.releasedTo.length > 0) || (Array.isArray(d.releasedParents) && d.releasedParents.length > 0);
     }
 
@@ -1934,12 +1938,16 @@
           }));
         }
         if (k.indexOf('lessons') !== -1) {
-          var lessonJobs = [
-            coll(cls.id, t.id, 'lesson').where('status', '==', 'published').get().catch(function (e) {
-              console.warn('lessons query skipped:', e && e.code, e && e.message);
-              return { docs: [] };
-            })
-          ];
+          var live = function () { return coll(cls.id, t.id, 'lesson').where('status', '==', 'published'); };
+          /* The rules let a self-led student ask only for lessons sent to them. */
+          var lessonJobs = (aud === 'selfled' && !parentUid
+            ? [live().where('audiences.selfled', '==', true), live().where('releasedTo', 'array-contains', uid)]
+            : [live()]).map(function (q) {
+              return q.get().catch(function (e) {
+                console.warn('lessons query skipped:', e && e.code, e && e.message);
+                return { docs: [] };
+              });
+            });
           p.push(Promise.all(lessonJobs).then(function (snaps) {
             var seenL = {}, outL = [];
             snaps.forEach(function (snap) {
@@ -2365,7 +2373,7 @@
           m.close();
           try { global.__wkStudentCache = {}; } catch (e4) { /* ignore */ }
           try { global.dispatchEvent(new CustomEvent('wk:submitted', { detail: { cid: cid, id: id, kind: kind } })); } catch (e5) { /* ignore */ }
-          alert('Submission successful! Your tutor will be notified.');
+          alert('Handed in. Your work is now waiting to be marked.');
           if (typeof onDone === 'function') { try { onDone(); } catch (e3) { console.warn(e3); } }
         } catch (e) {
           console.error(e);

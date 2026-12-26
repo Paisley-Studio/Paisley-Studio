@@ -91,6 +91,7 @@
           ['Tutor', 'Tutors. Teach the subjects and years in their teaching list, mark work, take registers.', code('/tutor')],
           ['Student (online)', 'Online students. Classes, homework, exams, attendance, results.', code('/student')],
           ['Remote', 'Remote learners: the same curriculum, their own portal.', code('/remote')],
+          ['Self-led', 'Learners with no live classes or timetable: they see only what the Studio Desk sends them, and get a tutor only when they ask.', code('/selfled')],
           ['Tuition (CBC)', 'CBC tuition students.', code('/tuition')],
           ['Parent', 'Parents of school students: progress, results, messages, newsletter.', code('/parent')],
           ['Tech Studio', 'Builders (coding, AI, music...). Classes by level, practice, projects.', code('/tech')],
@@ -98,7 +99,7 @@
           ['Tech guardian', 'Families of builders.', code('/tech/parent')]
         ]) +
         facts([
-          'A student’s ' + code('studentType') + ' picks their portal: none = online, ' + code('remote') + ', ' + code('tuition') + ', ' + code('tech') + '. Only admins set it.',
+          'A student’s ' + code('studentType') + ' picks their portal: none = online, ' + code('remote') + ', ' + code('selfled') + ', ' + code('tuition') + ', ' + code('tech') + '. Only admins set it.',
           'One login can hold several accounts (for example a student who is also a builder). The page asks which one to open.',
           'Tech Studio is a separate system with its own people: builders, coaches and guardians, not students and tutors.'
         ]);
@@ -130,11 +131,22 @@
         }) +
         facts([
           'Curriculum lives under ' + code('classrooms/{class}/topics/{topic}/') + ': lessons, assignments (with submissions) and exams (with attempts).',
-          'Each item carries ' + code('audiences') + ' { online, remote, tutors }, ' + code('publication') + ' and ' + code('releasedTo') + '. Tutors cannot create curriculum; they release posted work to their own students.',
+          'Each item carries ' + code('audiences') + ' { online, remote, selfled, tutors }, ' + code('publication') + ' and ' + code('releasedTo') + '. Tutors cannot create curriculum; they release posted work to their own students.',
           '<b>Rules are not filters.</b> Every list a portal loads asks for its own audience (for example ' + code('audiences.online == true') + '), or the whole query is refused.',
           'Exam boards: a class has a board (none = Cambridge). Students follow their subject’s board; tutors teach the boards in their teaching list.',
           'Work is always listed in the same order: the number in the title, then the title, then the oldest first.'
         ]);
+      } },
+    { id: 'selfled', icon: 'fa-compass', title: 'Self-Led Students', lead: 'A programme of its own: the same school work, sent by the Studio Desk.',
+      body: function () {
+        return steps([
+          ['Admit', 'Self-Led Students > Students > Admit. The student (and a parent, if you add one) gets an invitation and chooses a password.'],
+          ['Send work', 'Classroom & Homework > Send work lists the school’s lessons, homework and exams. Tick what they should get. “Post to All” elsewhere never reaches them.'],
+          ['Mark', 'Homework & marking and Exams & marking show their hand-ins. Posted content has <b>Take back</b>, which removes an item from self-led students only.'],
+          ['Report cards', 'Generated here, apart from the school’s. The desk completes subjects that have no tutor.'],
+          ['Tutor requests', 'A student or parent asks; you assign a tutor for that subject or decline with a note. They are told either way.']
+        ]) +
+        note('They have no live classes, class links, timetable or attendance. The database rules hold them to what was sent, not only the page.', 'fa-shield-halved');
       } },
     { id: 'iboard', icon: 'fa-chalkboard-user', title: 'Paisley iBoard', lead: 'Teaching boards by subject and class, saved page by page.',
       body: function () {
@@ -145,6 +157,8 @@
           ['Maths figures', 'Draw a rough shape or cube with the smart pen and it becomes perfect. Or type 3 x 6 x 4 cm, circle 5, or y = x^2 - 2x - 3. Select a figure to move it, change its sizes, or show its working.'],
           ['Two equations', 'Type them with a semicolon between, or paste a whole worksheet. Each question gets a page with its graph and working.'],
           ['Diagrams', 'Dry cells, circuits, atoms, molecules, apparatus, cells and more. Press Switch on or Move to bring one to life, or Labels to hide the names.'],
+          ['Formulas and particles', 'Formula cards with every symbol explained, moles and relative formula mass worked out, labelled energy levels, body systems, rays and lenses. In circuits, turn the cell around and the current turns too.'],
+          ['Bigger', 'Full screen gives the whole display to the board.'],
           ['Bin', 'A deleted board waits in the Bin until it is put back or deleted for good. Switching iBoard off never deletes anything.']
         ]) +
         note('Students have no access to iBoard. The database rules check every switch as well as the page.', 'fa-circle-info');

@@ -106,11 +106,12 @@ async function addStudentNotice(recipientId, recipientType, fields) {
    online students and tutors only (never to remote students) until the
    backfillAudiences migration stamps them explicitly.
 --------------------------------------------------------- */
-const AUDIENCES = ["online", "remote", "tuition", "tutors"];
+const AUDIENCES = ["online", "remote", "tuition", "selfled", "tutors"];
 
 function studentAudience(student) {
   if (student && student.studentType === "remote") return "remote";
   if (student && student.studentType === "tuition") return "tuition";
+  if (student && student.studentType === "selfled") return "selfled";
   return "online";
 }
 

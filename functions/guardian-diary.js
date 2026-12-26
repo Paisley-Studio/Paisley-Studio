@@ -24,7 +24,7 @@ const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const W = require("./work-shared");
 
 const COL = "guardianDiary";
-const STUDENT_AUDS = ["online", "remote", "tuition"];
+const STUDENT_AUDS = ["online", "remote", "tuition", "selfled"];
 
 function ms(v) { const d = W.toDate(v); return d ? d.getTime() : 0; }
 function iso(v) { const d = W.toDate(v); return d ? d.toISOString() : null; }

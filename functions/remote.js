@@ -49,17 +49,23 @@ function validateAdmission(d) {
   return { name, email, keyStage, year, subjects, subjectNames, guardians, phone: clean(d.phone, 40) };
 }
 
-async function sendInvite(student) {
-  const link = await admin.auth().generatePasswordResetLink(student.email, notifications.actionSettings("remote"));
-  const t = templates.remoteStudentInvite({ student, resetLink: link });
+/* The same three admin actions serve Remote and Self-Led Students (functions/selfled.js);
+   `kind` is the studentType they admit and manage. */
+const KINDS = {
+  remote: { invite: "remoteStudentInvite", label: "a remote student" },
+  selfled: { invite: "selfLedInvite", label: "a self-led student" }
+};
+
+async function sendInvite(student, kind) {
+  const link = await admin.auth().generatePasswordResetLink(student.email, notifications.actionSettings(kind));
+  const t = templates[KINDS[kind].invite]({ student, resetLink: link });
   return !!(await notifications.sendEmail(student.email, t.subject, t.html)).sent;
 }
 
 /* ---------------------------------------------------------
    ADMIT REMOTE STUDENT (Manual HTTP Request + CORS)
 --------------------------------------------------------- */
-exports.admitRemoteStudent = onRequest(
-  { region: LOCATION, secrets: SMTP_SECRETS, timeoutSeconds: 120 },
+const admitHandler = (kind) => (
   async (req, res) => {
     // 1. Manually handle CORS preflight
     res.set("Access-Control-Allow-Origin", "https://www.paisleystudio.online");
@@ -106,7 +112,7 @@ exports.admitRemoteStudent = onRequest(
       
       if (uid) {
         const existing = await db.collection("students").doc(uid).get();
-        if (existing.exists && existing.data().studentType === "remote") {
+        if (existing.exists && existing.data().studentType === kind) {
           const results = await notifications.linkGuardians(db, uid, existing.data(), v.guardians);
           res.status(200).send(JSON.stringify({ result: { uid, existing: true, created: false, inviteSent: false, parents: results } }));
           return;
@@ -125,7 +131,7 @@ exports.admitRemoteStudent = onRequest(
         subjects: v.subjects, subjectNames: v.subjectNames,
         guardians: v.guardians, guardianName: g0.name, guardianEmail: g0.email, guardianPhone: g0.phone,
         parentContact: v.guardians.map((g) => [g.name, g.email, g.phone].filter(Boolean).join(" · ")).join(" | "),
-        role: "student", studentType: "remote", status: "Active",
+        role: "student", studentType: kind, status: "Active",
         admittedBy: callerUid, admittedAt: admin.firestore.FieldValue.serverTimestamp(),
         activatedAt: admin.firestore.FieldValue.serverTimestamp(),
         createdAt: admin.firestore.FieldValue.serverTimestamp()
@@ -144,32 +150,33 @@ exports.admitRemoteStudent = onRequest(
       catch (e) { console.error("parent linking failed", e); parents = [{ error: e.message || "failed" }]; }
 
       let inviteSent = false;
-      try { inviteSent = await sendInvite(record); } catch (e) { console.error("invite failed", e); }
+      try { inviteSent = await sendInvite(record, kind); } catch (e) { console.error("invite failed", e); }
 
       res.status(200).send(JSON.stringify({ result: { uid, existing: false, created: true, inviteSent, parents } }));
 
     } catch (error) {
-      console.error("admitRemoteStudent error:", error);
+      console.error("admit " + kind + " student error:", error);
       sendError(res, 400, error.message || "An error occurred.");
     }
   }
 );
 
+exports.admitRemoteStudent = onRequest({ region: LOCATION, secrets: SMTP_SECRETS, timeoutSeconds: 120 }, admitHandler("remote"));
+
 /* ---------------------------------------------------------
    RESEND REMOTE INVITE
 --------------------------------------------------------- */
-async function loadRemote(studentId) {
+async function loadStudent(studentId, kind) {
   const id = clean(studentId, 128);
   if (!id) throw new Error("studentId required.");
   const ref = admin.firestore().collection("students").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new Error("Student not found.");
-  if (snap.data().studentType !== "remote") throw new Error("That is not a remote student.");
+  if (snap.data().studentType !== kind) throw new Error("That is not " + KINDS[kind].label + ".");
   return { ref, id, data: snap.data() };
 }
 
-exports.resendRemoteInvite = onRequest(
-  { region: LOCATION, secrets: SMTP_SECRETS },
+const resendHandler = (kind) => (
   async (req, res) => {
     res.set("Access-Control-Allow-Origin", "https://www.paisleystudio.online");
     res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -187,10 +194,10 @@ exports.resendRemoteInvite = onRequest(
       const adminSnap = await admin.firestore().collection("admins").doc(callerUid).get();
       if (!adminSnap.exists) throw new Error("Admins only.");
 
-      const s = await loadRemote((req.body.data || {}).studentId);
+      const s = await loadStudent((req.body.data || {}).studentId, kind);
       if (String(s.data.status || "").toLowerCase() === "suspended") throw new Error("Reactivate the student first.");
       
-      const inviteSent = await sendInvite(s.data);
+      const inviteSent = await sendInvite(s.data, kind);
       res.status(200).send(JSON.stringify({ result: { inviteSent } }));
     } catch (error) {
       sendError(res, 400, error.message);
@@ -198,11 +205,12 @@ exports.resendRemoteInvite = onRequest(
   }
 );
 
+exports.resendRemoteInvite = onRequest({ region: LOCATION, secrets: SMTP_SECRETS }, resendHandler("remote"));
+
 /* ---------------------------------------------------------
    SET REMOTE STUDENT STATUS
 --------------------------------------------------------- */
-exports.setRemoteStudentStatus = onRequest(
-  { region: LOCATION },
+const statusHandler = (kind) => (
   async (req, res) => {
     res.set("Access-Control-Allow-Origin", "https://www.paisleystudio.online");
     res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -223,7 +231,7 @@ exports.setRemoteStudentStatus = onRequest(
       const status = clean((req.body.data || {}).status, 20);
       if (["Active", "Suspended"].indexOf(status) === -1) throw new Error("Status must be Active or Suspended.");
       
-      const s = await loadRemote((req.body.data || {}).studentId);
+      const s = await loadStudent((req.body.data || {}).studentId, kind);
       await admin.auth().updateUser(s.id, { disabled: status === "Suspended" });
       if (status === "Suspended") await admin.auth().revokeRefreshTokens(s.id);
       await s.ref.update({ status, statusChangedAt: admin.firestore.FieldValue.serverTimestamp(), statusChangedBy: callerUid });
@@ -234,6 +242,8 @@ exports.setRemoteStudentStatus = onRequest(
     }
   }
 );
+
+exports.setRemoteStudentStatus = onRequest({ region: LOCATION }, statusHandler("remote"));
 
 /* ---------------------------------------------------------
    ON REMOTE TICKET CREATED
@@ -274,4 +284,4 @@ exports.onRemoteTicketCreated = onDocumentCreated(
   }
 );
 
-exports._internals = { validateAdmission, KEY_STAGE_YEARS };
+exports._internals = { validateAdmission, KEY_STAGE_YEARS, admitHandler, resendHandler, statusHandler };

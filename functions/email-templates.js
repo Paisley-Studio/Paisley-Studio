@@ -30,6 +30,7 @@ const APP_URL = String(process.env.APP_URL || 'https://www.paisleystudio.online'
 const PORTALS = {
   student: APP_URL + '/student/index.html',
   remote:  APP_URL + '/remote/index.html',
+  selfled: APP_URL + '/selfled/index.html',
   tuition: APP_URL + '/tuition/index.html',
   tech:    APP_URL + '/tech/index.html',
   techCoach:  APP_URL + '/tech/coach/index.html',
@@ -43,6 +44,7 @@ const PORTALS = {
 function studentPortal(student) {
   if (student && student.studentType === 'tech') return PORTALS.tech;
   if (student && student.studentType === 'tuition') return PORTALS.tuition;
+  if (student && student.studentType === 'selfled') return PORTALS.selfled;
   return student && student.studentType === 'remote' ? PORTALS.remote : PORTALS.student;
 }
 
@@ -52,6 +54,7 @@ const PROGRAMMES = {
   tech:    { name: 'Paisley Tech Studio', tagline: 'Digital creator studio', portalLabel: 'Open Tech Studio' },
   tuition: { name: 'Paisley Studio', tagline: 'CBC tuition', portalLabel: 'Open the CBC Tuition Portal' },
   remote:  { name: 'Paisley Studio', tagline: 'Remote learning', portalLabel: 'Open the Remote Student Portal' },
+  selfled: { name: 'Paisley Studio', tagline: 'Self-led learning', portalLabel: 'Open the Self-Led Portal' },
   online:  { name: 'Paisley Studio', tagline: 'Online classes', portalLabel: 'Open the Student Portal' },
   staff:   { name: 'Paisley Studio', tagline: '', portalLabel: 'Open Paisley Studio' }
 };
@@ -385,6 +388,27 @@ function remoteStudentInvite({ student, resetLink }) {
         <p style="margin:18px 0 0;font-size:13px;color:${BRAND.muted};">If you were not expecting this, you can ignore this email — your account is not usable until a password is set.</p>
       `,
       cta: { label: 'Set your password & open portal', url: finalLink },
+      footer: `<div style="margin-top:8px;">This link can only be used once and expires for your safety.</div>`
+    })
+  };
+}
+
+/* Self-led student: admitted by the Studio Desk (functions/selfled.js) */
+function selfLedInvite({ student, resetLink }) {
+  const finalLink = buildAuthLink(resetLink, PORTALS.selfled);
+  return {
+    subject: 'Your Paisley Studio self-led account is ready',
+    html: render({
+      programme: 'selfled',
+      preheader: 'Set your password to open your self-led learning portal.',
+      heading: `Welcome, ${firstName(student.name)}!`,
+      intro: 'Your self-led place is ready.',
+      body: `
+        <p style="margin:0 0 14px;">You have been admitted to <strong>Paisley Studio</strong> as a self-led student${student.keyStage ? ` in <strong>${esc(student.keyStage)}</strong>` : ''}. Your lessons, homework, exams and report cards are sent to your portal, and you work through them at your own pace.</p>
+        <p style="margin:0 0 14px;">Choose your password with the button below. If you would like a tutor for any subject, you can ask for one inside the portal.</p>
+        <p style="margin:18px 0 0;font-size:13px;color:${BRAND.muted};">If you were not expecting this, you can ignore this email.</p>
+      `,
+      cta: { label: 'Set your password', url: finalLink },
       footer: `<div style="margin-top:8px;">This link can only be used once and expires for your safety.</div>`
     })
   };
@@ -1423,6 +1447,7 @@ module.exports = {
     parentWelcomePhone,
     parentPhoneLoginUpdate,
     remoteStudentInvite,
+    selfLedInvite,
     adminNewRemoteTicket,
     parentNewChild,
     liveClassScheduled,

@@ -1010,6 +1010,7 @@
     </a>
     <nav class="main-nav" aria-label="Primary">
       <a href="/keystages">Key Stages</a>
+      <a href="/learning">Learning</a>
       <a href="/why-paisley">Why Paisley</a>
     </nav>
     <div class="header-cta">
@@ -1027,6 +1028,7 @@
   <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
   <a href="/subjects">Subjects</a>
   <a href="/keystages">Key Stages</a>
+  <a href="/learning">Learning</a>
   <a href="/#why-us">Why Paisley</a>
   <a href="/#faq">FAQs</a>
   <div class="mobile-cta-group">
@@ -1256,6 +1258,7 @@
       <div class="footer-col">
         <h6>Site</h6>
         <a href="/keystages">Key Stages</a>
+        <a href="/learning">Learning</a>
         <a href="/#why-us">Why Paisley</a>
         <a href="/#faq">FAQs</a>
       </div>
@@ -1465,6 +1468,10 @@ function showFees(keyStage) {
 // ============================================================
 // ENROLMENT FORM - STEP NAVIGATION
 // ============================================================
+/* /enrolment?mode=tutored or ?mode=self-led (from the Learning page) picks the learning model */
+const wantedMode = { tutored: 'Instructor-Led', 'self-led': 'Student-Led' }[new URLSearchParams(location.search).get('mode')];
+if (wantedMode) document.getElementById('learningModel').value = wantedMode;
+
 let currentStep = 1;
 const totalSteps = 2;
 let uploadedFiles = [];

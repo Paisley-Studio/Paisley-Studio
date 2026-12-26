@@ -558,7 +558,7 @@
       var subs = d.subjects.filter(function (s) { return s.pending; });
       host.innerHTML = '<div class="gd-banner" role="status"><span class="bi"><i class="fas fa-book-open-reader"></i><span class="gd-dot">' + d.pending + '</span></span>' +
         '<div class="bt"><b>Guardian Diary: ' + d.pending + ' piece' + (d.pending === 1 ? '' : 's') + ' of work to check</b>' +
-        '<span>' + esc(child.name || 'Your child') + '’s tutors are waiting for you to look at ' + (d.pending === 1 ? 'it' : 'them') + ' and press Mark as seen.</span>' +
+        '<span>' + (child.studentType === 'selfled' ? 'The Studio Desk is' : esc(child.name || 'Your child') + '’s tutors are') + ' waiting for you to look at ' + (d.pending === 1 ? 'it' : 'them') + ' and press Mark as seen.</span>' +
         '<div class="chips">' + subs.map(function (s) { return '<button type="button" class="gd-pill" data-s="' + esc(s.id) + '">' + esc(s.name) + ' <span class="n" style="background:var(--error,#E74C3C);color:#fff">' + s.pending + '</span></button>'; }).join('') + '</div></div>' +
         '<button type="button" class="cr-btn primary" data-s=""><i class="fas fa-book-open-reader"></i> Open Guardian Diary</button></div>';
       host.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (opts.onOpen) opts.onOpen(b.dataset.s || null); }; });

@@ -94,7 +94,7 @@ var IBoardCore = (function () {
     return out;
   }
   function hits(stroke, x, y, r) {
-    if (stroke.k) return /^(text|table)$/.test(stroke.k) ? M.hits(stroke, x, y, 0) : M.outline(stroke).some(function (p) { return hits({ p: p, w: stroke.w }, x, y, r); });
+    if (stroke.k) return /^(text|table|grid|sci)$/.test(stroke.k) ? M.hits(stroke, x, y, 0) : M.outline(stroke).some(function (p) { return hits({ p: p, w: stroke.w }, x, y, r); });
     var p = stroke.p, reach = r + stroke.w / 2; reach *= reach;
     for (var i = 0; i < p.length; i += 2) {
       var ax = p[i], ay = p[i + 1], last = i + 2 >= p.length, bx = last ? ax : p[i + 2], by = last ? ay : p[i + 3];

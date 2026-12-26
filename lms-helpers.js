@@ -1215,7 +1215,7 @@ function lmzWorkPredatesStudent(student, item, uid) {
   if (!joined || !item) return false;
   var who = uid || (student && student.id);
   if (Array.isArray(item.releasedTo) && item.releasedTo.indexOf(who) !== -1) return false;
-  var t = student.studentType, aud = t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online');
+  var t = student.studentType, aud = /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online';
   var pub = item.publication && item.publication[aud];
   var posted = _lmzMs((pub && pub.publishedAt) || item.createdAt);
   return !!posted && posted < joined;

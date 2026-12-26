@@ -141,7 +141,7 @@ var AdminDashCharts = (function () {
     var led = 0, self = 0, cbc = 0;
     list.forEach(function (s) {
       if (s.studentType === 'tuition') cbc++;
-      else if (s.studentType === 'remote') self++;
+      else if (s.studentType === 'remote' || s.studentType === 'selfled') self++;
       else led++;
     });
     var total = led + self;
@@ -163,7 +163,7 @@ var AdminDashCharts = (function () {
         seg(led, lp, C.led, 'Instructor-led') + seg(self, sp, C.self, 'Self-paced') + '</div>' +
       '<div class="dc-mcards">' +
         card('fa-chalkboard-user', C.led, 'Instructor-led', 'Online · live classes', led, lp) +
-        card('fa-laptop-house', C.self, 'Self-paced', 'Remote · own schedule', self, sp) +
+        card('fa-laptop-house', C.self, 'Self-paced', 'Remote and self-led · own schedule', self, sp) +
       '</div>' +
       (cbc ? '<div class="dc-foot"><i class="fas fa-circle-info" aria-hidden="true"></i> ' + cbc + ' CBC tuition student' + (cbc === 1 ? ' is' : 's are') + ' counted separately.</div>' : '');
   }

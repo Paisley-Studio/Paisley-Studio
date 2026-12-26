@@ -240,6 +240,7 @@
     <button class="nav-item" data-view="exams" type="button"><i class="fas fa-file-pen"></i> Exams <span class="nav-dot" id="navExamCount" style="display:none;">0</span></button>
     <button class="nav-item" data-view="activities" type="button"><i class="fas fa-gamepad"></i> Activities</button>
     <button class="nav-item" data-view="announcements" type="button"><i class="fas fa-bullhorn"></i> Announcements <span class="nav-dot" id="navNoticeCount" style="display:none;">0</span></button>
+    <button class="nav-item" data-view="tutorask" id="navTutorAsk" type="button" style="display:none;"><i class="fas fa-user-plus"></i> Ask for a Tutor</button>
     <button class="nav-item" data-view="chats" type="button"><i class="fas fa-comments"></i> Chats</button>
     <button class="nav-item" data-view="messages" type="button"><i class="fas fa-envelope"></i> Messages <span class="nav-dot" id="msgUnreadDot">0</span></button>
     <button class="nav-item" data-view="conference" type="button"><i class="fas fa-handshake"></i> Conference <span class="nav-dot" id="navConfCount" style="display:none;">0</span></button>
@@ -311,6 +312,8 @@
         <div id="ttGrid"></div>
       </div>
     </section>
+
+    <section class="view" id="view-tutorask"><h2>Ask for a tutor</h2><div id="tutorAskHost"></div></section>
 
     <section class="view" id="view-attendance"><div id="attParentHost"></div></section>
 
@@ -385,15 +388,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="../firebase-config.js"></script>
-<script src="../lms-helpers.js?v=conf1"></script>
-<script src="../js/parent/parent-helpers.js?v=gcse1"></script>
+<script src="../lms-helpers.js?v=selfled1"></script>
+<script src="../js/parent/parent-helpers.js?v=selfled1"></script>
 <script src="../js/ui/fast-video.js?v=4"></script>
 <script src="../js/parent/parent-ads.js?v=4"></script>
 <!-- CHANGED: Bumped version strings to force browser cache refresh for the fixed JS -->
-<script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
-<script src="../js/classroom/work-helpers.js?v=gcse1"></script>
-<script src="../js/classroom/work-learner.js?v=gcse1"></script>
-<script src="../js/diary/guardian-diary.js?v=3"></script>
+<script src="../js/classroom/classroom-helpers.js?v=selfled1"></script>
+<script src="../js/classroom/work-helpers.js?v=selfled1"></script>
+<script src="../js/classroom/work-learner.js?v=selfled1"></script>
+<script src="../js/diary/guardian-diary.js?v=selfled1"></script>
+<script src="/js/selfled/selfled.js?v=1"></script>
 <script src="../js/attendance/attendance.js?v=rollcall1"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -533,7 +537,7 @@ function setChildHeader(child){
   document.getElementById('childAvatar').textContent = initials(child.name);
   document.getElementById('childName').textContent = child.name || 'Student';
   const ks = child.keyStage || '';
-  document.getElementById('childKeyStage').textContent = (ks ? ks + (child.year ? ' · Year ' + child.year : '') : 'Key Stage not set') + (child.studentType === 'remote' ? ' · Remote learner' : '');
+  document.getElementById('childKeyStage').textContent = (ks ? ks + (child.year ? ' · Year ' + child.year : '') : 'Key Stage not set') + (child.studentType === 'remote' ? ' · Remote learner' : child.studentType === 'selfled' ? ' · Self-led learner' : '');
   const ctx = ks ? '· ' + child.name + ' (' + ks.replace(/\s*\(.*/,'') + ')' : '· ' + (child.name||'');
   ['ctxOverview','ctxProgress','ctxClasses','ctxClassroom','ctxHomework','ctxExams','ctxActivities','ctxAnnouncements','ctxChats','ctxMessages'].forEach(id=>{
     const el = document.getElementById(id);
@@ -543,6 +547,16 @@ function setChildHeader(child){
   if(sel) sel.value = child.id;
 }
 
+/* A self-led child has no live classes, timetable, attendance or class activities, and can be given a tutor on request. */
+const NOT_SELF_LED = ['classes', 'attendance', 'activities', 'announcements'];
+function setChildMode(child){
+  const self = child.studentType === 'selfled';
+  NOT_SELF_LED.forEach(v => { document.querySelector('.nav-item[data-view="'+v+'"]').style.display = self ? 'none' : ''; });
+  document.getElementById('navTutorAsk').style.display = self ? '' : 'none';
+  const on = document.querySelector('.nav-item.active[data-view]');
+  if(on && on.style.display === 'none') document.querySelector('.nav-item[data-view="overview"]').click();
+  if(self && window.SelfLed) SelfLed.mountRequest(document.getElementById('tutorAskHost'), { uid: currentUser.uid, role: 'parent', name: currentUser.displayName || '', student: child });
+}
 /* Exam results for the chosen child: papers marked in the Classroom and older examResults. */
 let __examAnalytics = null, __examAnalyticsFor = '';
 function loadChildExamAnalytics(child){
@@ -564,6 +578,7 @@ function selectChild(id){
   if(window.ExamTimetable) ExamTimetable.refreshAll();
   if(window.ReportCards) ReportCards.refreshAll();
   setChildHeader(currentChild);
+  setChildMode(currentChild);
   document.getElementById('gate').classList.remove('hidden');
   document.body.classList.remove('ready');
   accessReady.then(() => ParentHelpers.loadChildBundle(currentChild)).then(b => {
@@ -703,7 +718,7 @@ function renderOverview(){
   document.getElementById('ovStats').innerHTML = `
     <div class="stat"><strong>${avgPct===null?'—':avgPct+'%'}</strong><span>Overall average</span></div>
     <div class="stat"><strong>${hwDone}/${hwTotal}</strong><span>Homework submitted</span></div>
-    <div class="stat"><strong>${activityOnly.length}</strong><span>Activities completed</span></div>
+    ${currentChild.studentType === 'selfled' ? '' : `<div class="stat"><strong>${activityOnly.length}</strong><span>Activities completed</span></div>`}
     <div class="stat"><strong>${examOnly.length + activityOnly.length}</strong><span>Graded assessments</span></div>`;
 
   const recent = merged
@@ -1025,7 +1040,7 @@ function renderChats(){
 </script>
 
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/timetable/exam-timetable.js?v=4"></script>
+<script src="/js/timetable/exam-timetable.js?v=selfled1"></script>
 <script>
 /* Exam timetables sent to this person (js/timetable/exam-timetable.js). */
 firebase.auth().onAuthStateChanged(function (u) {
@@ -1034,7 +1049,7 @@ firebase.auth().onAuthStateChanged(function (u) {
   window.__examTtViewer = ExamTimetable.mountViewer(h, { role: 'parent', uid: u.uid, childId: function () { return currentChild && currentChild.id; } });
 });
 </script>
-<script src="/js/results/report-cards.js?v=update1"></script>
+<script src="/js/results/report-cards.js?v=selfled1"></script>
 <script>
 /* Released report cards (js/results/report-cards.js): view and download the PDF. */
 firebase.auth().onAuthStateChanged(function (u) {

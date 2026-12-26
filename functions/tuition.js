@@ -57,15 +57,15 @@ async function adminRecipients() {
   return out;
 }
 
-async function alertAdmins({ type, title, message, entity, entityId, emailSubject, emailBody }) {
+async function alertAdmins({ programme, ctaLabel, ctaHash, type, title, message, entity, entityId, emailSubject, emailBody }) {
   const admins = await adminRecipients();
   for (const a of admins) {
     await bell(a.id, "admin", type, title, message, entity, entityId);
     if (a.email) {
       try {
         const html = render({
-          programme: "tuition", preheader: message, heading: title, intro: esc(message),
-          body: emailBody, cta: { label: "Open Tuition panel", url: PORTALS.admin + "#tuition" }
+          programme: programme || "tuition", preheader: message, heading: title, intro: esc(message),
+          body: emailBody, cta: { label: ctaLabel || "Open Tuition panel", url: PORTALS.admin + (ctaHash || "#tuition") }
         });
         await notifications.sendEmail(a.email, emailSubject || title, html);
       } catch (e) { console.warn("tuition admin email failed:", e.message); }
@@ -171,3 +171,6 @@ exports.onTuitionTicketCreated = onDocumentCreated(
     });
   }
 );
+
+/* Shared with functions/selfled.js. */
+exports._shared = { bell, alertAdmins };

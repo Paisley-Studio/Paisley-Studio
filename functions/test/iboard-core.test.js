@@ -7,7 +7,7 @@ const vm = require("vm");
 
 const root = path.join(__dirname, "..", "..");
 const box = vm.createContext({ console, db: null, window: {}, document: { addEventListener() {} }, firebase: { firestore: () => ({}) } });
-for (const f of ["lms-helpers.js", "js/iboard/iboard-maths.js", "js/iboard/iboard-science.js", "js/iboard/iboard-core.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), box, { filename: f });
+for (const f of ["lms-helpers.js", "js/iboard/iboard-maths.js", "js/iboard/iboard-science.js", "js/iboard/iboard-chem.js", "js/iboard/iboard-physics.js", "js/iboard/iboard-bio.js", "js/iboard/iboard-formulas.js", "js/iboard/iboard-core.js"]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), box, { filename: f });
 const C = box.IBoardCore;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const KS3 = box.KEY_STAGES[1], KS4 = box.KEY_STAGES[2];

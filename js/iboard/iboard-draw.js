@@ -74,6 +74,15 @@ var IBoardDraw = (function () {
       x.stroke(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = f.c;
       f.t.forEach(function (row, r) { font(x, f.z, 800); x.fillText('xy'[r], f.x + c[0] / 2, f.y + c[1] * (r + 0.5)); font(x, f.z, 600); row.forEach(function (v, k) { if (!r || k < t * row.length) x.fillText(v, f.x + c[0] * (k + 1.5), f.y + c[1] * (r + 0.5)); }); });
     },
+    grid: function (x, f, t) {
+      var L = M.lay(f), W = L.w.reduce(function (a, b) { return a + b; }, 0), H = L.h * f.t.length, a = f.x;
+      x.fillStyle = '#fff'; x.fillRect(f.x, f.y, W, H); x.fillStyle = '#245F5A'; x.fillRect(f.x, f.y, W, L.h); x.fillStyle = 'rgba(86,190,179,.09)'; for (var r = 2; r < f.t.length; r += 2) x.fillRect(f.x, f.y + L.h * r, W, L.h);
+      L.w.forEach(function (w, i) {
+        f.t.forEach(function (row, r) { if (r > t * f.t.length) return; font(x, f.z, r && i % 2 && L.w.length === 4 ? 600 : 800); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = r ? (i === L.w.length - 1 && L.w.length === 4 ? '#B8541F' : f.c) : '#fff'; x.fillText(row[i], a + w / 2, f.y + L.h * (r + 0.53)); });
+        a += w;
+      });
+      x.strokeStyle = 'rgba(36,95,90,.38)'; x.lineWidth = 1.4; x.beginPath(); a = f.x; L.w.concat(0).forEach(function (w) { x.moveTo(a, f.y); x.lineTo(a, f.y + H); a += w; }); for (r = 0; r <= f.t.length; r++) { x.moveTo(f.x, f.y + L.h * r); x.lineTo(f.x + W, f.y + L.h * r); } x.stroke();
+    },
     solid: function (x, f) {
       var r = f.s[0] * f.z, e = r * 0.28, H = (f.s[1] || 0) * f.z, top = f.y - H / 2, low = f.y + H / 2, thin = Math.max(2, f.w * 0.6);
       function half(y, from, to, dash) { x.beginPath(); x.ellipse(f.x, y, r, e, 0, from, to); if (dash) x.setLineDash([9, 9]); x.stroke(); x.setLineDash([]); }
@@ -125,6 +134,8 @@ var IBoardDraw = (function () {
     }
     x.stroke();
     });
+    /* the points from the table, dropping onto the curve one by one */
+    if (f.d) E.forEach(function (e, nth) { var T = M.sheetFor(e, v); if (!T || !e.f) return; T.slice(1).forEach(function (r, i) { var n = Number(r[0].replace('\u2212', '-')), y = e.f(n); if (!isFinite(y) || i > t * T.length) return; x.beginPath(); x.arc(X(n), Y(y), 5.5, 0, 7); x.fillStyle = paint[nth]; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); }); });
     x.restore();
     for (i = Math.ceil(v[0] / sx - 1e-9); i * sx <= v[1] + sx * 1e-9; i++) if (i) label(x, M.fmt(i * sx), X(i * sx), Math.min(ax + 18, f.y + f.gh - 12), 18, SOFT);
     for (i = Math.ceil(v[2] / sy - 1e-9); i * sy <= v[3] + sy * 1e-9; i++) if (i) { var left = ay - 10 < f.x + 40; label(x, M.fmt(i * sy), left ? ay + 10 : ay - 10, Y(i * sy), 18, SOFT, left ? 'left' : 'right'); }
@@ -143,7 +154,7 @@ var IBoardDraw = (function () {
 
   function item(x, s, t) {
     if (t === undefined) t = 1;
-    x.save(); if (s.k) { if (t < 1 && !/^(graph|text|table)$/.test(s.k)) x.globalAlpha = 0.15 + 0.85 * t; KIND[s.k](x, s, t); } else stroke(x, s); x.restore();
+    x.save(); if (s.k) { if (t < 1 && !/^(graph|text|table|grid)$/.test(s.k)) x.globalAlpha = 0.15 + 0.85 * t; KIND[s.k](x, s, t); } else stroke(x, s); x.restore();
   }
   /* Graphs go first: they have a white sheet of their own, and writing on them must stay on top. */
   function all(x, list, change) { [true, false].forEach(function (g) { list.forEach(function (s) { if ((s.k === 'graph') === g) { var c = change ? change(s) : s; item(x, c.s || c, c.t); } }); }); }

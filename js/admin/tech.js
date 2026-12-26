@@ -539,7 +539,7 @@
           .sort(function (a, c) { return String(a.name || '').localeCompare(String(c.name || '')); });
       }).catch(function (e) { PZ.err = errMsg(e); }).then(function () { PZ.loading = false; if (S.tab === 'paisley') render(); });
     }
-    function pzProg(s) { return s.studentType === 'tuition' ? 'CBC tuition' : s.studentType === 'remote' ? 'Remote' : 'Online'; }
+    function pzProg(s) { return s.studentType === 'tuition' ? 'CBC tuition' : s.studentType === 'remote' ? 'Remote' : s.studentType === 'selfled' ? 'Self-led' : 'Online'; }
     function pzSubjects(s) { return typeof g.lmzSubjectLabels === 'function' ? g.lmzSubjectLabels(s.subjects) : (s.subjectNames || s.subjects || []); }
     function pzTech(s) { return S.students.filter(function (x) { return x.id === s.id; })[0] || null; }
     function pzComputing(s) { return (s.subjects || []).some(function (k) { return /comput|ict/i.test(String((k && (k.id || k)) || '')); }); }
@@ -564,7 +564,7 @@
         '<div class="cr-actions"><button type="button" class="cr-btn" data-pz="reload"><i class="fas fa-rotate"></i> Refresh</button><button type="button" class="cr-btn primary" data-pz="admitsel"' + (nSel ? '' : ' disabled') + '><i class="fas fa-wand-magic-sparkles"></i> Admit selected (' + nSel + ')</button></div></div>' +
         '<div class="cr-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:1rem">' + stat(PZ.list.length, 'Paisley students') + stat(inCount, 'In Tech Studio') + stat(PZ.list.filter(pzComputing).length, 'Study computing') + '</div>' +
         '<div class="cr-filters"><input type="search" data-pzf="q" placeholder="Search name, email or subject…" value="' + esc(PZ.q) + '" aria-label="Search" style="min-width:230px">' +
-        '<select data-pzf="prog" aria-label="Programme">' + [['all', 'All programmes'], ['Online', 'Online'], ['Remote', 'Remote'], ['CBC tuition', 'CBC tuition']].map(function (x) { return '<option value="' + x[0] + '"' + (PZ.prog === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+        '<select data-pzf="prog" aria-label="Programme">' + [['all', 'All programmes'], ['Online', 'Online'], ['Remote', 'Remote'], ['Self-led', 'Self-led'], ['CBC tuition', 'CBC tuition']].map(function (x) { return '<option value="' + x[0] + '"' + (PZ.prog === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
         '<select data-pzf="show" aria-label="Tech Studio">' + [['out', 'Not in Tech Studio yet'], ['in', 'Already in Tech Studio'], ['all', 'Everyone']].map(function (x) { return '<option value="' + x[0] + '"' + (PZ.show === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
         '<label class="cr-note" style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" data-pzf="cs"' + (PZ.cs ? ' checked' : '') + '> Computing / Computer Science only</label></div>';
       if (!list.length) { b.innerHTML = h + '<div class="cr-panel"><div class="cr-empty">No students match these filters.</div></div>'; return; }

@@ -501,11 +501,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="../firebase-config.js"></script>
-<script src="../lms-helpers.js?v=conf1"></script>
-<script src="../js/classroom/classroom-helpers.js?v=cards2"></script>
-<script src="../js/classroom/work-helpers.js?v=gcse1"></script>
+<script src="../lms-helpers.js?v=selfled1"></script>
+<script src="../js/classroom/classroom-helpers.js?v=selfled1"></script>
+<script src="../js/classroom/work-helpers.js?v=selfled1"></script>
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
-<script src="../js/classroom/work-learner.js?v=gcse1"></script>
+<script src="../js/classroom/work-learner.js?v=selfled1"></script>
 <script src="../js/tuition/tuition-helpers.js?v=icons1"></script>
 <script>
 const auth = firebase.auth();
@@ -586,7 +586,7 @@ auth.onAuthStateChanged(async user => {
     const s = doc.data();
     if(s.studentType !== 'tuition') {
       // Online and remote students belong in their own portals.
-      auth.signOut().finally(() => { window.location.href = s.studentType === 'remote' ? '/remote/' : '/student/'; });
+      auth.signOut().finally(() => { window.location.href = s.studentType === 'remote' ? '/remote/' : s.studentType === 'selfled' ? '/selfled/' : '/student/'; });
       return;
     }
     if(s.status !== 'Active') return leave('inactive');
@@ -811,7 +811,7 @@ $('saveSubjBtn').addEventListener('click', async () => {
 });
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/ui/tech-entry.js?v=2"></script>
+<script src="/js/ui/tech-entry.js?v=selfled1"></script>
 <script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

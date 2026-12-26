@@ -290,10 +290,10 @@
     /* ---- Choose by class: filter by who, portal, Key Stage, Year, subject and board, then tick ---- */
     var pickTab = 'class', bf = { who: 'student', portal: '', ks: '', year: '', subject: '', board: '', q: '' }, bTicks = {};
     var WHO = [['student', 'Students'], ['parent', 'Parents of students'], ['tutor', 'Tutors'], ['builder', 'Tech builders'], ['coach', 'Tech coaches']];
-    var PORTAL = [['', 'Any portal'], ['online', 'Online'], ['remote', 'Remote'], ['tuition', 'Tuition (CBC)']];
+    var PORTAL = [['', 'Any portal'], ['online', 'Online'], ['remote', 'Remote'], ['tuition', 'Tuition (CBC)'], ['selfled', 'Self-led']];
     function subjName(id) { var l = g.LMZ_SUBJECTS || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].name; return id; }
     function boardName(id) { var l = g.LMZ_BOARDS || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i].label; return id; }
-    function portalOf(x) { return x.portal === 'remote' ? 'remote' : (x.portal === 'tuition' ? 'tuition' : (x.portal === 'tech' ? 'tech' : 'online')); }
+    function portalOf(x) { return x.portal === 'remote' ? 'remote' : (x.portal === 'tuition' ? 'tuition' : (x.portal === 'tech' ? 'tech' : (x.portal === 'selfled' ? 'selfled' : 'online'))); }
     function boardFor(x, subj) { return (subj && x.subjectBoards && x.subjectBoards[subj]) || x.board || 'cambridge'; }
     function studentMatch(x) {
       if (x.role !== 'student' || /pending|suspended/i.test(x.status)) return false;
@@ -359,7 +359,7 @@
           '<input type="search" data-bf="q" placeholder="Narrow by name or email" value="' + esc(bf.q) + '" aria-label="Narrow by name">' +
         '</div>' +
         '<div class="dv-blist">' + (rows.length ? rows.slice(0, 400).map(function (x) {
-          var on = inList(x), detail = x.role === 'student' ? [x.ks, x.year ? 'Year ' + x.year : '', ({ remote: 'Remote', tuition: 'Tuition' })[portalOf(x)] || 'Online', boardName(boardFor(x, bf.subject))].filter(Boolean).join(' · ')
+          var on = inList(x), detail = x.role === 'student' ? [x.ks, x.year ? 'Year ' + x.year : '', ({ remote: 'Remote', tuition: 'Tuition', selfled: 'Self-led' })[portalOf(x)] || 'Online', boardName(boardFor(x, bf.subject))].filter(Boolean).join(' · ')
             : x.role === 'parent' ? 'Parent of ' + (x._of || '') : x.role === 'tutor' ? (x.subjects || []).map(subjName).slice(0, 4).join(', ') : (x.email || '');
           return '<label class="dv-brow' + (on ? ' in' : '') + '"><input type="checkbox" data-bt="' + esc(x.role + '|' + x.uid) + '"' + (on || bTicks[x.role + '|' + x.uid] ? ' checked' : '') + (on ? ' disabled' : '') + '><span class="n"><b>' + esc(x.name) + '</b><span>' + esc(detail) + '</span></span><span class="r">' + (on ? 'Picked' : esc(ROLE_WORD[x.role] || x.role)) + '</span></label>';
         }).join('') + (rows.length > 400 ? '<div class="dv-empty">Showing 400 of ' + rows.length + '. Narrow the filters.</div>' : '') : '<div class="dv-empty"><i class="fas fa-user-slash"></i>Nobody matches these filters.</div>') + '</div>' +

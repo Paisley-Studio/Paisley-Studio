@@ -273,6 +273,8 @@ var IBoardMaths = (function () {
   }
   function step(range, want) { var r = range / want, m = Math.pow(10, Math.floor(Math.log10(r))), n = r / m; return tidyNum((n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * m); }
   /* A window that shows everything that matters: roots, turning point and the y axis when it is near. */
+  /* How far out a cubic or higher still turns or crosses the x-axis, and a little more. */
+  function bend(f) { var far = 2, h = 0.05, i; for (i = -200; i < 200; i++) { var a = f(i * h - h), b = f(i * h), c = f(i * h + h); if (b * c <= 0 || (b - a) * (c - b) <= 0) far = Math.max(far, Math.abs(i * h)); } return Math.min(10, Math.ceil(far + 0.6)); }
   function view(e) {
     var k = key(e.p), x0, x1, ys;
     if (e.p && e.p.length === 1) { var h = Math.max(5, Math.abs(e.p[0]) * 1.5); return [-10, 10, -h, h]; }
@@ -283,7 +285,7 @@ var IBoardMaths = (function () {
       ys = [0, k.top[1], e.f(k.top[0] - half), e.f(k.top[0] + half)]; if (x0 <= 0 && x1 >= 0 && Math.abs(k.cut) < 3 * Math.max.apply(null, ys.map(Math.abs))) ys.push(k.cut);
     } else if (k) { var r = Math.max(5, Math.abs(k.roots[0]) * 1.4); r = Math.min(r, 1e6); x0 = -r; x1 = r; ys = [0, k.cut, e.f(x0), e.f(x1)]; }
     else {
-      x0 = e.trig ? -360 : -10; x1 = -x0; var got = [];
+      x0 = e.trig ? -360 : -(e.p ? bend(e.f) : 5); x1 = -x0; var got = [];
       for (var i = 0; i <= 200; i++) { var y = e.f(x0 + (x1 - x0) * i / 200); if (isFinite(y)) got.push(y); }
       if (!got.length) return [x0, x1, -10, 10];
       got.sort(function (m, n) { return m - n; }); ys = [0, got[Math.floor(got.length * 0.06)], got[Math.floor(got.length * 0.94)]];
@@ -299,6 +301,25 @@ var IBoardMaths = (function () {
     for (var x = Math.ceil(v[0] / s) * s; x <= v[1] + 1e-9 && xs.length < 11; x += s) { var y = e.f(x); xs.push(fmt(x)); ys.push(isFinite(y) ? fmt(y) : '\u2013'); }
     return [xs, ys];
   }
+  /* The box a class fills in: each x, the numbers put in, the y that comes out, and the point to plot. */
+  function sheetFor(e, v) {
+    var rows = [], ring = e.two && round(e.I), p = e.p, name = p ? 'y = ' + polyText(p) : e.text, gap = v[1] - v[0], s = e.trig ? [30, 45, 60, 90, 180].filter(function (d) { return gap / d <= 13; })[0] || 360 : gap <= 13 ? 1 : gap <= 26 ? 2 : Math.max(1, step(gap, 8)), lo = Math.ceil(v[0] / s) * s, hi = v[1]; if (s === 1 && !ring) while (hi - lo < 6) { lo--; hi++; }
+    if (!e.f && !ring) return null;
+    if (ring) { if (ring.rx !== ring.ry) return null; s = 2 * ring.rx <= 10 ? 1 : Math.max(1, step(2 * ring.rx, 9)); lo = Math.ceil((ring.x - ring.rx) / s - 1e-9) * s; hi = ring.x + ring.rx; name = 'y = ' + (ring.y ? fmt(ring.y) + ' ' : '') + '\u00b1 \u221a(' + fmt(ring.rx * ring.rx) + ' \u2212 ' + (ring.x ? '(x ' + (ring.x > 0 ? '\u2212 ' : '+ ') + fmt(Math.abs(ring.x)) + ')\u00b2' : 'x\u00b2') + ')'; }
+    for (var x = lo; x <= hi + 1e-9 && rows.length < 13; x = tidyNum(x + s)) {
+      if (ring) { var d = tidyNum(ring.rx * ring.rx - (x - ring.x) * (x - ring.x)), r = Math.sqrt(Math.max(0, d)), a = [tidyNum(ring.y - r), tidyNum(ring.y + r)], two = r ? fmt(a[0]) + ' or ' + fmt(a[1]) : fmt(a[0]); rows.push([fmt(x), (ring.y ? fmt(ring.y) + ' ' : '') + '\u00b1\u221a(' + fmt(ring.rx * ring.rx) + ' \u2212 ' + fmt((x - ring.x) * (x - ring.x)) + ') = ' + (ring.y ? fmt(ring.y) + ' ' : '') + '\u00b1\u221a' + fmt(d), two, r ? '(' + fmt(x) + ', \u00b1' + (ring.y ? '\u2026' : fmt(r)) + ')' : dot([x, a[0]])]); if (r && ring.y) rows[rows.length - 1][3] = dot([x, a[0]]) + ' ' + dot([x, a[1]]); continue; }
+      var y = e.f(x), t; if (!isFinite(y)) { rows.push([fmt(x), 'no value here', '\u2013', '\u2013']); continue; }
+      if (p) { t = plug(p, x); var parts = p.map(function (c, i) { return c ? tidyNum(c * Math.pow(x, i)) : null; }).filter(function (c) { return c !== null; }).reverse(); if (parts.length > 1 && (p.length > 2 || Math.abs(p[1]) !== 1)) t += ' = ' + parts.map(function (c, i) { return i ? (c < 0 ? '\u2212 ' : '+ ') + fmt(Math.abs(c)) : fmt(c); }).join(' '); }
+      else t = e.text.replace(/^[^=]*=\s*/, '').replace(/\(x\)/g, '(' + fmt(x) + ')').replace(/x/g, br(x));
+      rows.push([fmt(x), t, fmt(y), dot([x, tidyNum(Number(y.toFixed(3)))])]);
+    }
+    return rows.length ? [['x', name, 'y', 'Point']].concat(rows) : null;
+  }
+  /* A table for each equation in a graph. */
+  function sheets(q, v) { var E = curves(q), o = E.map(function (e) { return e.two && round(e.I); }).filter(Boolean)[0]; /* beside a circle, a line is worked out across the circle */ if (o && E.length > 1) v = [Math.floor(o.x - o.rx), Math.ceil(o.x + o.rx), v[2], v[3]]; return E.map(function (e) { return sheetFor(e, v); }).filter(Boolean); }
+  function grid(t, z, c) { return { k: 'grid', c: c || '#263331', w: 3, x: 0, y: 0, z: z || 20, t: t }; }
+  /* Column widths and row height of a table with working. */
+  function lay(f) { return { w: f.t[0].map(function (_, i) { return f.z * (1.3 + 0.56 * Math.max.apply(null, f.t.map(function (r) { return r[i].length; }))); }), h: f.z * 1.62 }; }
   /* Points a class worked out, "(-1, 0) (0, -3) (3, 0)": the one line or quadratic through all of them. */
   function through(text) {
     var pts = [], m, rx = /\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\)/g, s = clean(text);
@@ -445,6 +466,7 @@ var IBoardMaths = (function () {
     if (f.k === 'box') { var s = boxSpan(f); return [f.x - s[0] * f.z / 2, f.y - s[1] * f.z / 2, f.x + s[0] * f.z / 2, f.y + s[1] * f.z / 2]; }
     if (f.k === 'graph') return [f.x, f.y, f.x + f.gw, f.y + f.gh];
     if (f.k === 'text') return [f.x, f.y, f.x + f.z * 0.56 * Math.max.apply(null, f.t.map(function (l) { return l.length; })), f.y + f.z * 1.5 * f.t.length];
+    if (f.k === 'grid') { var L = lay(f); return [f.x, f.y, f.x + L.w.reduce(function (a, b) { return a + b; }, 0), f.y + L.h * f.t.length]; }
     var c = cell(f); return [f.x, f.y, f.x + c[0] * (f.t[0].length + 1), f.y + c[1] * 2];
   }
   function cell(f) { return [f.z * Math.max(1.8, 0.8 + 0.6 * Math.max.apply(null, f.t[0].concat(f.t[1]).map(function (t) { return t.length; }))), f.z * 1.7]; }
@@ -662,7 +684,7 @@ var IBoardMaths = (function () {
     if (f.k === 'ellipse') return f.rx === f.ry ? 'Circle' : 'Oval';
     if (f.k === 'poly') return { tri: 'Triangle', rect: 'Rectangle', square: 'Square', quad: 'Four-sided shape', ngon: f.p.length === 10 ? 'Pentagon' : 'Hexagon' }[f.g];
     if (f.k === 'solid') return { cylinder: 'Cylinder', cone: 'Cone', sphere: 'Sphere' }[f.g];
-    return { line: 'Line', graph: 'Graph', text: 'Working', table: 'Table' }[f.k];
+    return { line: 'Line', graph: 'Graph', text: 'Working', table: 'Table', grid: 'Table' }[f.k];
   }
 
   /* ---------- figures read back from the database ---------- */
@@ -679,13 +701,14 @@ var IBoardMaths = (function () {
     if (f.k === 'ellipse') return at() && n(f.rx, 1, 5000) && n(f.ry, 1, 5000);
     if (f.k === 'box') return at() && n(f.z, 1e-6, 1e6) && Array.isArray(f.d) && f.d.length === 3 && f.d.every(function (v) { return n(v, 1e-6, 1e7); }) && n(f.a, -100, 100) && n(f.e, -2, 2);
     if (f.k === 'solid') return at() && n(f.z, 1e-6, 1e6) && /^(cylinder|cone|sphere)$/.test(f.g) && Array.isArray(f.s) && f.s.length === (f.g === 'sphere' ? 1 : 2) && f.s.every(function (v) { return n(v, 1e-6, 1e7); });
-    if (f.k === 'text') return at() && n(f.z, 8, 100) && texts(f.t, 30);
+    if (f.k === 'text') return at() && n(f.z, 8, 100) && texts(f.t, 40);
+    if (f.k === 'grid') return at() && n(f.z, 8, 100) && Array.isArray(f.t) && f.t.length > 0 && f.t.length <= 24 && f.t.every(function (r) { return texts(r, 10) && r.length === f.t[0].length; });
     if (f.k === 'table') return at() && n(f.z, 8, 100) && Array.isArray(f.t) && f.t.length === 2 && texts(f.t[0], 12) && texts(f.t[1], 12) && f.t[0].length === f.t[1].length;
     if (f.k === 'graph') { if (!(at() && n(f.gw, 100, PW * 2) && n(f.gh, 100, PH * 2) && Array.isArray(f.v) && f.v.length === 4 && f.v.every(function (v) { return n(v, -1e9, 1e9); }) && f.v[1] > f.v[0] && f.v[3] > f.v[2])) return false; try { return String(f.q).length <= 500 && curves(f.q).length > 0; } catch (e) { return false; } }
     return false;
   }
 
   return { fmt: fmt, parse: parse, polyText: polyText, key: key, working: working, view: view, step: step, values: values, through: through, write: write, sizes: sizes, command: command, resize: resize, outline: outline, sizeText: sizeText, facts: facts, isRight: isRight,
-    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, dot: dot, name: name, valid: valid };
+    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, dot: dot, sheetFor: sheetFor, sheets: sheets, grid: grid, lay: lay, name: name, valid: valid };
 })();
 if (typeof module !== 'undefined') module.exports = IBoardMaths;

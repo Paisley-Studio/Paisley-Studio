@@ -159,8 +159,8 @@
     return { items: items, subs: subs };
   }
 
-  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', tutors: 'Tutors' };
-  function studentAud(s) { var t = s && s.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
+  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', selfled: 'Self-led', tutors: 'Tutors' };
+  function studentAud(s) { var t = s && s.studentType; return /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online'; }
   function effAudiences(it) { return it && it.audiences && typeof it.audiences === 'object' ? it.audiences : { online: true, remote: false, tuition: false, tutors: true }; }
   function studentSees(s, it) {
     if (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1) return true;
@@ -275,6 +275,8 @@
     var currentAud = ex && ex.audiences ? ex.audiences : { online: false, remote: false, tuition: false, tutors: true };
     if (o.scope === 'remote') currentAud = { online: false, remote: true, tuition: false, tutors: true };
     if (o.scope === 'tuition') currentAud = { online: false, remote: false, tuition: true, tutors: true };
+    /* Self-led work is marked by the Studio Desk, so it goes to tutors only if they already had it. */
+    if (o.scope === 'selfled') currentAud = ex && ex.audiences ? Object.assign({}, ex.audiences, { selfled: true }) : { online: false, remote: false, tuition: false, selfled: true, tutors: false };
 
     m.body.innerHTML =
       '<div class="cr-row2"><div class="cr-field"><label>Title</label><input type="text" id="wkTitle" maxlength="200" value="' + esc(ex ? ex.title : (o.lessonTitle ? 'Homework: ' + o.lessonTitle : '')) + '"></div>' +
@@ -289,6 +291,7 @@
           '<label><input type="checkbox" id="wkAudTutors" ' + (currentAud.tutors ? 'checked' : '') + '> Tutors</label>' +
           '<label><input type="checkbox" id="wkAudOnline" ' + (currentAud.online ? 'checked' : '') + '> Online Students</label>' +
           '<label><input type="checkbox" id="wkAudRemote" ' + (currentAud.remote ? 'checked' : '') + '> Remote Students</label>' +
+          (currentAud.selfled || o.scope === 'selfled' ? '<label><input type="checkbox" id="wkAudSelf" ' + (currentAud.selfled ? 'checked' : '') + '> Self-Led Students</label>' : '') +
         '</div>' +
         '<div class="cr-note" style="margin-top:.4rem">If you select Tutors, they must release it to their students.</div>' +
       '</div>' +
@@ -386,14 +389,15 @@
         tutors: m.body.querySelector('#wkAudTutors').checked,
         online: m.body.querySelector('#wkAudOnline').checked,
         remote: m.body.querySelector('#wkAudRemote').checked,
-        tuition: false
+        tuition: !!(ex && currentAud.tuition),
+        selfled: !!(m.body.querySelector('#wkAudSelf') || {}).checked
       };
       
-      if (!auds.tutors && !auds.online && !auds.remote) {
+      if (!auds.tutors && !auds.online && !auds.remote && !auds.selfled && !auds.tuition) {
         errEl.textContent = 'Choose at least one audience (Tutors or Students).'; return;
       }
       
-      if (auds.online || auds.remote) {
+      if (auds.online || auds.remote || auds.selfled) {
          if (rec.audience === 'students' && !rec.recipients.length) { errEl.textContent = 'Tick at least one student, or choose Whole class.'; return; }
       }
 
@@ -503,7 +507,7 @@
        chooses the students (everyone or picked) and the tutors (all, picked or none), and where
        developer mode's freeze applies. An already posted exam just saves its changes. */
     var posted = !!(ex && ex.status === 'Published' && ex.audiences && typeof ex.audiences === 'object' &&
-      (ex.audiences.online || ex.audiences.remote || ex.audiences.tuition || ex.audiences.tutors || (ex.releasedTo || []).length));
+      (ex.audiences.online || ex.audiences.remote || ex.audiences.tuition || ex.audiences.selfled || ex.audiences.tutors || (ex.releasedTo || []).length));
     m.foot.innerHTML =
       '<span class="cr-err" id="xErr"></span>' +
       '<button type="button" class="cr-btn" data-a="cancel">Cancel</button>' +
@@ -691,7 +695,7 @@
     var want = lmzSubjectKey(it.subjectId || cls.subjectId);
     
     var list = Object.keys(found).map(function (k) { return found[k]; }).filter(function (st) {
-      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false;
+      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false; if (st.studentType === 'selfled') return false; /* the desk sends their work */
       if (lmzSubjectKeys(st.subjects).indexOf(want) === -1) return false;
       return !(st.year != null && cls.year != null && Number(st.year) !== Number(cls.year));
     }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
@@ -840,7 +844,7 @@
         subText = 'Subject \u2192 Topic \u2192 Assignment. Open an assignment to see every student and grade their work.';
       }
       var h = '<div class="cr-bar"><div><h3>' + title + '</h3><div class="cr-sub">' + subText + '</div></div>' +
-        (isAdmin ? '<div class="cr-actions"><button type="button" class="cr-btn" data-a="withdraw-all" title="Remove all ' + (kind === 'exam' ? 'exams' : 'homework and classwork') + ' from every tutor, student and parent portal" style="border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw all (start fresh)</button><button type="button" class="cr-btn primary" data-a="add-class"><i class="fas fa-plus"></i> Add classroom</button></div>' : '') + '</div>';
+        (isAdmin && opts.audience !== 'remote' && opts.audience !== 'selfled' /* it empties the whole school */ ? '<div class="cr-actions"><button type="button" class="cr-btn" data-a="withdraw-all" title="Remove all ' + (kind === 'exam' ? 'exams' : 'homework and classwork') + ' from every tutor, student and parent portal" style="border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw all (start fresh)</button><button type="button" class="cr-btn primary" data-a="add-class"><i class="fas fa-plus"></i> Add classroom</button></div>' : '') + '</div>';
       if (isAdmin) {
         h += '<div class="cr-tabs">' +
           '<button type="button" class="cr-btn ' + (S.tab === 'classes' ? 'on' : '') + '" data-a="tab" data-v="classes"><i class="fas fa-chalkboard"></i> Classrooms</button>' +
@@ -980,6 +984,7 @@
     // Withdraw (safe, keeps the item) is on every row. Delete (permanent) is only for homework and exams, never classwork.
     function delBtnHtml(it) {
       if (!isAdmin) return '';
+      if (opts.audience === 'selfled') return '';   /* these act on the whole school; Self-Led has its own Take back */
       var wd = '<button type="button" class="cr-btn sm wk-wd" data-a="withdraw" data-id="' + esc(it.id) + '" title="Removes it from every tutor, student and parent portal. Keeps the item so you can post it again." style="border-color:#D98A00;color:#9A6200;background:#FFF8E6;flex-shrink:0;white-space:nowrap"><i class="fas fa-eye-slash"></i> Withdraw</button>';
       if (kind !== 'exam' && it.isClasswork) return wd;
       return wd + '<button type="button" class="cr-btn sm danger wk-del" data-a="del" data-id="' + esc(it.id) + '" title="Permanently deletes it, its files and the hand-ins" style="border-color:#E74C3C;color:#E74C3C;background:#fff;flex-shrink:0;white-space:nowrap"><i class="fas fa-trash"></i> Delete</button>';
@@ -1088,7 +1093,7 @@
     async function openDetail(it) {
       var m = U.openModal({ title: it.title, wide: true });
       m.foot.innerHTML = (isAdmin ? '<button type="button" class="cr-btn" data-a="wd-here" style="margin-right:.4rem;border-color:#D98A00;color:#9A6200;background:#FFF8E6"><i class="fas fa-eye-slash"></i> Withdraw</button>' : '') +
-        (isAdmin && (kind === 'exam' || !it.isClasswork) ? '<button type="button" class="cr-btn danger" data-a="del-here" style="margin-right:auto;border-color:#E74C3C;color:#E74C3C;background:#fff"><i class="fas fa-trash"></i> Delete</button>' : (isAdmin ? '<span style="margin-right:auto"></span>' : '')) +
+        (isAdmin && opts.audience !== 'selfled' && (kind === 'exam' || !it.isClasswork) ? '<button type="button" class="cr-btn danger" data-a="del-here" style="margin-right:auto;border-color:#E74C3C;color:#E74C3C;background:#fff"><i class="fas fa-trash"></i> Delete</button>' : (isAdmin ? '<span style="margin-right:auto"></span>' : '')) +
         (global.WorkTools ? '<button type="button" class="cr-btn" data-a="preview-here" title="See it as students see it. Read-only, with downloads."><i class="fas fa-eye"></i> Preview</button>' : '') +
         '<button type="button" class="cr-btn" data-a="close">Close</button>';
       m.foot.querySelector('[data-a="close"]').onclick = function () { m.close(); };
@@ -1283,7 +1288,7 @@
     function isLive(d) {
       if (!d) return false;
       var a = effAudiences(d);
-      return a.online === true || a.remote === true || a.tuition === true || a.tutors === true ||
+      return a.online === true || a.remote === true || a.tuition === true || a.selfled === true || a.tutors === true ||
         (Array.isArray(d.releasedTo) && d.releasedTo.length > 0) || (Array.isArray(d.releasedParents) && d.releasedParents.length > 0);
     }
 

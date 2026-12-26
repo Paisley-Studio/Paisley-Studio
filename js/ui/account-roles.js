@@ -20,6 +20,7 @@
 
   function studentPortal(type) {
     if (type === 'remote') return ['Remote student', '/remote/dashboard.html'];
+    if (type === 'selfled') return ['Self-led student', '/selfled/dashboard.html'];
     if (type === 'tuition') return ['CBC tuition student', '/tuition/dashboard.html'];
     return ['Student', '/student/dashboard.html'];
   }

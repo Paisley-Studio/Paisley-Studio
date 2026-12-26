@@ -72,11 +72,11 @@ async function rebuildParentAccess(parentUid) {
   ]);
   const classrooms = clsSnap.docs.map((d) => d.data() || {}).filter((c) => c.subjectId && c.keyStage);
 
-  const all = new Set(), online = new Set(), remote = new Set(), tuition = new Set();
+  const all = new Set(), online = new Set(), remote = new Set(), tuition = new Set(), selfled = new Set();
   for (const stu of stuSnaps) {
     if (!stu.exists) continue;
     const s = stu.data() || {};
-    const bucket = s.studentType === "remote" ? remote : (s.studentType === "tuition" ? tuition : online);
+    const bucket = s.studentType === "remote" ? remote : (s.studentType === "tuition" ? tuition : (s.studentType === "selfled" ? selfled : online));
     const add = (slot) => { all.add(slot); bucket.add(slot); };
     
     // Normalize the student's subjects
@@ -112,6 +112,7 @@ async function rebuildParentAccess(parentUid) {
     online: Array.from(online).sort(),
     remote: Array.from(remote).sort(),
     tuition: Array.from(tuition).sort(),
+    selfled: Array.from(selfled).sort(),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
   return all.size;

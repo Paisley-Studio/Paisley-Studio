@@ -319,7 +319,7 @@ async function otherProgrammes(db, uid) {
   const st = await db.collection("students").doc(uid).get();
   if (st.exists) {
     const d = st.data() || {};
-    if (d.studentType !== "tech") out.push(d.studentType === "tuition" ? "CBC tuition" : d.studentType === "remote" ? "Remote" : (d.keyStage ? String(d.keyStage).replace(/\s*\(.*/, "") : "Online"));
+    if (d.studentType !== "tech") out.push(d.studentType === "tuition" ? "CBC tuition" : d.studentType === "remote" ? "Remote" : d.studentType === "selfled" ? "Self-led" : (d.keyStage ? String(d.keyStage).replace(/\s*\(.*/, "") : "Online"));
   }
   if ((await db.collection("tutorAccounts").doc(uid).get()).exists) out.push("Tutor");
   return out;
@@ -2325,7 +2325,7 @@ exports.admitToTechStudio = onCall(
         let mail = String(s.email || "").trim();
         if (!mail) { try { mail = (await admin.auth().getUser(id)).email || ""; } catch (e) { /* no auth user */ } }
         if (!mail) { results.push({ id, name: s.name || "", ok: false, reason: "No email or login on this student." }); continue; }
-        const from = s.studentType === "tuition" ? "CBC tuition" : s.studentType === "remote" ? "Remote" : "Online";
+        const from = s.studentType === "tuition" ? "CBC tuition" : s.studentType === "remote" ? "Remote" : s.studentType === "selfled" ? "Self-led" : "Online";
         const base = {
           name: String(s.name || "").slice(0, 80), email: mail.slice(0, 120), phone: String(s.phone || "").slice(0, 30),
           skillLevel, admittedBy: request.auth.uid, admittedByName: byName, admittedFrom: from, admittedAt: FV().serverTimestamp(),

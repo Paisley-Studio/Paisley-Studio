@@ -108,6 +108,14 @@
         "destination": "/remote/dashboard.html"
       },
       {
+        "source": "/selfled",
+        "destination": "/selfled/index.html"
+      },
+      {
+        "source": "/selfled/dashboard",
+        "destination": "/selfled/dashboard.html"
+      },
+      {
         "source": "/tuition",
         "destination": "/tuition.html"
       },

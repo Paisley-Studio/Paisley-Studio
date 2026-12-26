@@ -153,6 +153,14 @@ exports.resendRemoteInvite            = remote.resendRemoteInvite;
 exports.setRemoteStudentStatus        = remote.setRemoteStudentStatus;
 exports.onRemoteTicketCreated         = remote.onRemoteTicketCreated;
 
+const selfled = require("./selfled");
+exports.admitSelfLedStudent           = selfled.admitSelfLedStudent;
+exports.resendSelfLedInvite           = selfled.resendSelfLedInvite;
+exports.setSelfLedStudentStatus       = selfled.setSelfLedStudentStatus;
+exports.onSelfLedRequestCreated       = selfled.onSelfLedRequestCreated;
+exports.onSelfLedRequestUpdated       = selfled.onSelfLedRequestUpdated;
+exports.onSelfLedTicketCreated        = selfled.onSelfLedTicketCreated;
+
 const tuition = require("./tuition");
 exports.onTuitionStudentActivated     = tuition.onTuitionStudentActivated;
 exports.onTuitionRequestCreated       = tuition.onTuitionRequestCreated;
@@ -774,7 +782,7 @@ exports.onFlatExamPosted = onDocumentWritten(
     // Audiences the exam has JUST become visible to, plus students the desk (or the freeze's test
     // list) released it to by name. Each is claimed once, so retries never notify twice.
     const becameVisible = (aud) => WS.isVisibleTo(after, aud, "Published") && !WS.isVisibleTo(before, aud, "Published");
-    const wanted = ["online", "remote", "tuition", "tutors"].filter(becameVisible);
+    const wanted = ["online", "remote", "tuition", "selfled", "tutors"].filter(becameVisible);
     const livePublished = String(after.status || "") === "Published";
     const hadRel = (before && Array.isArray(before.releasedTo)) ? before.releasedTo : [];
     const wasLive = before && String(before.status || "") === "Published";

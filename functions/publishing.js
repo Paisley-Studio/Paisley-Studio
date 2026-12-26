@@ -41,12 +41,12 @@ const freeze = require("./dev-freeze");
    Post to All = every audience listed for that type, nothing more.
 --------------------------------------------------------- */
 const TYPES = {
-  lesson:     { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/lessons\/([^/]+)$/,     live: "published", audiences: ["online", "remote", "tuition", "tutors"] },
-  assignment: { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/assignments\/([^/]+)$/, live: null,        audiences: ["online", "remote", "tuition", "tutors"] },
-  exam:       { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/exams\/([^/]+)$/,       live: "Published", audiences: ["online", "remote", "tuition", "tutors"] },
-  flatExam:   { re: /^classrooms\/([^/]+)\/exams\/([^/]+)$/,                        live: "Published", audiences: ["online", "remote", "tuition", "tutors"] }
+  lesson:     { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/lessons\/([^/]+)$/,     live: "published", audiences: ["online", "remote", "tuition", "selfled", "tutors"] },
+  assignment: { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/assignments\/([^/]+)$/, live: null,        audiences: ["online", "remote", "tuition", "selfled", "tutors"] },
+  exam:       { re: /^classrooms\/([^/]+)\/topics\/([^/]+)\/exams\/([^/]+)$/,       live: "Published", audiences: ["online", "remote", "tuition", "selfled", "tutors"] },
+  flatExam:   { re: /^classrooms\/([^/]+)\/exams\/([^/]+)$/,                        live: "Published", audiences: ["online", "remote", "tuition", "selfled", "tutors"] }
 };
-const CHOICES = ["all", "tutors", "online", "remote", "tuition"];
+const CHOICES = ["all", "tutors", "online", "remote", "tuition", "selfled"];
 
 function parsePath(path) {
   const p = String(path || "");
@@ -60,7 +60,8 @@ function parsePath(path) {
 function audiencesFor(choice, type) {
   const allowed = TYPES[type].audiences;
   // "Post to All" never includes tuition — CBC tuition content is posted to tuition students explicitly.
-  if (choice === "all") return allowed.filter((a) => a !== "tuition");
+  // Nor self-led: self-led students only ever get what the desk sends from Admin > Self-Led Students.
+  if (choice === "all") return allowed.filter((a) => a !== "tuition" && a !== "selfled");
   // Posting to tuition also lets the tutors who teach that CBC subject see the item and mark the submissions.
   if (choice === "tuition") return allowed.filter((a) => a === "tuition" || a === "tutors");
   return allowed.indexOf(choice) !== -1 ? [choice] : [];
@@ -100,7 +101,7 @@ async function publishOne(db, ctx, ref, parsed, audiences, plan) {
     if ((parsed.type === "exam" || parsed.type === "flatExam") && d.status === "Closed") return { path: parsed.path, type: parsed.type, title, status: "skipped", reason: "Closed exams cannot be posted." };
 
     const current = d.audiences && typeof d.audiences === "object" ? d.audiences : legacyAudiences(parsed.type, d);
-    const STUDENT_AUDS = ["online", "remote", "tuition"];
+    const STUDENT_AUDS = ["online", "remote", "tuition", "selfled"];
     const targeted = Array.isArray(plan.release);
     const want = audiences.filter((a) => current[a] !== true &&
       !(STUDENT_AUDS.indexOf(a) !== -1 && (targeted || plan.dropStudents)) && !(a === "tutors" && plan.dropTutors));
@@ -111,7 +112,7 @@ async function publishOne(db, ctx, ref, parsed, audiences, plan) {
       return { path: parsed.path, type: parsed.type, title, status: "already", audiences: [] };
     }
 
-    const next = { online: current.online === true, remote: current.remote === true, tuition: current.tuition === true, tutors: current.tutors === true };
+    const next = { online: current.online === true, remote: current.remote === true, tuition: current.tuition === true, selfled: current.selfled === true, tutors: current.tutors === true };
     const publication = Object.assign({}, d.publication || {});
     want.forEach((a) => {
       next[a] = true;
@@ -214,7 +215,8 @@ async function publishItems(db, ctx, choice, paths, targets) {
     /* An exam posted to students is always posted to its tutors too, or nobody could see or mark the
        hand-ins. Which tutors are TOLD still follows the desk's choice (default: all who teach it). */
     let tg = targets;
-    if (EXAM_TYPES.indexOf(parsed.type) !== -1 && audiences.indexOf("tutors") === -1) {
+    /* Self-led work is marked by the Studio Desk, so it never adds tutors. */
+    if (choice !== "selfled" && EXAM_TYPES.indexOf(parsed.type) !== -1 && audiences.indexOf("tutors") === -1) {
       audiences = audiences.concat("tutors");
       if (!tg || tg.tutors === undefined) tg = Object.assign({}, tg || {}, { tutors: "all" });
     }
@@ -310,7 +312,8 @@ async function releaseWork(db, tutorUid, tutor, parsed0, studentIds, dueAtIso) {
       (row.year == null || cls.year == null || Number(row.year) === Number(cls.year)) &&
       W.studentBoard(row, cls.subjectId) === W.boardOf(cls);
     const active = row && ["pending", "suspended"].indexOf(String(row.status || "").toLowerCase()) === -1;
-    if (row && enrolled && active && tutorTeaches(row, cls.subjectId, tutorUid)) ok.push(sid); else rejected.push(sid);
+    /* A self-led student gets work from the Studio Desk only, even when a tutor was assigned at their request. */
+    if (row && enrolled && active && W.studentAudience(row) !== "selfled" && tutorTeaches(row, cls.subjectId, tutorUid)) ok.push(sid); else rejected.push(sid);
   }
   if (!ok.length) throw new HttpsError("failed-precondition", "None of the selected students are yours for this subject.");
   
@@ -390,7 +393,7 @@ exports.repairReleasedAudiences = onCall(
         out.scanned++;
         const aud = d.audiences || {}, pub = d.publication || {};
         const patch = {};
-        ["online", "remote", "tuition"].forEach((a) => { if (aud[a] === true && !pub[a]) patch["audiences." + a] = false; });
+        ["online", "remote", "tuition", "selfled"].forEach((a) => { if (aud[a] === true && !pub[a]) patch["audiences." + a] = false; });
         if (!Object.keys(patch).length) continue;
         out.repaired++; out.paths.push(doc.ref.path);
         if (!dryRun) await doc.ref.update(patch);
@@ -407,7 +410,7 @@ function fmt(d) { return d ? d.toLocaleString("en-GB", { dateStyle: "medium", ti
 
 async function notifyStudentsOfWork({ kind, item, cid, entity, only, ids }) {
   const classroom = await W.classroomOf(cid);
-  const probe = Object.assign({}, item, { audiences: { online: true, remote: true, tuition: true, tutors: false } });
+  const probe = Object.assign({}, item, { audiences: { online: true, remote: true, tuition: true, selfled: true, tutors: false } });
   let students = await W.resolveStudents(classroom, item.recipients, probe);
   if (only) students = students.filter((s) => W.studentAudience(s) === only);
   if (ids) students = students.filter((s) => ids.indexOf(s.id) !== -1);
@@ -484,7 +487,7 @@ async function handleWorkAudienceChange(event, kind, live) {
   const { cid, tid } = event.params;
   const id = event.params.aid || event.params.eid || event.params.lid;
   const entity = `${cid}/${tid}/${id}`;
-  for (const aud of ["online", "remote", "tuition"]) {
+  for (const aud of ["online", "remote", "tuition", "selfled"]) {
     if (becameVisible(before, after, aud, live)) await notifyStudentsOfWork({ kind, item: after, cid, entity, only: aud });
   }
   // students a tutor has just released the work to

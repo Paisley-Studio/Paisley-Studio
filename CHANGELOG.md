@@ -1,3 +1,14 @@
+# Self-Led Students, the Learning page and a deeper iBoard (2026-12-26)
+
+- **Admin > Self-Led Students**: a programme of its own. Admit students and parents, send them the school's lessons, homework and exams, mark, make report cards, answer tutor requests and support tickets. **Take back** removes an item from self-led students only.
+- **Self-led portal** (`/selfled`): My Plan, Classroom, Homework, Exams, Messages, Ask for a Tutor, Tickets, Profile. No live classes, timetable or links. Parents use the usual Parent Portal, which hides what does not apply and adds Ask for a Tutor.
+- They see only what the desk sends. "Post to All" does not include them, and the rules enforce it.
+- **Learning** (`/learning`) is on every public menu: tutored or self-led, an animated class, four iBoard samples to try, the parent portal, a comparison and questions. Sharing picture, structured data, `sitemap.xml` and `robots.txt` are new.
+- **iBoard**: working beside each graph with the table of values, labelled atoms and energy levels, moles and relative formula mass, formula cards, current with arrows that turn when the cell is turned, body systems, light rays and pinhole camera, richer colour and motion, full screen.
+- Fixed on the way: "Create parent" and the Send work filters in Remote Students; the recipient count when a student is in several classes.
+- Files: `functions/selfled.js`, `js/selfled/selfled.js`, `selfled/`, `learning.html`, `js/iboard/iboard-bio|chem|physics|formulas.js`. Tests: `selfled.test.js` (5), `selfled.rules.test.js`.
+- Deploy: indexes and functions, then rules, then hosting.
+
 # iBoard: science library, simultaneous equations and a better smart pen (2026-12-26)
 
 - **Smart pen fixed**: a drawing it could not read used to block the ones after it. Every drawing is now read on its own, many at once, with rougher hands, gaps, overruns and soft corners. Pentagons and hexagons too.

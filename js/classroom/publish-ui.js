@@ -42,6 +42,7 @@
   var AUD = {
     online: { label: 'Online Students', icon: 'fa-laptop', desc: 'Normal online students in the matching Key Stage, Year and subject.' },
     remote: { label: 'Remote Students', icon: 'fa-house-laptop', desc: 'Admitted remote students in the matching Key Stage, Year and subject.' },
+    selfled: { label: 'Self-Led Students', icon: 'fa-compass', desc: 'Self-led students in the matching Key Stage, Year and subject.' },
     tutors: { label: 'Tutors', icon: 'fa-chalkboard-user', desc: 'Authorised tutors for the subject; they deliver it to their own students.' }
   };
   var ALL_CHOICES = [
@@ -50,6 +51,8 @@
     { id: 'online', label: 'Post to Online Students', icon: 'fa-laptop', desc: 'Normal online students only. Not shown to remote students.', auds: ['online'] },
     { id: 'remote', label: 'Post to Remote Students', icon: 'fa-house-laptop', desc: 'Remote students (and their parents) only. Not shown to online students.', auds: ['remote'] }
   ];
+  /* Offered only inside Admin > Self-Led Students ({ scope: 'selfled' }), never in the main Publish tab. */
+  var SELFLED_CHOICE = { id: 'selfled', label: 'Send to Self-Led Students', icon: 'fa-compass', desc: 'Everyone self-led in the class, or only the students you pick. Their parents see it too.', auds: ['selfled'] };
   var TYPE_LABEL = { lesson: 'Lesson', assignment: 'Homework', exam: 'Exam', flatExam: 'Exam' };
   var TYPE_ICON = { lesson: 'fa-book-open', assignment: 'fa-clipboard-check', exam: 'fa-file-pen', flatExam: 'fa-file-pen' };
   var MAX_CLASSROOMS = 12;
@@ -151,7 +154,7 @@
     return items;
   }
 
-  function audOf(s) { var t = s && s.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
+  function audOf(s) { var t = s && s.studentType; return /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online'; }
   async function freezeState(types) {
     try {
       var d = await db.collection('devMode').doc('freeze').get();
@@ -173,7 +176,8 @@
     injectStyle(); CU.injectStyle(); WH.injectStyle && WH.injectStyle();
     root.classList.add('cr-root');
     var scope = opts.scope || null;
-    var CHOICES = scope === 'remote'
+    var selfled = scope === 'selfled';
+    var CHOICES = selfled ? [SELFLED_CHOICE] : scope === 'remote'
       ? ALL_CHOICES.filter(function (c) { return c.id === 'remote'; })
       : ALL_CHOICES;
     var S = { classrooms: opts.classrooms || null, items: [], selected: {}, loaded: false,
@@ -238,7 +242,7 @@
     function render() {
       var f = S.f, rows = visible(), nSel = Object.keys(S.selected).length;
       var topics = {}; S.items.forEach(function (i) { topics[i.topicTitle] = 1; });
-      var h = '<div class="cr-bar"><div><h3>Publish content</h3><div class="cr-sub">Select prepared lessons, homework and exams, then post them to the right audience. Content is prepared once (in the classroom) — posting never duplicates it.</div></div></div>';
+      var h = '<div class="cr-bar"><div><h3>' + (selfled ? 'Send lessons, homework and exams' : 'Publish content') + '</h3><div class="cr-sub">' + (selfled ? 'Everything already prepared for the school is here. Tick what you want, then send it to self-led students.' : 'Select prepared lessons, homework and exams, then post them to the right audience. Content is prepared once (in the classroom) — posting never duplicates it.') + '</div></div></div>';
       if (scope === 'remote') {
         h += '<div class="pb-info"><i class="fas fa-house-laptop"></i> <b>Remote only.</b> This publisher posts content to remote students. Adding a Remote audience does not remove other audiences already set on an item.</div>';
       }
@@ -253,13 +257,13 @@
         sel('topic', 'All topics', Object.keys(topics).sort().map(function (t) { return [t, t]; }), f.topic) +
         sel('type', 'All content types', [['lesson', 'Lessons'], ['assignment', 'Homework'], ['exam', 'Exams']], f.type) +
         sel('state', 'Any state', [['draft', 'Draft'], ['ready', 'Ready'], ['scheduled', 'Scheduled']], f.state) +
-        sel('aud', 'Any publication status', [['posted:online', 'Posted to Online'], ['not:online', 'Not posted to Online'], ['posted:remote', 'Posted to Remote'], ['not:remote', 'Not posted to Remote'], ['posted:tutors', 'Posted to Tutors'], ['not:tutors', 'Not posted to Tutors']], f.aud) +
+        sel('aud', 'Any publication status', [['posted:online', 'Posted to Online'], ['not:online', 'Not posted to Online'], ['posted:remote', 'Posted to Remote'], ['not:remote', 'Not posted to Remote'], ['posted:selfled', 'Sent to Self-Led'], ['not:selfled', 'Not sent to Self-Led'], ['posted:tutors', 'Posted to Tutors'], ['not:tutors', 'Not posted to Tutors']], f.aud) +
         '<input type="search" data-f="q" placeholder="Search title or topic…" value="' + esc(f.q) + '" aria-label="Search"></div>';
 
       h += '<div class="pb-bar" role="region" aria-label="Publishing actions"><span class="n">' + nSel + ' selected</span>' +
         '<button type="button" class="cr-btn sm" data-a="select-all">Select all shown</button>' +
         '<button type="button" class="cr-btn sm" data-a="clear"' + (nSel ? '' : ' disabled') + '>Clear</button>' +
-        '<div class="pb-menu-wrap"><button type="button" class="cr-btn primary" data-a="menu" aria-haspopup="true" aria-expanded="' + S.menuOpen + '"' + (nSel ? '' : ' disabled') + '><i class="fas fa-paper-plane"></i> Publish <i class="fas fa-chevron-down" style="font-size:.65rem"></i></button>' +
+        '<div class="pb-menu-wrap"><button type="button" class="cr-btn primary" data-a="menu" aria-haspopup="true" aria-expanded="' + S.menuOpen + '"' + (nSel ? '' : ' disabled') + '><i class="fas fa-paper-plane"></i> ' + (selfled ? 'Send' : 'Publish') + ' <i class="fas fa-chevron-down" style="font-size:.65rem"></i></button>' +
         (S.menuOpen ? '<div class="pb-menu" role="menu">' + CHOICES.map(function (c) {
           return '<button type="button" role="menuitem" data-a="choose" data-c="' + c.id + '"><span class="ic"><i class="fas ' + c.icon + '"></i></span><span><b>' + esc(c.label) + '</b><small>' + esc(c.desc) + '</small></span></button>';
         }).join('') + '</div>' : '') + '</div></div>';
@@ -286,15 +290,15 @@
 
     /* -------------------- review + confirm -------------------- */
     async function countRecipients(clsIds) {
-      var out = { online: 0, remote: 0 };
+      var out = { online: 0, remote: 0, tuition: 0, selfled: 0 };
       var seen = {};
       for (var i = 0; i < clsIds.length; i++) {
         var cls = (S.classrooms || []).filter(function (c) { return c.id === clsIds[i]; })[0]; if (!cls) continue;
         try {
           var students = await WH.loadEnrolled(cls);
           students.forEach(function (s) {
-            if (String(s.status || '').toLowerCase() === 'suspended' || seen[s.id + cls.id]) return; seen[s.id + cls.id] = 1;
-            if (s.studentType === 'remote') out.remote++; else out.online++;
+            if (String(s.status || '').toLowerCase() === 'suspended' || seen[s.id]) return; seen[s.id] = 1;
+            out[audOf(s)]++;
           });
         } catch (e) { out.error = true; }
       }
@@ -324,6 +328,11 @@
           }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
         } catch (e) { W.tutorList = []; }
       }
+      /* Self-led: how many of the chosen items this student already has. */
+      function hasText(s) {
+        var n = picked.filter(function (it) { return (it.releasedTo || []).indexOf(s.id) !== -1 || (it.audiencesEff.selfled === true && !lmzWorkPredatesStudent(s, it, s.id)); }).length;
+        return n === picked.length ? 'Has it' : (n ? 'Has ' + n + ' of ' + picked.length : '');
+      }
       function listHtml(kind) {
         var all = kind === 's' ? W.studentList : W.tutorList, q = (kind === 's' ? W.q : W.qt).toLowerCase(), pick = kind === 's' ? W.pickS : W.pickT;
         var rows = all.filter(function (x) { return !q || (String(x.name || '') + ' ' + String(x.email || '')).toLowerCase().indexOf(q) !== -1; });
@@ -331,7 +340,7 @@
         return '<div class="pb-pick"><div class="pb-pick-tools"><input type="search" data-wq="' + kind + '" placeholder="Search by name or email" value="' + esc(kind === 's' ? W.q : W.qt) + '">' +
           '<button type="button" class="cr-btn sm" data-wall="' + kind + '">Tick all shown</button><button type="button" class="cr-btn sm" data-wnone="' + kind + '">Clear</button><span class="cnt">' + n + ' ticked</span></div>' +
           '<div class="pb-pick-list">' + (rows.length ? rows.map(function (x) {
-            return '<label><input type="checkbox" data-wp="' + kind + '" value="' + esc(x.id) + '"' + (pick[x.id] ? ' checked' : '') + '><span>' + esc(x.name || 'No name') + '</span><small>' + esc(kind === 's' ? (audOf(x) === 'online' ? 'Online' : audOf(x) === 'remote' ? 'Remote' : 'Tuition') : (x.email || '')) + '</small></label>';
+            return '<label><input type="checkbox" data-wp="' + kind + '" value="' + esc(x.id) + '"' + (pick[x.id] ? ' checked' : '') + '><span>' + esc(x.name || 'No name') + '</span><small>' + esc(kind === 's' ? (selfled ? hasText(x) : audOf(x) === 'online' ? 'Online' : audOf(x) === 'remote' ? 'Remote' : 'Tuition') : (x.email || '')) + '</small></label>';
           }).join('') : '<div class="cr-empty" style="padding:.8rem">Nobody matches.</div>') + '</div></div>';
       }
       function paint() {
@@ -408,14 +417,14 @@
       picked.forEach(function (it) {
         var need = choice.auds.filter(function (a) { return !it.audiencesEff[a]; });
         if (blocked(it)) skipped.push(it);
-        else if (!need.length) already.push(it);
+        else if (!need.length && !selfled) already.push(it);   /* self-led: a student who joined later may still need it */
         else {
           fresh.push(it);
           if (it.status === 'draft' || it.status === 'Draft') drafts.push(it);
           if (it.status === 'scheduled') scheduled.push(it);
           // If this item already carries remote=true and the current choice would
           // add some other audience, flag it — the CF is additive, so Remote stays.
-          var addsOther = choice.auds.some(function (a) { return a !== 'remote'; });
+          var addsOther = !selfled && choice.auds.some(function (a) { return a !== 'remote'; });
           if (it.audiencesEff.remote === true && addsOther) alreadyRemoteWidening.push(it);
         }
       });
@@ -433,6 +442,7 @@
         '<div class="box"><h4>Audience</h4><ul style="margin:.2rem 0 0">' + recipients + '</ul>' +
         (choice.id === 'online' ? '<div class="cr-note">Remote students will <b>not</b> see this. Items already posted to Remote stay posted to Remote.</div>' : '') +
         (choice.id === 'remote' ? '<div class="cr-note">Online students will <b>not</b> see this.</div>' : '') +
+        (selfled ? '<div class="cr-note">Only self-led students and their parents get this. A student who joins later starts fresh: pick them by name to send them earlier work.</div>' : '') +
         (choice.id === 'tutors' ? '<div class="cr-note">Students will not see this until a tutor releases it.</div>' : '') +
         (choice.id === 'all' ? '<div class="cr-note">Every item in the list will be visible to Online, Remote and Tutors.</div>' : '') +
         '</div>' +

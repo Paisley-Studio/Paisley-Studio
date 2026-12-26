@@ -156,8 +156,8 @@
     return { items: items, subs: subs };
   }
 
-  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', tutors: 'Tutors' };
-  function studentAud(s) { var t = s && s.studentType; return t === 'remote' ? 'remote' : (t === 'tuition' ? 'tuition' : 'online'); }
+  var AUD_LABEL = { online: 'Online', remote: 'Remote', tuition: 'Tuition', selfled: 'Self-led', tutors: 'Tutors' };
+  function studentAud(s) { var t = s && s.studentType; return /^(remote|tuition|selfled)$/.test(t || '') ? t : 'online'; }
   function effAudiences(it) { return it && it.audiences && typeof it.audiences === 'object' ? it.audiences : { online: true, remote: false, tuition: false, tutors: true }; }
   function studentSees(s, it) {
     if (Array.isArray(it.releasedTo) && it.releasedTo.indexOf(s.id) !== -1) return true;
@@ -272,6 +272,8 @@
     var currentAud = ex && ex.audiences ? ex.audiences : { online: false, remote: false, tuition: false, tutors: true };
     if (o.scope === 'remote') currentAud = { online: false, remote: true, tuition: false, tutors: true };
     if (o.scope === 'tuition') currentAud = { online: false, remote: false, tuition: true, tutors: true };
+    /* Self-led work is marked by the Studio Desk, so it goes to tutors only if they already had it. */
+    if (o.scope === 'selfled') currentAud = ex && ex.audiences ? Object.assign({}, ex.audiences, { selfled: true }) : { online: false, remote: false, tuition: false, selfled: true, tutors: false };
 
     m.body.innerHTML =
       '<div class="cr-row2"><div class="cr-field"><label>Title</label><input type="text" id="wkTitle" maxlength="200" value="' + esc(ex ? ex.title : (o.lessonTitle ? 'Homework: ' + o.lessonTitle : '')) + '"></div>' +
@@ -286,6 +288,7 @@
           '<label><input type="checkbox" id="wkAudTutors" ' + (currentAud.tutors ? 'checked' : '') + '> Tutors</label>' +
           '<label><input type="checkbox" id="wkAudOnline" ' + (currentAud.online ? 'checked' : '') + '> Online Students</label>' +
           '<label><input type="checkbox" id="wkAudRemote" ' + (currentAud.remote ? 'checked' : '') + '> Remote Students</label>' +
+          (currentAud.selfled || o.scope === 'selfled' ? '<label><input type="checkbox" id="wkAudSelf" ' + (currentAud.selfled ? 'checked' : '') + '> Self-Led Students</label>' : '') +
         '</div>' +
         '<div class="cr-note" style="margin-top:.4rem">If you select Tutors, they must release it to their students.</div>' +
       '</div>' +
@@ -369,14 +372,15 @@
         tutors: m.body.querySelector('#wkAudTutors').checked,
         online: m.body.querySelector('#wkAudOnline').checked,
         remote: m.body.querySelector('#wkAudRemote').checked,
-        tuition: false
+        tuition: !!(ex && currentAud.tuition),
+        selfled: !!(m.body.querySelector('#wkAudSelf') || {}).checked
       };
       
-      if (!auds.tutors && !auds.online && !auds.remote) {
+      if (!auds.tutors && !auds.online && !auds.remote && !auds.selfled && !auds.tuition) {
         errEl.textContent = 'Choose at least one audience (Tutors or Students).'; return;
       }
       
-      if (auds.online || auds.remote) {
+      if (auds.online || auds.remote || auds.selfled) {
          if (rec.audience === 'students' && !rec.recipients.length) { errEl.textContent = 'Tick at least one student, or choose Whole class.'; return; }
       }
 
@@ -638,7 +642,7 @@
     var want = lmzSubjectKey(it.subjectId || cls.subjectId);
     
     var list = Object.keys(found).map(function (k) { return found[k]; }).filter(function (st) {
-      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false;
+      if (['pending', 'suspended'].indexOf(String(st.status || '').toLowerCase()) !== -1) return false; if (st.studentType === 'selfled') return false; /* the desk sends their work */
       if (lmzSubjectKeys(st.subjects).indexOf(want) === -1) return false;
       return !(st.year != null && cls.year != null && Number(st.year) !== Number(cls.year));
     }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });

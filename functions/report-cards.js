@@ -57,7 +57,9 @@ const CYCLES = "reportCycles";
 const CARDS = "reportCards";
 const DELIV = "reportCardDeliveries";
 const SIGS = "reportSignatures";
-const STUDENT_TYPES = ["online", "remote"];
+/* A period belongs to one programme: "school" (online + remote) or "selfled" (made in Admin > Self-Led Students). */
+const STUDENT_TYPES = { school: ["online", "remote"], selfled: ["selfled"] };
+function programmeOfCycle(c) { return c && c.programme === "selfled" ? "selfled" : "school"; }
 const EXAM_TYPES = ["Midterm", "End of Term", "all"];
 const MIN_COMMENT = 15;
 const MAX_COMMENT = 1200;
@@ -125,6 +127,7 @@ function cleanCycle(x) {
   const examType = EXAM_TYPES.indexOf(x.examType) !== -1 ? x.examType : "all";
   const out = {
     title: str(x.title, 120),
+    programme: programmeOfCycle(x),
     term: str(x.term, 60),
     academicYear: str(x.academicYear, 20),
     examType,
@@ -415,13 +418,13 @@ function needAdmin(who) { if (who.role !== "admin") throw new HttpsError("permis
 /* ---------------------------------------------------------
    Gathering students, classes, exams and tutors for a cycle
 --------------------------------------------------------- */
-function activeStudent(s) {
+function activeStudent(s, cycle) {
   const st = String(s.status || "").toLowerCase();
   if (st === "pending" || st === "suspended" || st === "inactive" || st === "archived") return false;
-  return STUDENT_TYPES.indexOf(W.studentAudience(s)) !== -1 && s.studentType !== "tech";
+  return STUDENT_TYPES[programmeOfCycle(cycle)].indexOf(W.studentAudience(s)) !== -1 && s.studentType !== "tech";
 }
 function inScope(s, cycle) {
-  if (!activeStudent(s)) return false;
+  if (!activeStudent(s, cycle)) return false;
   if (cycle.keyStages.length && cycle.keyStages.indexOf(s.keyStage) === -1) return false;
   if (cycle.years.length && (s.year == null || cycle.years.indexOf(Number(s.year)) === -1)) return false;
   return true;
@@ -504,6 +507,8 @@ function tutorFor(student, key, tutors) {
     const t = tutors.get(direct.tutorId);
     return { tutorId: direct.tutorId, tutorName: (t && t.name) || direct.tutorName || "Tutor" };
   }
+  /* Self-led: a tutor only where one was assigned at the family's request; the Studio Desk completes the rest. */
+  if (W.studentAudience(student) === "selfled") return { tutorId: "", tutorName: "" };
   const ids = Array.isArray(student.tutorIds) ? student.tutorIds : (student.tutorId ? [student.tutorId] : []);
   for (const id of ids) {
     const t = tutors.get(id);
@@ -688,7 +693,7 @@ async function runGenerate(who, input, dryRun) {
   } else {
     cycle = cleanCycle(input);
     checkCycle(cycle);
-    cycleId = "rc_" + W.stableId(cycle.title.toLowerCase(), cycle.from, cycle.to).slice(0, 16);
+    cycleId = "rc_" + W.stableId(...[cycle.title.toLowerCase(), cycle.from, cycle.to].concat(cycle.programme === "selfled" ? ["selfled"] : [])).slice(0, 16);
     const had = await db().collection(CYCLES).doc(cycleId).get();
     if (had.exists && !dryRun) throw new HttpsError("already-exists", "A report period with this title and these dates already exists. Open it and use \"Update students and marks\".");
   }
@@ -1816,5 +1821,5 @@ exports.onStudentQualificationForReportCard = onDocumentWritten(
 
 exports._internals = {
   infoOf, applyMarks, applySignature, manualMarks, cleanManual, saveSubject, saveSettings, gradeOf, descriptorOf, cleanCycle, checkCycle, marksFor, overallOf, statusOf, countsOf, submitProblem,
-  inkOk, buildPdf, fileName, standingsOf, statOf, ordinal, shownStanding, computeStandings, buildCard, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, sendUpdated, cardId, SCALES, _setEnv
+  inkOk, buildPdf, fileName, standingsOf, statOf, ordinal, shownStanding, computeStandings, buildCard, tutorFor, keepOldSubject, droppedOf, excludedOf, excludeStudent, refreshCard, examCounts, dayStartMs, dayEndMs, todayNairobi, drain, deliverOne, sendUpdated, cardId, SCALES, _setEnv
 };

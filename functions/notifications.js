@@ -160,7 +160,7 @@ exports.onStudentSignup = onDocumentCreated(
   },
   async (event) => {
     const student = event.data.data() || {};
-    if (student.studentType === "remote") return; // admitted by an admin, not a self-registration
+    if (student.studentType === "remote" || student.studentType === "selfled") return; // admitted by an admin, not a self-registration
     const studentId = event.params.studentId;
     const db = admin.firestore();
 
@@ -217,7 +217,7 @@ exports.onLiveClassScheduled = onDocumentCreated(
 
     for (const doc of studentsSnap.docs) {
       const student = doc.data();
-      if (student.studentType === "remote" || student.studentType === "tuition") continue; // remote / tuition learners have no live-class feed
+      if (["remote", "tuition", "selfled"].indexOf(student.studentType) !== -1) continue; // remote / tuition / self-led learners have no live-class feed
       if (!studentTakes(student, liveClass.subject)) continue;
 
       // In-app
@@ -285,7 +285,7 @@ exports.onHomeworkAssigned = onDocumentCreated(
 
     for (const doc of studentsSnap.docs) {
       const student = doc.data();
-      if (student.studentType === "remote" || student.studentType === "tuition") continue; // legacy homework is online-only
+      if (["remote", "tuition", "selfled"].indexOf(student.studentType) !== -1) continue; // legacy homework is online-only
       if (!studentTakes(student, hw.subject)) continue;
 
       // In-app

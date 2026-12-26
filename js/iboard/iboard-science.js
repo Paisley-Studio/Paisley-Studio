@@ -111,16 +111,16 @@ var IBoardScience = (function () {
   function item(tab, id, name, w, h, more) { return Object.assign({ tab: tab, id: id, name: name, w: w, h: h }, more); }
   var LIST = [
     item('Physics', 'drycell', 'Dry cell', 640, 560, { names: 1, facts: ['A dry cell turns chemical energy into electrical energy', 'The zinc case is the negative terminal', 'The carbon rod carries charge to the positive cap', 'The paste is the electrolyte: it lets ions move', 'One cell gives about 1.5 V'] }),
-    item('Physics', 'torch', 'Torch circuit', 720, 460, { names: 1, run: 'Switch on', facts: ['Closing the switch completes the circuit', 'Current flows from + to \u2212 around the circuit', 'In the wire, electrons move the other way', 'The lamp turns electrical energy into light and heat'] }),
-    item('Physics', 'series', 'Series circuit', 760, 460, { o: '6 V, 2, 4', hint: 'Volts, then ohms', run: 'Switch on' }),
-    item('Physics', 'parallel', 'Parallel circuit', 760, 460, { o: '6 V, 2, 4', hint: 'Volts, then ohms', run: 'Switch on' }),
+    item('Physics', 'torch', 'Torch circuit', 720, 460, { names: 1, flip: [['v', 'Swap + and \u2212'], ['n', 'Electrons']], run: 'Switch on', facts: ['Closing the switch completes the circuit', 'Current flows from + to \u2212 around the circuit', 'In the wire, electrons move the other way', 'The lamp turns electrical energy into light and heat'] }),
+    item('Physics', 'series', 'Series circuit', 760, 460, { flip: [['v', 'Swap + and \u2212'], ['n', 'Electrons']], o: '6 V, 2, 4', hint: 'Volts, then ohms', run: 'Switch on' }),
+    item('Physics', 'parallel', 'Parallel circuit', 760, 460, { flip: [['v', 'Swap + and \u2212'], ['n', 'Electrons']], o: '6 V, 2, 4', hint: 'Volts, then ohms', run: 'Switch on' }),
     item('Physics', 'wave', 'Wave', 760, 380, { names: 1, run: 'Move', facts: ['Wave speed = frequency \u00d7 wavelength', 'Amplitude: from the middle to a crest', 'Wavelength: from one crest to the next', 'In a transverse wave the particles move at right angles to the wave'] }),
     item('Physics', 'lens', 'Converging lens', 800, 440, { names: 1, o: '10, 30', hint: 'Focal length, object distance' })
   ].concat(SYM.map(function (s) { return item('Physics', 'sym', s, 190, 130, { o: s, names: 1, quarter: 1 }); }), [
     item('Chemistry', 'atom', 'Atom', 460, 460, { o: 'Na', hint: 'Element, such as Na', run: 'Move' }),
     item('Chemistry', 'molecule', 'Molecule', 420, 360, { o: 'H2O', hint: 'Such as CO2 or CH4', names: 1, run: 'Spin', turn: 1 }),
     item('Chemistry', 'elements', 'First 20 elements', 900, 520, {}),
-    item('Chemistry', 'electrolysis', 'Electrolysis', 720, 540, { names: 1, run: 'Switch on', facts: ['Positive ions go to the cathode (\u2212) and gain electrons', 'Negative ions go to the anode (+) and lose electrons', 'The electrolyte must be molten or dissolved, so the ions can move'] }),
+    item('Chemistry', 'electrolysis', 'Electrolysis', 720, 540, { names: 1, flip: [['v', 'Swap + and \u2212']], run: 'Switch on', facts: ['Positive ions go to the cathode (\u2212) and gain electrons', 'Negative ions go to the anode (+) and lose electrons', 'The electrolyte must be molten or dissolved, so the ions can move'] }),
     item('Chemistry', 'heating', 'Heating a beaker', 560, 640, { names: 1, run: 'Light it', facts: ['The gauze spreads the heat evenly', 'Use the blue flame for heating and the yellow flame for safety'] }),
     item('Chemistry', 'filter', 'Filtration', 520, 620, { names: 1, facts: ['The residue is the solid left in the paper', 'The filtrate is the liquid that passes through', 'It separates an insoluble solid from a liquid'] }),
     item('Chemistry', 'ph', 'pH scale', 860, 210, { facts: ['pH 0 to 6 is acidic, 7 is neutral, 8 to 14 is alkaline', 'Acid + alkali \u2192 salt + water', 'H\u207a + OH\u207b \u2192 H\u2082O'] }),
@@ -131,13 +131,20 @@ var IBoardScience = (function () {
     item('Biology', 'neuron', 'Nerve cell', 860, 400, { names: 1, run: 'Send signal', facts: ['Dendrites receive signals from other nerve cells', 'The axon carries the electrical impulse', 'The myelin sheath insulates the axon and speeds it up'] }),
     item('Biology', 'dna', 'DNA', 340, 560, { names: 1, run: 'Spin', facts: ['DNA is a double helix: two strands twisted together', 'A pairs with T, and C pairs with G', 'A gene is a section of DNA that codes for a protein'] })
   ]);
+  /* Other files (iboard-chem.js, iboard-bio.js, iboard-physics.js, iboard-formulas.js) add diagrams here.
+     An item may have: o + hint + check(text) -> tidied text; more(f) -> facts; title(f) -> name;
+     flip: [[flag, label]] buttons that switch something, such as the polarity (v) or the poles (n); say: other names to type. */
+  function add(items, draws) { items.forEach(function (i) { var at = LIST.findIndex(function (k) { return k.id === i.id; }); if (at < 0) LIST.push(i); else LIST[at] = Object.assign({}, LIST[at], i); }); Object.assign(DRAW, draws); }
+  /* More room round a diagram for its labels: { id: [left, top, right, bottom] } */
+  function widen(map) { LIST.forEach(function (i) { var m = map[i.id]; if (m) { i.dx = m[0]; i.dy = m[1]; i.w += m[0] + m[2]; i.h += m[1] + m[3]; } }); }
   function info(f) { return LIST.filter(function (i) { return i.id === f.id && (f.id !== 'sym' || i.o === f.o); })[0]; }
-  function make(i, o) { var f = { k: 'sci', id: i.id, x: 0, y: 0, z: Math.min(1, 440 / i.h), c: o.c, w: 4 }; if (i.o) f.o = i.o; if (i.names) f.l = 1; if (i.turn) { f.a = 0.5; f.e = 0.25; } return f; }
+  function make(i, o) { var f = { k: 'sci', id: i.id, x: 0, y: 0, z: Math.min(1.25, 540 / i.h, 860 / i.w), c: o.c, w: 4 }; if (i.o) f.o = i.o; if (i.names) f.l = 1; if (i.turn) { f.a = 0.5; f.e = 0.25; } return f; }
   /* These two look best with one hydrogen at the back. */
   function face(f) { if (/^(CH4|NH3)$/.test(f.o)) f.a = 1.75; return f; }
   function size(f) { var i = info(f); return f.q % 2 ? [i.h * f.z, i.w * f.z] : [i.w * f.z, i.h * f.z]; }
   /* What someone typed for a diagram, checked. */
   function option(id, t) {
+    var it = LIST.filter(function (k) { return k.id === id; })[0]; if (it && it.check) return it.check(String(t));
     if (id === 'atom') { var e = element(t); if (!e) throw new Error('Type one of the first 20 elements, such as Na or sodium.'); return e.s; }
     if (id === 'molecule') { var m = molecule(t); if (!m) throw new Error('These can be shown: ' + Object.keys(MOL).map(low).join(', ')); return m; }
     if (id === 'series' || id === 'parallel') { var c = circuit(t, id === 'series'); return fmt(c.V) + ' V, ' + c.R.map(fmt).join(', '); }
@@ -156,13 +163,18 @@ var IBoardScience = (function () {
     if ((m = t.match(/^atom\s+(?:of\s+)?(\w+)$/i)) || (m = t.match(/^(\w+)\s+atom$/i))) return by('atom', m[1]);
     if ((m = t.match(/^molecule\s+(?:of\s+)?(.+)$/i))) return by('molecule', m[1]);
     i = LIST.filter(function (k) { return k.name.toLowerCase() === s || k.name.toLowerCase().replace(/ /g, '') === s.replace(/ /g, ''); })[0]; if (i) return make(i, o);
+    i = LIST.filter(function (k) { return (k.say || []).indexOf(s) !== -1; })[0]; if (i) return make(i, o);
+    var hit = null; LIST.forEach(function (k) { if (!k.check) return; [k.name.toLowerCase()].concat(k.say || []).forEach(function (n) { if (s.indexOf(n + ' ') === 0 && (!hit || n.length > hit[1])) hit = [k, n.length]; }); });
+    if (hit) return set(make(hit[0], o), t.replace(/\s+/g, ' ').slice(hit[1]).replace(/^\s*(of|:)?\s*/i, ''));
+    if (typeof IBoardFormulas !== 'undefined') { m = IBoardFormulas.command(t); if (m) return words(m, o); }
     if (MOL[t] || (s.length > 3 && molecule(t))) return by('molecule', t);
     if (s.length > 2 && element(t)) return by('atom', t);
+    for (i = 0; i < LIST.length; i++) if (LIST[i].free) { try { return set(make(LIST[i], o), t); } catch (e) { /* not one of these */ } }
     if (/^[A-Z]/.test(t) && !/[xy]/.test(t) && formula(t)) return element(t) && element(t).s === t ? by('atom', t) : words(massLines(t), o);
     return null;
   }
   function facts(f) {
-    var i = info(f), e, l;
+    var i = info(f), e, l; if (i && i.more) return i.more(f);
     if (f.id === 'series' || f.id === 'parallel') return circuitLines(circuit(f.o, f.id === 'series'), f.id === 'series');
     if (f.id === 'atom') { e = element(f.o); l = shells(e.z); return [e.name + ' (' + e.s + ')', 'Protons = ' + e.z + ',  electrons = ' + e.z, 'Neutrons = ' + (e.z + neutrons(e)) + ' \u2212 ' + e.z + ' = ' + neutrons(e), 'Electrons in shells: ' + l.join(', ')].concat(l[l.length - 1] === 8 || e.s === 'He' ? ['Full outer shell, so it hardly reacts'] : [l[l.length - 1] + ' in the outer shell']); }
     if (f.id === 'molecule') return [MOL[f.o][0]].concat(massLines(f.o));
@@ -171,8 +183,8 @@ var IBoardScience = (function () {
   }
   function valid(f) {
     function n(v, a, b) { return typeof v === 'number' && isFinite(v) && v >= a && v <= b; }
-    if (!info(f) || !n(f.x, -5000, 5000) || !n(f.y, -5000, 5000) || !n(f.z, 0.02, 20) || (f.a !== undefined && !n(f.a, -1e4, 1e4)) || (f.e !== undefined && !n(f.e, -2, 2)) || (f.q !== undefined && !n(f.q, 0, 3))) return false;
-    if (f.o === undefined) return !info(f).o; if (typeof f.o !== 'string' || f.o.length > 60) return false;
+    if (!info(f) || !n(f.x, -5000, 5000) || !n(f.y, -5000, 5000) || !n(f.z, 0.02, 20) || (f.a !== undefined && !n(f.a, -1e4, 1e4)) || (f.e !== undefined && !n(f.e, -2, 2)) || (f.q !== undefined && !n(f.q, 0, 3)) || (f.v !== undefined && !n(f.v, 0, 1)) || (f.n !== undefined && !n(f.n, 0, 1))) return false;
+    if (f.o === undefined) return !info(f).o; if (typeof f.o !== 'string' || f.o.length > 120) return false;
     if (f.id === 'sym') return true; try { return option(f.id, f.o) === f.o; } catch (e) { return false; }
   }
 
@@ -207,12 +219,12 @@ var IBoardScience = (function () {
     torch: function (x, f, h, time) {
       var on = f.r, path = [500, 360, 640, 360, 640, 110, 400, 110, 320, 110, 80, 110, 80, 360, 230, 360];
       line(x, [500, 360, 640, 360, 640, 110, 392, 110], DARK, 6); line(x, [328, 110, 80, 110, 80, 360, 230, 360], DARK, 6);
-      rect(x, 230, 318, 236, 84, 12, '#2f8f83', DARK); rect(x, 400, 318, 66, 84, 12, '#d9a441', DARK); rect(x, 466, 340, 20, 40, 5, '#dfe5e6', DARK, 3); line(x, [486, 360, 500, 360], DARK, 6); h.label(x, '+', 433, 360, 40, DARK); h.label(x, '\u2212', 256, 360, 40, DARK); h.label(x, '1.5 V', 332, 361, 26, DARK);
+      rect(x, 230, 318, 236, 84, 12, '#2f8f83', DARK); rect(x, 400, 318, 66, 84, 12, '#d9a441', DARK); rect(x, 466, 340, 20, 40, 5, '#dfe5e6', DARK, 3); line(x, [486, 360, 500, 360], DARK, 6); h.label(x, f.v ? '\u2212' : '+', 433, 360, 40, DARK); h.label(x, f.v ? '+' : '\u2212', 256, 360, 40, DARK); h.label(x, '1.5 V', 332, 361, 26, DARK);
       if (on) { var g = x.createRadialGradient(360, 60, 10, 360, 60, 120); g.addColorStop(0, 'rgba(255,205,60,.95)'); g.addColorStop(1, 'rgba(255,205,60,0)'); oval(x, 360, 60, 120, 120, g); }
       oval(x, 360, 56, 42, 42, on ? '#fff0a8' : '#eef3f4', DARK); line(x, [346, 92, 350, 56, 356, 66, 360, 54, 364, 66, 370, 56, 374, 92], on ? '#e08a00' : SOFT, 3); rect(x, 338, 92, 44, 38, 6, '#b9c3c7', DARK, 3); line(x, [340, 104, 380, 104], DARK, 2); line(x, [340, 116, 380, 116], DARK, 2);
       x.beginPath(); x.rect(70, 200, 20, 80); shape(x, '#fff'); oval(x, 80, 200, 8, 8, '#fff', DARK); oval(x, 80, 280, 8, 8, '#fff', DARK); line(x, on ? [80, 272, 80, 208] : [80, 272, 36, 214], '#c98a1b', 7);
-      if (on) flow(x, path, 70, time);
-      names(x, f, h, [['Lamp', 470, 40, 398, 50], ['Switch', 130, 240, on ? 86 : 62, 246], ['Dry cell', 350, 440, 350, 398], ['Wire', 590, 230, 634, 230]]);
+      current(x, f, path, 70, time, 240); key(x, f, h, 360, 226);
+      names(x, f, h, [['Lamp', 470, 40, 398, 50], ['Switch', 130, 240, on ? 86 : 62, 246], ['Dry cell', 350, 440, 350, 398], ['Wire', 590, 300, 634, 300]]);
     },
     series: function (x, f, h, time) { board(x, f, h, time, true); },
     parallel: function (x, f, h, time) { board(x, f, h, time, false); },
@@ -270,11 +282,11 @@ var IBoardScience = (function () {
     },
     electrolysis: function (x, f, h, time) {
       water(x, [184, 270, 536, 270, 536, 486, 184, 486]); line(x, [180, 210, 180, 490, 540, 490, 540, 210], DARK, 5);
-      line(x, [260, 200, 260, 70, 350, 70], DARK, 4); line(x, [370, 70, 460, 70, 460, 200], DARK, 4); line(x, [350, 38, 350, 102], DARK, 4); line(x, [370, 54, 370, 86], DARK, 8);
-      rect(x, 246, 190, 28, 240, 3, '#59605f', DARK, 3); rect(x, 446, 190, 28, 240, 3, '#59605f', DARK, 3); h.label(x, '+', 330, 44, 30, RED); h.label(x, '\u2212', 392, 44, 30, BLUE);
-      if (f.r) { bubbles(x, 224, 440, 18, 276, 9, time); bubbles(x, 478, 440, 18, 276, 9, time + 0.4); flow(x, [350, 70, 260, 70, 260, 190], 60, time); flow(x, [460, 190, 460, 70, 370, 70], 60, time); }
-      [0, 1, 2].forEach(function (i) { var k = f.r ? (time * 0.18 + i / 3) % 1 : 0.35 + 0.1 * i, a = 300 + 130 * k, b = 430 - 130 * k, y = 316 + i * 56; oval(x, a, y, 15, 15, '#fde3df', RED, 2.5); h.label(x, '+', a, y, 20, RED); oval(x, b, y + 26, 15, 15, '#e0eafd', BLUE, 2.5); h.label(x, '\u2212', b, y + 26, 20, BLUE); });
-      names(x, f, h, [['Anode (+)', 150, 236, 250, 236], ['Cathode (\u2212)', 566, 236, 470, 236], ['Electrolyte', 566, 400, 516, 400], ['d.c. supply', 480, 26, 372, 46]]);
+      line(x, [260, 200, 260, 70, 350, 70], DARK, 4); line(x, [370, 70, 460, 70, 460, 200], DARK, 4); line(x, f.v ? [350, 54, 350, 86] : [350, 38, 350, 102], DARK, f.v ? 8 : 4); line(x, f.v ? [370, 38, 370, 102] : [370, 54, 370, 86], DARK, f.v ? 4 : 8);
+      rect(x, 246, 190, 28, 240, 3, '#59605f', DARK, 3); rect(x, 446, 190, 28, 240, 3, '#59605f', DARK, 3); h.label(x, f.v ? '\u2212' : '+', 330, 44, 30, f.v ? BLUE : RED); h.label(x, f.v ? '+' : '\u2212', 392, 44, 30, f.v ? RED : BLUE); current(x, f, [350, 70, 260, 70, 260, 190], 60, time); current(x, f, [460, 190, 460, 70, 370, 70], 60, time);
+      if (f.r) { bubbles(x, 224, 440, 18, 276, 9, time); bubbles(x, 478, 440, 18, 276, 9, time + 0.4); }
+      [0, 1, 2].forEach(function (i) { var k = f.r ? (time * 0.18 + i / 3) % 1 : 0.35 + 0.1 * i, a = f.v ? 430 - 130 * k : 300 + 130 * k, b = f.v ? 300 + 130 * k : 430 - 130 * k, y = 316 + i * 56; oval(x, a, y, 15, 15, '#fde3df', RED, 2.5); h.label(x, '+', a, y, 20, RED); oval(x, b, y + 26, 15, 15, '#e0eafd', BLUE, 2.5); h.label(x, '\u2212', b, y + 26, 20, BLUE); });
+      names(x, f, h, [[f.v ? 'Cathode (\u2212)' : 'Anode (+)', 150, 236, 250, 236], [f.v ? 'Anode (+)' : 'Cathode (\u2212)', 566, 236, 470, 236], ['Electrolyte', 566, 400, 516, 400], ['d.c. supply', 480, 26, 372, 46]]);
     },
     heating: function (x, f, h, time) {
       water(x, [184, 150, 356, 150, 356, 250, 184, 250]); if (f.r) bubbles(x, 200, 246, 140, 154, 12, time); line(x, [172, 90, 180, 98, 180, 252, 360, 252, 360, 90], DARK, 5); line(x, [140, 262, 400, 262], DARK, 6); for (var i = 0; i < 12; i++) line(x, [160 + i * 19, 258, 170 + i * 19, 266], SOFT, 2);
@@ -327,13 +339,13 @@ var IBoardScience = (function () {
     function glow(e) { return on ? 0.15 + 0.85 * e.i * e.v / hot : 0; }
     line(x, [l, 205, l, t, 170, t]); line(x, [226, t, r, t]); line(x, [l, 255, l, b, r, b]);
     if (row) line(x, [r, t, r, b]);
-    [[205, 34, 4], [221, 17, 8], [239, 34, 4], [255, 17, 8]].forEach(function (p) { line(x, [l - p[1], p[0], l + p[1], p[0]], DARK, p[2]); }); h.label(x, fmt(c.V) + ' V', l - 44, 280, 24, DARK); h.label(x, '+', l - 26, 184, 26, RED);
+    (f.v ? [[205, 17, 8], [221, 34, 4], [239, 17, 8], [255, 34, 4]] : [[205, 34, 4], [221, 17, 8], [239, 34, 4], [255, 17, 8]]).forEach(function (p) { line(x, [l - p[1], p[0], l + p[1], p[0]], DARK, p[2]); }); h.label(x, fmt(c.V) + ' V', l - 44, 280, 24, DARK); h.label(x, f.v ? '\u2212' : '+', l - 26, 184, 26, f.v ? BLUE : RED); h.label(x, f.v ? '+' : '\u2212', l + 28, 278, 26, f.v ? RED : BLUE); if (row) key(x, f, h, 390, 230);
     var at = c.R.map(function (_, i) { return row ? 90 + 600 * (i + 0.5) / n : n === 1 ? r : 310 + 380 * i / (n - 1); });
     if (!row) at.forEach(function (X) { line(x, [X, t, X, b]); if (n > 1) { oval(x, X, t, 6, 6, DARK); oval(x, X, b, 6, 6, DARK); } });
-    if (on && row) flow(x, [l, 205, l, t, r, t, r, b, l, b, l, 255], 70, time);
-    if (on && !row) {
-      flow(x, [l, 205, l, t, at[0], t], 100, time); flow(x, [at[0], b, l, b, l, 255], 100, time); var left = c.I;
-      c.each.forEach(function (e, i) { flow(x, [at[i], t, at[i], b], 100 * e.i / c.I, time); left -= e.i; if (i < n - 1) { flow(x, [at[i], t, at[i + 1], t], 100 * left / c.I, time); flow(x, [at[i + 1], b, at[i], b], 100 * left / c.I, time); } });
+    if (row) current(x, f, [l, 205, l, t, r, t, r, b, l, b, l, 255], 70, time, 210);
+    if (!row) {
+      key(x, f, h, 390, 446); current(x, f, [l, 205, l, t, at[0], t], 100, time); current(x, f, [at[0], b, l, b, l, 255], 100, time); var left = c.I;
+      c.each.forEach(function (e, i) { current(x, f, [at[i], t, at[i], 190], 100 * e.i / c.I, time); current(x, f, [at[i], 270, at[i], b], 100 * e.i / c.I, time); left -= e.i; if (i < n - 1) { current(x, f, [at[i], t, at[i + 1], t], 100 * left / c.I, time); current(x, f, [at[i + 1], b, at[i], b], 100 * left / c.I, time); } });
     }
     meter(x, h, 198, t, 'A'); h.label(x, fmt(c.I) + ' A', 198, t - 46, 22, BLUE);
     c.each.forEach(function (e, i) {
@@ -344,9 +356,34 @@ var IBoardScience = (function () {
   function draw(x, f, h, time) {
     var i = info(f); x.translate(f.x, f.y); x.scale(f.z, f.z);
     if (f.q) { var s = f.q % 2 ? [i.h, i.w] : [i.w, i.h]; x.translate(s[0] / 2, s[1] / 2); x.rotate(f.q * T / 4); x.translate(-i.w / 2, -i.h / 2); }
-    DRAW[f.id](x, f, h, f.r ? time : 0);
+    x.translate(i.dx || 0, i.dy || 0); DRAW[f.id](x, f, h, f.r ? time : 0);
   }
-  function name(f) { if (f.id === 'atom') return element(f.o).name; if (f.id === 'molecule') return MOL[f.o][0]; return info(f).name; }
-  return { LIST: LIST, MOL: MOL, EL: EL, info: info, make: make, size: size, set: set, command: command, facts: facts, valid: valid, name: name, draw: draw, balance: balance, formula: formula, circuit: circuit, lens: lens, shells: shells, isReaction: isReaction };
+  function name(f) { var it = info(f); if (it.title) return it.title(f); if (f.id === 'atom') return element(f.o).name; if (f.id === 'molecule') return MOL[f.o][0]; return info(f).name; }
+  /* ---------- which way the current goes ----------
+     path runs from + round to \u2212. Arrows sit on the wire even when it is off; dots move when it is on.
+     f.v swaps the battery round, f.n shows the electrons, which move the other way. */
+  function turnBack(p) { var o = []; for (var i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; }
+  function chevrons(x, p, colour, every) {
+    for (var i = 2; i < p.length; i += 2) {
+      var dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], l = Math.hypot(dx, dy); if (l < 40) continue;
+      var n = Math.max(1, Math.round(l / (every || 190))), ux = dx / l, uy = dy / l;
+      for (var k = 1; k <= n; k++) { var a = p[i - 2] + dx * (k - 0.5) / n, b = p[i - 1] + dy * (k - 0.5) / n; x.beginPath(); x.moveTo(a + ux * 15, b + uy * 15); x.lineTo(a - ux * 9 - uy * 11, b - uy * 9 + ux * 11); x.lineTo(a - ux * 3, b - uy * 3); x.lineTo(a - ux * 9 + uy * 11, b - uy * 9 - ux * 11); x.closePath(); shape(x, colour, '#fff', 2); }
+    }
+  }
+  function current(x, f, path, speed, time, every) {
+    var p = f.v ? turnBack(path) : path, col = f.n ? BLUE : RED; if (f.n) p = turnBack(p);
+    if (f.r) flow(x, p, speed, time, f.n ? '#5b9bff' : '#F0A92E'); chevrons(x, p, col, every);
+  }
+  function key(x, f, h, a, b) { h.label(x, f.n ? 'Electrons flow from \u2212 to +' : 'Current flows from + to \u2212', a, b, 20, f.n ? BLUE : RED); }
+  function shade(x, a, b, r, colour, w) { var g = x.createRadialGradient(a - r * 0.35, b - r * 0.4, r * 0.08, a, b, r); g.addColorStop(0, '#fff'); g.addColorStop(0.32, colour); g.addColorStop(1, dim(colour, 0.72)); oval(x, a, b, r, r, g, w === 0 ? null : dim(colour, 0.5), w || 1.5); }
+  function dim(c, k) { var n = parseInt(c.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(function (v) { return Math.round(v * k); }).join(',') + ')'; }
+  /* An outline from a short path text: "M x y L x y Q x y x y C ... Z" */
+  function trace(x, d, fill, edge, w) { x.beginPath(); (d.match(/[MLQCZ][^MLQCZ]*/g) || []).forEach(function (s) { var n = (s.slice(1).match(/-?\d+(\.\d+)?/g) || []).map(Number), by = { M: 2, L: 2, Q: 4, C: 6 }[s[0]], go = { M: 'moveTo', L: 'lineTo', Q: 'quadraticCurveTo', C: 'bezierCurveTo' }[s[0]]; if (s[0] === 'Z') return x.closePath(); for (var i = 0; i < n.length; i += by) x[i && s[0] === 'M' ? 'lineTo' : go].apply(x, n.slice(i, i + by)); }); shape(x, fill, edge, w); }
+  /* A place along a line of points, from 0 to 1. */
+  function along(p, k) { var len = [], tot = 0, i; for (i = 2; i < p.length; i += 2) { var l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); len.push(l); tot += l; } var d = Math.max(0, Math.min(1, k)) * tot; for (i = 0; i < len.length - 1 && d > len[i]; i++) d -= len[i]; var q = len[i] ? d / len[i] : 0; return [p[2 * i] + (p[2 * i + 2] - p[2 * i]) * q, p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * q]; }
+  function down(x, y0, y1, a, b) { var g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+  var kit = { DARK: DARK, SOFT: SOFT, BLUE: BLUE, RED: RED, T: T, fmt: fmt, eqs: eqs, line: line, shape: shape, rect: rect, oval: oval, arrow: arrow, names: names, flow: flow, lamp: lamp, meter: meter, bubbles: bubbles, flame: flame, water: water, spinning: spinning, mito: mito, dots: dots, item: item, numbers: numbers, element: element, low: low, MASS: MASS, neutrons: neutrons, massLines: massLines,
+    turnBack: turnBack, chevrons: chevrons, current: current, key: key, shade: shade, dim: dim, trace: trace, along: along, down: down, words: words, PAINT: PAINT };
+  return { add: add, widen: widen, kit: kit, sides: sides, LIST: LIST, MOL: MOL, EL: EL, info: info, make: make, size: size, set: set, command: command, facts: facts, valid: valid, name: name, draw: draw, balance: balance, formula: formula, circuit: circuit, lens: lens, shells: shells, isReaction: isReaction };
 })();
 if (typeof module !== 'undefined') module.exports = IBoardScience;

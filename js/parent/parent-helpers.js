@@ -90,6 +90,7 @@ const ParentHelpers = (function () {
      If the child has no subjects recorded yet, we fall back to walking
      every classroom in their Key Stage that matches by keyStage only.
      --------------------------------------------------------- */
+  function audienceOf(child) { return /^(remote|tuition|selfled)$/.test(child.studentType || '') ? child.studentType : 'online'; }
   async function loadFlatExamsForChild(child) {
     const out = [];
     const year = child.year != null && child.year !== '' ? Number(child.year) : null;
@@ -127,7 +128,7 @@ const ParentHelpers = (function () {
         /* Posted to the child's whole class, or released to them by name (then this parent is in releasedParents). */
         const me = (firebase.auth().currentUser || {}).uid || '';
         const parts = await Promise.all([
-          col.where('audiences.' + (child.studentType === 'remote' ? 'remote' : (child.studentType === 'tuition' ? 'tuition' : 'online')), '==', true)
+          col.where('audiences.' + audienceOf(child), '==', true)
             .where('status', '==', 'Published').get().then(s => s.docs).catch(() => []),
           me ? col.where('releasedParents', 'array-contains', me).where('status', '==', 'Published').get().then(s => s.docs).catch(() => []) : Promise.resolve([])
         ]);
@@ -136,7 +137,7 @@ const ParentHelpers = (function () {
         await Promise.all(examDocs.map(async examDoc => {
           const exam = Object.assign({ id: examDoc.id, cid: cls.id }, examDoc.data());
           /* An exam released to particular students is shown only for those children. */
-          const toWholeClass = (exam.audience || 'class') === 'class' && exam.audiences && exam.audiences[child.studentType === 'remote' ? 'remote' : (child.studentType === 'tuition' ? 'tuition' : 'online')] === true;
+          const toWholeClass = (exam.audience || 'class') === 'class' && exam.audiences && exam.audiences[audienceOf(child)] === true;
           const byName = Array.isArray(exam.releasedTo) && exam.releasedTo.indexOf(child.id) !== -1;
           if (!byName && (!toWholeClass || (typeof lmzIsGcse === 'function' && lmzIsGcse(child)))) return;   /* GCSE: only exams given by name */
           // Parents see Published exams. Drafts/Closed aren't visible.
@@ -172,7 +173,7 @@ const ParentHelpers = (function () {
     // announcements) belong to the online programme. A remote child's parent
     // sees only that child's own classroom work, results and tickets.
     // CBC tuition children behave like remote ones here: no key-stage-wide online lists.
-    const isRemote = child.studentType === 'remote' || child.studentType === 'tuition';
+    const isRemote = audienceOf(child) !== 'online';
     const none = () => Promise.resolve({ docs: [] });
     return Promise.all([
       getResultsForStudent(child.id).catch(() => ({ docs: [] })),
