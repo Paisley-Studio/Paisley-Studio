@@ -1,3 +1,12 @@
+# iBoard: science library, simultaneous equations and a better smart pen (2026-12-26)
+
+- **Smart pen fixed**: a drawing it could not read used to block the ones after it. Every drawing is now read on its own, many at once, with rougher hands, gaps, overruns and soft corners. Pentagons and hexagons too.
+- **Two equations**: type `y = x^2 - 4x + 3; y = x - 1`, or paste a whole worksheet. Each question gets its own page with the graph, the points where they meet, the working, and the question in the notes. Lines, quadratics, circles, `xy = 6`, `x = 3`.
+- **Diagrams** button: Maths, Physics (dry cell, torch, series and parallel circuits with volts and amps, lens, wave, 15 circuit symbols), Chemistry (atoms 1 to 20, 13 molecules in 3D, first 20 elements, electrolysis, apparatus, pH scale), Biology (animal, plant and bacterial cells, nerve cell, DNA). Many can be switched on and move. Labels can be hidden to test a class.
+- **Typing** also takes `H2 + O2 -> H2O` (balanced), `Ca(OH)2` (formula mass), `atom Na`, `series 6V 2 4`, `lens 10 30`, `cylinder 3 x 8`, `cone 3 x 4`, `sphere 5`.
+- When a page is full, the next diagram goes on a new page.
+- Files: `js/iboard/iboard-science.js` is new; the iBoard scripts are at `?v=2`. Tests: `iboard-science.test.js` (4), `iboard-maths.test.js` (14). No rules change. Deploy: hosting only.
+
 # Paisley iBoard: control centre and saved boards (2026-12-26)
 
 - **Admin > Paisley iBoard**: choose a subject and class, make boards by topic, search, copy, delete to a Bin and put back. Boards have pages, pen, highlighter, eraser, undo, three papers and typed notes.
@@ -10,7 +19,7 @@
 - **Figures** can be moved, sized, turned (boxes), copied, given new sizes and deleted. Working writes out volume, area or the full quadratic method; Table gives x and y. Angles are in degrees. All answers are calculated, no AI.
 - The eraser does not remove a graph: select it and delete it.
 - Tests: `functions/test/iboard-maths.test.js` (10), with 60 different shaky hands per shape.
-- Not in it yet: figures inside lessons, circuits, molecules, cells, reading handwriting. Deploy: rules, then hosting. No functions or indexes.
+- Not in it yet: figures inside lessons, reading handwriting. Deploy: rules, then hosting. No functions or indexes.
 
 # School tokens with an end date (2026-12-23)
 

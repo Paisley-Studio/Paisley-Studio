@@ -20,13 +20,16 @@ var IBoardPage = (function () {
     '.ibp button{font-family:inherit}.ibp-b{min-width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);cursor:pointer;font-size:.85rem;font-weight:700;padding:0 .6rem;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}.ibp-b:hover{border-color:var(--brand)}.ibp-b[aria-pressed=true]{background:var(--brand-deep);border-color:var(--brand-deep);color:#fff}.ibp-b:disabled{opacity:.4;cursor:not-allowed}' +
     '.ibp-b:focus-visible,.ibp-c:focus-visible{outline:2px solid var(--brand);outline-offset:2px}.ibp-c{width:28px;height:28px;border-radius:50%;border:3px solid var(--surface,#fff);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}.ibp-c[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--brand-deep)}.ibp-sep{width:1px;height:24px;background:var(--line);margin:0 .2rem}' +
     '.ibp-main{flex:1;display:flex;min-height:0}.ibp-stage{flex:1;min-width:0;display:grid;place-items:center;padding:14px;overflow:hidden;position:relative}.ibp canvas{background:#fff;border-radius:8px;box-shadow:0 10px 34px rgba(36,95,90,.16);touch-action:none;display:block}.ibp canvas.draw{cursor:crosshair}.ibp canvas.pick{cursor:default}' +
-    '.ibp-in{display:flex;gap:.4rem;margin:0}.ibp-in input{width:250px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 .7rem;font:600 .85rem var(--font);color:var(--ink);background:var(--surface,#fff);min-width:0}.ibp-in input:focus{outline:2px solid var(--brand);outline-offset:1px}' +
+    '.ibp-in{display:flex;gap:.4rem;margin:0}.ibp-in input{width:190px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 .7rem;font:600 .85rem var(--font);color:var(--ink);background:var(--surface,#fff);min-width:0}.ibp-in input:focus{outline:2px solid var(--brand);outline-offset:1px}' +
     '.ibp-fig{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.5rem .6rem;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 26px rgba(36,95,90,.2);width:max-content;max-width:calc(100% - 16px);z-index:2}.ibp-fig.up{bottom:auto;top:12px}.ibp-fig[hidden]{display:none}.ibp-fig>b{font-size:.85rem;padding:0 .3rem}.ibp-fig .ibp-in input{width:200px}.ibp-fig p{flex-basis:100%;margin:0;padding:0 .3rem;font-size:.78rem;font-weight:700;color:#b8362a}.ibp-fig p:empty{display:none}' +
+    '.ibp-lib{position:absolute;inset:0;z-index:3;background:var(--surface,#fff);display:flex;flex-direction:column}.ibp-lib[hidden]{display:none}.ibp-tabs{display:flex;flex-wrap:wrap;gap:.4rem;padding:.7rem .9rem;border-bottom:1px solid var(--line)}.ibp-tabs .sp{flex:1}.ibp-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:.7rem;padding:.9rem;align-content:start}' +
+    '.ibp-card{border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding:.5rem .5rem .65rem;cursor:pointer;color:var(--ink);font-size:.82rem;font-weight:700}.ibp-card:hover,.ibp-card:focus-visible{border-color:var(--brand);outline:none;background:var(--paper)}.ibp .ibp-card canvas{width:100%;box-shadow:none;border-radius:6px;margin-bottom:.4rem;touch-action:auto;background:transparent}' +
     '.ibp-notes{width:310px;background:var(--surface,#fff);border-left:1px solid var(--line);display:flex;flex-direction:column;padding:1rem;gap:.6rem}.ibp-notes[hidden]{display:none}.ibp-notes label{font-weight:800;font-size:.85rem}.ibp-notes textarea{flex:1;resize:none;border:1.5px solid var(--line);border-radius:10px;padding:.8rem;font:500 .9rem/1.6 var(--font);color:var(--ink);background:var(--paper)}.ibp-notes textarea:focus{outline:none;border-color:var(--brand)}' +
     '.ibp-save{font-size:.76rem;font-weight:700;color:var(--muted)}.ibp-save.bad{color:#b8362a}.ibp-load{font-weight:700;color:var(--muted)}' +
     '@media(max-width:760px){.ibp-main{flex-direction:column}.ibp-stage{place-items:start center}.ibp-fig,.ibp-fig.up{top:auto;bottom:8px}.ibp-notes{width:auto;height:34vh;border-left:0;border-top:1px solid var(--line)}.ibp-b{min-width:36px;padding:0 .45rem}.ibp-b .w{display:none}.ibp-in{flex:1 1 100%}.ibp-in input,.ibp-fig .ibp-in input{flex:1;width:auto}}';
 
-  var EXAMPLES = ['3 x 6 x 4 cm', 'cube 5', 'rectangle 3 x 6', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', '(-1, 0) (0, -3) (3, 0)'];
+  var S = IBoardScience, SHAPES = ['3 x 6 x 4 cm', 'cube 4 cm', 'cylinder 3 x 8 cm', 'cone 3 x 4 cm', 'sphere 5 cm', 'rectangle 3 x 6', 'square 4', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', 'y = 2x + 1', 'x^2 + y^2 = 25', 'y = x^2 - 4x + 3; y = x - 1', 'x^2 + y^2 = 25; x + y = 7', 'y = sin(x)', 'y = x^3 - 4x'];
+  var EXAMPLES = ['y = x^2 - 4x + 3; y = x - 1', 'H2 + O2 -> H2O', 'series 6V 2 4', 'atom Na', 'CO2', 'plant cell', '3 x 6 x 4 cm', 'cube 5', 'rectangle 3 x 6', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', '(-1, 0) (0, -3) (3, 0)'];
   function drawPaper(x, kind) {
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     if (kind === 'plain') return;
@@ -40,7 +43,7 @@ var IBoardPage = (function () {
     if (!document.getElementById('ibp-css')) { var st = document.createElement('style'); st.id = 'ibp-css'; st.textContent = CSS; document.head.appendChild(st); }
     var b = o.board, ro = !!o.readOnly, ref = db().collection('iboards').doc(b.id), closed = false, before = document.activeElement;
     var pages = [], at = 0, tool = 'pen', colour = COLOURS[0][0], width = 5, live = null, erasing = null, timer = null, saving = null, denied = false, frame = 0,
-      sel = null, drag = null, group = null, plays = [], calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sel = null, drag = null, clock = 0, group = null, plays = [], calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     function B(a, icon, label, more) { return '<button type="button" class="ibp-b" data-p="' + a + '" title="' + label + '" aria-label="' + label + '"' + (more || '') + '><i class="fas ' + icon + '" aria-hidden="true"></i></button>'; }
     var root = document.createElement('div');
     root.className = 'ibp'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', b.title);
@@ -51,13 +54,13 @@ var IBoardPage = (function () {
         COLOURS.map(function (c) { return '<button type="button" class="ibp-c" data-c="' + c[0] + '" style="background:' + c[0] + '" title="' + c[1] + '" aria-label="' + c[1] + '"></button>'; }).join('') + '<span class="ibp-sep"></span>' +
         [[3, 'Thin'], [5, 'Medium'], [10, 'Thick']].map(function (w) { return '<button type="button" class="ibp-b" data-w="' + w[0] + '">' + w[1] + '</button>'; }).join('') + '<span class="ibp-sep"></span>' +
         B('undo', 'fa-rotate-left', 'Undo') + B('redo', 'fa-rotate-right', 'Redo') + B('wipe', 'fa-broom', 'Clear the drawing') + '<span class="ibp-sep"></span><button type="button" class="ibp-b" data-p="paper" title="Change the paper"><i class="fas fa-table-cells" aria-hidden="true"></i> <span data-paper></span></button><span class="ibp-sep"></span>' +
-        '<form class="ibp-in" data-make><input type="text" list="ibpEx" maxlength="120" autocomplete="off" spellcheck="false" placeholder="3 x 6 x 4 or y = x^2 - 2x" aria-label="Type sizes or an equation"><datalist id="ibpEx">' + EXAMPLES.map(function (t) { return '<option value="' + t + '"></option>'; }).join('') + '</datalist><button class="ibp-b">Draw</button></form></div>') +
+        '<button type="button" class="ibp-b" data-p="lib" aria-expanded="false"><i class="fas fa-shapes" aria-hidden="true"></i> Diagrams</button><form class="ibp-in" data-make><input type="text" list="ibpEx" maxlength="4000" autocomplete="off" spellcheck="false" placeholder="Paste a question" title="Sizes, equations, a whole worksheet, a reaction or the name of a diagram" aria-label="Type or paste sizes, equations or a whole question"><datalist id="ibpEx">' + EXAMPLES.map(function (t) { return '<option value="' + t + '"></option>'; }).join('') + '</datalist><button class="ibp-b">Draw</button></form></div>') +
       '<div class="ibp-main"><div class="ibp-stage"><div class="ibp-load"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Opening board…</div></div><aside class="ibp-notes"><label for="ibpNotes">Notes for this page</label><textarea id="ibpNotes" maxlength="20000" placeholder="' + (ro ? 'No notes on this page.' : 'Type your notes. They save by themselves.') + '" ' + (ro ? 'readonly' : '') + ' disabled></textarea></aside></div>';
     document.body.appendChild(root);
     var overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     var stage = root.querySelector('.ibp-stage'), notes = root.querySelector('textarea'), status = root.querySelector('.ibp-save'), canvas = document.createElement('canvas'), x = canvas.getContext('2d');
     canvas.className = ro ? '' : 'draw'; canvas.setAttribute('aria-label', 'Drawing area');
-    var fig = document.createElement('div'); fig.className = 'ibp-fig'; fig.hidden = true; D.font(getComputedStyle(root).fontFamily);
+    var fig = document.createElement('div'); fig.className = 'ibp-fig'; fig.hidden = true; var lib = document.createElement('div'); lib.className = 'ibp-lib'; lib.hidden = true; D.font(getComputedStyle(root).fontFamily);
     if (window.innerWidth <= 760) { root.querySelector('.ibp-notes').hidden = true; root.querySelector('[data-p=notes]').setAttribute('aria-pressed', 'false'); }
 
     /* ---------- pages ---------- */
@@ -154,6 +157,7 @@ var IBoardPage = (function () {
       if (sel && cur().ink.indexOf(sel) === -1) pick(null);
       if (sel) frameSel();
       if (more) repaint(); else plays = [];
+      if (!calm && !clock && cur().ink.some(function (s) { return s.r; })) clock = setTimeout(function () { clock = 0; if (!closed) repaint(); }, 33);
     }
     function repaint() { if (!frame) frame = requestAnimationFrame(function () { frame = 0; paint(); }); }
     function point(e) { var r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(W, (e.clientX - r.left) / r.width * W)), Math.max(0, Math.min(H, (e.clientY - r.top) / r.height * H))]; }
@@ -167,7 +171,7 @@ var IBoardPage = (function () {
     canvas.addEventListener('pointerdown', function (e) {
       if (ro || e.button || live || erasing || drag || !e.isPrimary) return;
       e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); canvas.setPointerCapture(e.pointerId);
-      if (tool === 'pick') return grab(e);
+      if (tool === 'pick' || (sel && onHandle(e))) return grab(e);
       pick(null); if (group) clearTimeout(group.timer);
       if (tool === 'rub') { erasing = { id: e.pointerId, was: cur().ink }; rub(e); return; }
       if (C.full(cur().ink)) { PaisleyUI.toast('This page is full. Add a new page to carry on.', 'warning'); return; }
@@ -192,26 +196,26 @@ var IBoardPage = (function () {
     canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 
     /* ---------- the smart pen: strokes drawn one after another are read together ----------
-       group.raw is what the hand drew, group.now is what stands for it on the page, so a line that was
-       tidied on its own can still become one edge of a cube. */
+       Each entry keeps what the hand drew (s) and what stands for it on the page (now), so a line that was tidied
+       on its own can still become one edge of a cube. Entries far apart never affect each other. */
     function ungroup() { if (group) clearTimeout(group.timer); group = null; }
     function gather(s) {
-      var now = Date.now(); if (!group || group.page !== cur() || now - group.at > 7000 || group.raw.length >= 16) { ungroup(); group = { page: cur(), raw: [], now: [], fresh: [] }; }
-      group.raw.push(s); group.now.push(s); group.fresh.push(s); group.at = now; clearTimeout(group.timer); group.timer = setTimeout(perfect, 900);
+      var now = Date.now(); if (!group || group.page !== cur()) { ungroup(); group = { page: cur(), all: [] }; }
+      group.all = group.all.filter(function (e) { return now - e.at < 15000; }).slice(-23); group.all.forEach(function (e) { e.at = Math.max(e.at, now - 9000); });
+      group.all.push({ s: s, now: s, fresh: true, at: now }); clearTimeout(group.timer); group.timer = setTimeout(perfect, 700);
     }
     function perfect() {
       if (closed || !group || group.page !== cur() || live) return;
-      var g = group, p = cur(), pen = g.raw.length && { c: g.raw[g.raw.length - 1].c, w: g.raw[g.raw.length - 1].w };
-      function read(list) { return M.read(list.map(function (s) { return s.p; }), pen); }
-      function here(s) { return p.ink.indexOf(s) !== -1; }
-      if (!g.now.every(here)) { g.raw = g.fresh.filter(here); g.now = g.raw.slice(); g.fresh = g.raw.slice(); if (!g.raw.length) return ungroup(); } /* an earlier one was changed or rubbed out */
-      var f = read(g.raw), gone = g.now;
-      if (!f && g.fresh.length < g.raw.length) { f = read(g.fresh); gone = g.fresh; }
-      if (!f) return;
-      var was = p.ink; p.ink = was.filter(function (s) { return gone.indexOf(s) === -1; }).concat([f]);
-      g.now = g.now.filter(function (s) { return gone.indexOf(s) === -1; }).concat([f]); g.fresh = []; g.at = Date.now();
-      if (f.k === 'box' && M.whole(g.raw.map(function (s) { return s.p; }))) ungroup();
-      remember(was); play(f); pick(f);
+      var p = cur(), list = group.all = group.all.filter(function (e) { return p.ink.indexOf(e.now) !== -1; }); /* not the ones changed, undone or rubbed out since */
+      var got = M.sort(list.map(function (e) { return e.s.p; }), function (i) { return list[i].fresh; }, { c: colour, w: width }); list.forEach(function (e) { e.fresh = false; });
+      if (!got.length) return;
+      var was = p.ink, ink = was, f;
+      got.forEach(function (g) {
+        var mine = g.used.map(function (i) { return list[i]; }), last = mine[mine.length - 1].s; f = Object.assign(g.f, { c: last.c, w: last.w });
+        ink = ink.filter(function (s) { return !mine.some(function (e) { return e.now === s; }); }).concat([f]);
+        var done = f.k === 'box' && M.whole(mine.map(function (e) { return e.s.p; })); mine.forEach(function (e) { e.now = f; e.done = done; });
+      });
+      p.ink = ink; group.all = list.filter(function (e) { return !e.done; }); remember(was); got.forEach(function (g) { play(g.f); }); pick(f);
     }
     function play(f) { if (!calm) plays.push({ f: f, from: performance.now(), ms: f.k === 'graph' ? 1100 : f.k === 'text' ? 450 * f.t.length : f.k === 'table' ? 220 * f.t[0].length : 260 }); repaint(); }
 
@@ -219,22 +223,27 @@ var IBoardPage = (function () {
     function pick(f) { if (sel === f) return; sel = f; figure(); repaint(); }
     function swap(f, g) { cur().ink = cur().ink.map(function (s) { return s === f ? g : s; }); if (sel === f) sel = g; }
     function change(f, g) { var was = cur().ink; swap(f, g); remember(was); figure(); repaint(); }
+    function newPage() { var p = make(after(at)); p.paper = cur().paper; pages.splice(at + 1, 0, p); touch(p); go(at + 1); }
     function put(f, near) {
       if (C.full(cur().ink)) { PaisleyUI.toast('This page is full. Add a new page to carry on.', 'warning'); return; }
-      var m = f.k === 'text' || f.k === 'table' ? 0 : f.k === 'box' ? 90 : 45, b, at, taken = cur().ink.filter(function (s) { return !s.h; }).map(function (s) { var a = M.bounds(s.k ? s : { p: s.p }), e = /^(graph|box|poly)$/.test(s.k) ? 40 : 0; return { p: [a[0] - e, a[1] - e, a[2] + e, a[3] + e] }; });
-      function seat() { b = M.bounds(f); at = M.place(taken, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m, near); }
-      seat(); if (at[2] && f.k === 'graph') { f = Object.assign({}, f, { gw: 420, gh: 330 }); seat(); }
-      if (at[2]) PaisleyUI.toast('This page is nearly full, so some things overlap. Move them, or add a page.', 'warning');
-      f = M.move(f, at[0] + m - b[0], at[1] + m - b[1]); var was = cur().ink; cur().ink = was.concat([f]); remember(was); play(f); return f;
+      var m = /^(text|table|sci)$/.test(f.k) ? 0 : f.k === 'box' ? 90 : 45, b, spotAt, taken = cur().ink.filter(function (s) { return !s.h; }).map(function (s) { var a = M.bounds(s.k ? s : { p: s.p }), e = /^(graph|box|poly)$/.test(s.k) ? 40 : 0; return { p: [a[0] - e, a[1] - e, a[2] + e, a[3] + e] }; });
+      function seat() { b = M.bounds(f); spotAt = M.place(taken, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m, near); }
+      function spot() { var k = f; seat(); if (spotAt[2] && f.k === 'graph') { f = Object.assign({}, f, { gw: 420, gh: 330 }); seat(); }
+        [0.8, 0.62].forEach(function (m) { if (spotAt[2] && (k.k === 'sci' || k.k === 'text')) { f = Object.assign({}, k, { z: k.z * m }); seat(); } }); if (spotAt[2]) { f = k; seat(); } }
+      spot();
+      if (spotAt[2] && f.k !== 'text' && f.k !== 'table' && pages.length < MAX_PAGES) { newPage(); taken = []; spot(); PaisleyUI.toast('That page was full, so this is on a new page', 'success'); }
+      else if (spotAt[2]) PaisleyUI.toast('There is no free space here, so this overlaps. Move it, or make it smaller.', 'warning');
+      f = M.move(f, spotAt[0] + m - b[0], spotAt[1] + m - b[1]); var was = cur().ink; cur().ink = was.concat([f]); remember(was); play(f); return f;
     }
     /* Handles keep their size on the screen however small the board is shown. */
     function per() { return W / Math.max(1, canvas.getBoundingClientRect().width); }
-    function spots() { var b = M.bounds(sel), o = 12 * per(); return { box: [b[0] - o, b[1] - o, b[2] + o, b[3] + o], size: [b[2] + o, b[3] + o], turn: sel.k === 'box' ? [b[2] + o, b[1] - o] : null }; }
+    function spots() { var b = M.bounds(sel), o = 12 * per(); return { box: [b[0] - o, b[1] - o, b[2] + o, b[3] + o], size: [b[2] + o, b[3] + o], turn: sel.k === 'box' || (sel.k === 'sci' && sel.id === 'molecule') ? [b[2] + o, b[1] - o] : null }; }
     function frameSel() {
       var s = spots(), k = per(); x.save(); x.strokeStyle = '#2b9b8f'; x.lineWidth = 1.6 * k; x.setLineDash([6 * k, 5 * k]); x.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); x.setLineDash([]);
       [s.size, s.turn].forEach(function (h, i) { if (!h) return; x.beginPath(); x.arc(h[0], h[1], 8 * k, 0, 7); x.fillStyle = i ? '#2b9b8f' : '#fff'; x.fill(); x.lineWidth = 2.4 * k; x.stroke(); });
       x.restore();
     }
+    function onHandle(e) { var q = point(e), s = spots(), r = (e.pointerType === 'touch' ? 24 : 14) * per(); return [s.size, s.turn].some(function (h) { return h && Math.hypot(h[0] - q[0], h[1] - q[1]) <= r; }); }
     function grab(e) {
       var q = point(e), r = (e.pointerType === 'touch' ? 24 : 14) * per(), s = sel && spots(), mode = 'move';
       function on(h) { return h && Math.hypot(h[0] - q[0], h[1] - q[1]) <= r; }
@@ -258,17 +267,55 @@ var IBoardPage = (function () {
     function figure() {
       if (ro) return;
       var f = sel; fig.hidden = !f; if (!f) { fig.innerHTML = ''; return; }
-      var b = M.bounds(f), can = f.k === 'graph' || f.k === 'box' || (f.k === 'poly' && f.g !== 'quad') || (f.k === 'ellipse' && f.rx === f.ry), ways = M.facts(f).length || f.k === 'graph';
-      var hint = f.k === 'graph' ? 'Equation' : f.k === 'box' ? '3 x 6 x 4 cm' : f.k === 'ellipse' ? 'Radius' : f.g === 'tri' ? 'Sides: 3 4 5' : '3 x 6 cm';
+      var b = M.bounds(f), can = f.k === 'graph' || f.k === 'box' || (f.k === 'poly' && f.g !== 'quad' && f.g !== 'ngon') || (f.k === 'ellipse' && f.rx === f.ry) || f.k === 'solid' || (f.k === 'sci' && !!S.info(f).hint), sci = f.k === 'sci' && S.info(f), ways = M.facts(f).length || f.k === 'graph';
+      var hint = f.k === 'graph' ? 'Equation' : f.k === 'box' ? '3 x 6 x 4 cm' : sci ? sci.hint : f.k === 'solid' ? (f.g === 'sphere' ? 'Radius' : 'Radius x height') : f.k === 'ellipse' ? 'Radius' : f.g === 'tri' ? 'Sides: 3 4 5' : '3 x 6 cm';
       fig.classList.toggle('up', (b[1] + b[3]) / 2 > H * 0.55);
-      fig.innerHTML = '<b>' + M.name(f) + '</b>' + (can ? '<form class="ibp-in" data-fit><input type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-label="' + hint + '" placeholder="' + hint + '" value="' + esc(M.sizeText(f)) + '"><button class="ibp-b">Set</button></form>' : '') +
-        (ways ? '<button type="button" class="ibp-b" data-f="work"><i class="fas fa-list-ol" aria-hidden="true"></i> Working</button>' : '') +
-        (f.k === 'graph' ? '<button type="button" class="ibp-b" data-f="table"><i class="fas fa-table" aria-hidden="true"></i> Table</button><button type="button" class="ibp-b" data-f="points" aria-pressed="' + !!f.m + '">Key points</button>' + B('', 'fa-magnifying-glass-plus', 'Zoom in', ' data-f="in"') + B('', 'fa-magnifying-glass-minus', 'Zoom out', ' data-f="out"') : '') +
+      fig.innerHTML = '<b>' + M.name(f) + '</b>' + (can ? '<form class="ibp-in" data-fit><input type="text" maxlength="400" autocomplete="off" spellcheck="false" aria-label="' + hint + '" placeholder="' + hint + '" value="' + esc(M.sizeText(f)) + '"><button class="ibp-b">Set</button></form>' : '') +
+        (ways ? '<button type="button" class="ibp-b" data-f="work"><i class="fas fa-list-ol" aria-hidden="true"></i> ' + (sci && !sci.hint ? 'Key facts' : 'Working') + '</button>' : '') +
+        (sci && sci.run ? '<button type="button" class="ibp-b" data-f="run" aria-pressed="' + !!f.r + '"><i class="fas ' + (f.r ? 'fa-pause' : 'fa-play') + '" aria-hidden="true"></i> ' + (f.r ? 'Stop' : sci.run) + '</button>' : '') + (sci && sci.names ? '<button type="button" class="ibp-b" data-f="names" aria-pressed="' + !!f.l + '">Labels</button>' : '') + (sci && sci.quarter ? B('', 'fa-rotate-right', 'Turn', ' data-f="turn"') : '') +
+        (f.k === 'graph' && M.curves(f.q).length === 1 && M.curves(f.q)[0].f ? '<button type="button" class="ibp-b" data-f="table"><i class="fas fa-table" aria-hidden="true"></i> Table</button>' : '') + (f.k === 'graph' ? '<button type="button" class="ibp-b" data-f="points" aria-pressed="' + !!f.m + '">Key points</button>' + B('', 'fa-magnifying-glass-plus', 'Zoom in', ' data-f="in"') + B('', 'fa-magnifying-glass-minus', 'Zoom out', ' data-f="out"') : '') +
         B('', 'fa-copy', 'Make a copy', ' data-f="copy"') + B('', 'fa-trash-can', 'Delete this figure', ' data-f="del"') + '<p role="alert"></p>';
+    }
+    /* The working or the facts beside a figure, made smaller if it is long. */
+    function explain(f) { var t = f.k === 'graph' ? M.working(f.q) : M.facts(f); return put({ k: 'text', c: COLOURS[0][0], w: 3, x: 0, y: 0, z: t.length > 14 ? 24 : 28, t: t.slice(0, 30) }, f); }
+    /* A pasted worksheet: a page for each question, with the graph, the working, and the question in the notes. */
+    function worksheet(Q) {
+      var first = -1, made = 0;
+      Q.slice(0, 20).forEach(function (q) {
+        var f; try { f = M.command(q.eqs.join('; '), { c: colour, w: width, x: W / 2, y: H / 2 }); } catch (e) { return; }
+        if (cur().ink.length || made) { if (pages.length >= MAX_PAGES) return; newPage(); }
+        if (first < 0) first = at; made++;
+        if (!cur().notes) cur().notes = (q.n ? q.n + '. ' : '') + q.text;
+        f = put(f); if (f && f.k === 'graph') explain(f);
+      });
+      if (first < 0) throw new Error('I could not read an equation in that. Try one question at a time.');
+      go(first); show(); if (made > 1) PaisleyUI.toast(made + ' questions solved, one on each page', 'success');
+      if (made < Q.length) PaisleyUI.toast((Q.length - made) + ' of the questions could not be drawn', 'warning');
+    }
+
+    /* ---------- the library of diagrams ---------- */
+    var tab = /phys/.test(b.subjectId) ? 'Physics' : /chem/.test(b.subjectId) ? 'Chemistry' : /bio/.test(b.subjectId) ? 'Biology' : /math/.test(b.subjectId) ? 'Maths' : 'Physics';
+    function shelf(open) {
+      lib.hidden = !open; root.querySelector('[data-p=lib]').setAttribute('aria-expanded', String(open)); if (!open) { lib.innerHTML = ''; return; }
+      pick(null); ungroup();
+      var pen = { c: tab === 'Maths' ? '#2F6FDE' : colour, w: 5, x: 0, y: 0 }, list = tab === 'Maths' ? SHAPES.map(function (t) { return [t, M.command(t, pen)]; }) : S.LIST.filter(function (i) { return i.tab === tab; }).map(function (i) { return [i.name, S.make(i, pen)]; });
+      if (tab === 'Chemistry') Object.keys(S.MOL).forEach(function (m) { if (m !== 'H2O') list.push([S.MOL[m][0], S.command('molecule ' + m, pen)]); });
+      if (tab === 'Chemistry') list.push(['Balance a reaction', S.command('H2 + O2 -> H2O', pen)]);
+      lib.innerHTML = '<div class="ibp-tabs">' + ['Maths', 'Physics', 'Chemistry', 'Biology'].map(function (t) { return '<button type="button" class="ibp-b" data-tab="' + t + '" aria-pressed="' + (t === tab) + '">' + t + '</button>'; }).join('') + '<span class="sp"></span>' + B('lib', 'fa-xmark', 'Close the diagrams') + '</div><div class="ibp-grid"></div>';
+      var grid = lib.querySelector('.ibp-grid');
+      list.forEach(function (i) {
+        var card = document.createElement('button'), c = document.createElement('canvas'), k = 300 / 210, q = M.bounds(i[1]), pad = i[1].k === 'sci' ? 4 : 50, z = Math.min(210 / (q[2] - q[0] + 2 * pad), 140 / (q[3] - q[1] + 2 * pad)), t = c.getContext('2d');
+        card.type = 'button'; card.className = 'ibp-card'; c.width = 300; c.height = 200; t.scale(k, k); t.translate(105, 70); t.scale(z, z); t.translate(-(q[0] + q[2]) / 2, -(q[1] + q[3]) / 2); D.item(t, i[1].id === 'sym' ? Object.assign({}, i[1], { l: 0 }) : i[1]);
+        card.appendChild(c); card.appendChild(document.createTextNode(i[0])); card.onclick = function () { shelf(false); var g = put(Object.assign({}, i[1], { c: colour })); if (g) { tool = 'pick'; pick(g); buttons(); } }; grid.appendChild(card);
+      });
+      lib.querySelector('[aria-pressed=true]').focus();
     }
     function act(a) {
       var f = sel, dark = COLOURS[0][0]; if (!f) return;
-      if (a === 'work') put({ k: 'text', c: dark, w: 3, x: 0, y: 0, z: 28, t: f.k === 'graph' ? M.working(f.q) : M.facts(f) }, f);
+      if (a === 'work') explain(f);
+      if (a === 'run') change(f, Object.assign({}, f, { r: f.r ? 0 : 1 }));
+      if (a === 'names') change(f, Object.assign({}, f, { l: f.l ? 0 : 1 }));
+      if (a === 'turn') change(f, Object.assign({}, f, { q: ((f.q || 0) + 1) % 4 }));
       if (a === 'table') put({ k: 'table', c: dark, w: 3, x: 0, y: 0, z: 24, t: M.values(f.q, f.v) }, f);
       if (a === 'points') change(f, Object.assign({}, f, { m: f.m ? 0 : 1 }));
       if (a === 'in' || a === 'out') { var k = a === 'in' ? 0.5 : 2, v = f.v, mx = (v[0] + v[1]) / 2, my = (v[2] + v[3]) / 2, n = [mx + (v[0] - mx) * k, mx + (v[1] - mx) * k, my + (v[2] - my) * k, my + (v[3] - my) * k], g = Object.assign({}, f, { v: n }); if (n[1] - n[0] > 1e-3 && M.valid(g)) change(f, g); }
@@ -277,9 +324,10 @@ var IBoardPage = (function () {
     }
     root.addEventListener('submit', function (e) {
       e.preventDefault(); if (ro || !pages.length || live || drag) return;
-      var i = e.target.querySelector('input'), f;
+      var i = e.target.querySelector('input'), f, Q;
       try {
-        if (e.target.hasAttribute('data-make')) { f = put(M.command(i.value, { c: colour, w: width, x: W / 2, y: H / 2 })); if (f) { i.value = ''; i.blur(); tool = 'pick'; pick(f); buttons(); } }
+        if (e.target.hasAttribute('data-make') && (Q = M.questions(i.value)).length && (Q.length > 1 || Q[0].eqs.length > 1)) { shelf(false); worksheet(Q); i.value = ''; i.blur(); return; }
+        if (e.target.hasAttribute('data-make')) { f = put(M.command(i.value, { c: colour, w: width, x: W / 2, y: H / 2 })); if (f) { shelf(false); i.value = ''; i.blur(); if (tool !== 'smart') tool = 'pick'; pick(f); buttons(); } }
         else if (sel) { f = M.resize(sel, i.value); change(sel, f); play(f); }
       } catch (err) { if (e.target.hasAttribute('data-make')) PaisleyUI.toast(err.message, 'warning'); else fig.querySelector('p').textContent = err.message; }
     });
@@ -318,7 +366,11 @@ var IBoardPage = (function () {
       if (a === 'prev') return go(at - 1);
       if (a === 'next') return go(at + 1);
       if (ro) return;
+      if (t.dataset.tab) { tab = t.dataset.tab; return shelf(true); }
+      if (a === 'lib') return shelf(lib.hidden);
+      if (t.closest('.ibp-lib')) return;
       if (t.dataset.f) return act(t.dataset.f);
+      shelf(false);
       if (t.dataset.c) { colour = t.dataset.c; if (sel) change(sel, Object.assign({}, sel, { c: colour })); if (tool === 'rub') tool = 'pen'; return buttons(); }
       if (t.dataset.w) { width = Number(t.dataset.w); return buttons(); }
       if (t.hasAttribute('data-tool')) { tool = a; ungroup(); if (a !== 'pick') pick(null); return buttons(); }
@@ -326,13 +378,19 @@ var IBoardPage = (function () {
       if (a === 'redo') step('redo', 'undo');
       if (a === 'wipe') { var was = cur().ink; cur().ink = []; remember(was); repaint(); }
       if (a === 'paper') { var i = PAPERS.findIndex(function (k) { return k[0] === cur().paper; }); cur().paper = PAPERS[(i + 1) % PAPERS.length][0]; touch(cur()); buttons(); repaint(); }
-      if (a === 'add') { var p = make(after(at)); p.paper = cur().paper; pages.splice(at + 1, 0, p); touch(p); go(at + 1); }
+      if (a === 'add') newPage();
       if (a === 'drop') drop();
+    });
+    /* Pasting keeps the lines apart, so a whole question or worksheet can go into the one-line box. */
+    if (!ro) root.querySelector('[data-make] input').addEventListener('paste', function (e) {
+      var t = e.clipboardData.getData('text'); if (!/[\r\n]/.test(t.trim())) return;
+      e.preventDefault(); this.setRangeText(t.trim().split(/[\r\n]+/).map(function (l) { return l.trim(); }).filter(Boolean).join('; ').slice(0, 4000), this.selectionStart, this.selectionEnd, 'end');
     });
     notes.addEventListener('input', function () { if (ro || !pages.length) return; cur().notes = notes.value; touch(cur()); });
     function keys(e) {
       if (!pages.length || ro || drag || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
       if (sel && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); return act('del'); }
+      if (e.key === 'Escape' && !lib.hidden) return shelf(false);
       if (sel && e.key === 'Escape') return pick(null);
       if (sel && /^Arrow/.test(e.key)) { e.preventDefault(); return change(sel, M.move(sel, e.key === 'ArrowLeft' ? -10 : e.key === 'ArrowRight' ? 10 : 0, e.key === 'ArrowUp' ? -10 : e.key === 'ArrowDown' ? 10 : 0)); }
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -348,7 +406,7 @@ var IBoardPage = (function () {
     function close(force) {
       if (closed) return;
       function end() {
-        closed = true; clearTimeout(timer); ungroup(); watch.disconnect(); cancelAnimationFrame(frame);
+        closed = true; clearTimeout(timer); clearTimeout(clock); ungroup(); watch.disconnect(); cancelAnimationFrame(frame);
         document.removeEventListener('keydown', keys); document.removeEventListener('visibilitychange', hidden); window.removeEventListener('online', online);
         document.body.style.overflow = overflow; root.remove(); if (before && before.focus) before.focus(); if (o.onClose) o.onClose();
       }
@@ -364,7 +422,7 @@ var IBoardPage = (function () {
     ref.collection('pages').orderBy('order').get().then(function (q) {
       if (closed) return;
       pages = q.docs.map(fromDoc); if (!ro) recover(); if (!pages.length) pages.push(make(1));
-      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); fit(); show(); if (!dirty().length) say(ro ? 'View only' : 'Saved');
+      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); stage.appendChild(lib); fit(); show(); if (!dirty().length) say(ro ? 'View only' : 'Saved');
     }).catch(function (e) {
       console.error('iboard open:', e); if (closed) return;
       stage.innerHTML = '<div class="ibp-load">This board could not be opened. Check your connection and try again.</div>';

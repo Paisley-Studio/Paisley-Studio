@@ -106,3 +106,45 @@ test("figures: move, grow and bad data", () => {
   for (const t of ["3x6x4", "circle 5", "triangle 3 4 5", "x^2"]) { const f = M.command(t, pen), b = M.bounds(f), g = M.bounds(M.move(f, 10, 20)); close(g[0] - b[0], 10); close(g[1] - b[1], 20); const s = M.bounds(M.scale(f, 1.2, 1.2)); close(s[0], b[0], 1e-6); close((s[2] - s[0]) / (b[2] - b[0]), 1.2); }
   for (const f of [{ k: "box", x: 1, y: 1, z: 1, d: [1, 1], a: 0, e: 0 }, { k: "graph", x: 0, y: 0, gw: 600, gh: 500, q: "alert(1)", v: [0, 1, 0, 1] }, { k: "text", x: 0, y: 0, z: 20, t: [5] }, { k: "line", p: [1, 2, 3, null] }, { k: "script" }, { k: "ellipse", x: 0, y: 0, rx: 5, ry: 5, u: "<b>" }]) assert.equal(M.valid(f), false, JSON.stringify(f));
 });
+test("two equations: the pasted worksheet is split up and solved", () => {
+  const Q = M.questions("PART 1: SIMULTANEOUS QUADRATIC EQUATIONS (FINDING X AND Y)\n\n1. Solve the following system of equations for x and y:\ny = x^2 - 4x + 3\ny = x - 1\n\n2. Find the coordinates (x, y) where the line intersects the circle:\nx^2 + y^2 = 25\nx + y = 7\n\n3. Solve for x and y:\ny = x^2 + 2x - 8\ny = -x^2 + 4x + 4");
+  assert.deepEqual(Q.map((q) => [q.n, q.eqs.length]), [[1, 2], [2, 2], [3, 2]]);
+  const pts = (q) => M.solve(M.curves(q)).pts;
+  assert.deepEqual(Q.map((q) => pts(q.eqs.join("; "))), [[[1, 0], [4, 3]], [[3, 4], [4, 3]], [[-2, -8], [3, 7]]]);
+  assert.ok(M.working(Q[1].eqs.join(";")).includes("x² + (7 − x)² = 25"));
+  assert.deepEqual(pts("x+y=5; x-y=1"), [[3, 2]]); assert.deepEqual(pts("xy=6; x+y=5"), [[2, 3], [3, 2]]); assert.deepEqual(pts("x=3; x^2+y^2=25"), [[3, -4], [3, 4]]);
+  assert.deepEqual(pts("x^2+y^2=25; (x-3)^2+y^2=16"), [[3, -4], [3, 4]]); assert.deepEqual(pts("y=x^2; x^2+y^2=2"), [[-1, 1], [1, 1]]); assert.deepEqual(pts("y=x+9; x^2+y^2=1"), []);
+  assert.deepEqual(M.questions("1. Solve: x2 + y2 = 25 and x + y = 7")[0].eqs.length, 2, "powers lost in copying");
+  assert.equal(M.questions("H2 + O2 = H2O").length, 0);
+  /* every answer must satisfy both equations */
+  for (let i = 0; i < 300; i++) { const [a, b, c, m, k] = [(i % 5) - 2 || 1, (i % 7) - 3, (i % 11) - 5, (i % 3) - 1, (i % 13) - 6], q = `y = ${a}x^2 + ${b}x + ${c}; y = ${m}x + ${k}`; for (const [x, y] of pts(q)) { close(a * x * x + b * x + c, y, 1e-5); close(m * x + k, y, 1e-5); } assert.ok(M.valid(M.command(q, pen)), q); }
+});
+test("solids", () => {
+  assert.match(M.facts(M.command("cylinder 3 x 8 cm", pen))[0], /≈ 226\.195 cm³$/); assert.match(M.facts(M.command("cone 3 x 4", pen))[1], /= 5$/); assert.match(M.facts(M.command("sphere 5", pen))[0], /≈ 523\.599$/);
+  assert.throws(() => M.command("cone 3", pen), /radius and the height/);
+});
+/* A hurried hand: soft corners, slow wobble, a tilt, ends that miss or overrun. */
+const hurry = (seed) => { let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, u = (a, b) => a + (b - a) * R();
+  const go = (pts, closed) => { let P = pts.map((p) => p.slice()); const S = Math.hypot(Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1])) - Math.min(...P.map((p) => p[1])));
+    if (closed) { const k = Math.floor(u(0, P.length)); P = P.slice(k).concat(P.slice(0, k)); if (R() < 0.5) P.reverse(); P.push(P[0].slice()); if (P.length < 9) { const e = u(-0.1, 0.12) * S, a = P[P.length - 2], b = P[P.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); b[0] += (b[0] - a[0]) / l * e; b[1] += (b[1] - a[1]) / l * e; } }
+    let q = []; const gap = u(6, 24); for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)); for (let k = i === 1 ? 0 : 1; k <= n; k++) q.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    if (R() < 0.6) q = q.map((p, i) => i && i < q.length - 1 ? [(q[i - 1][0] + 2 * p[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * p[1] + q[i + 1][1]) / 4] : p);
+    const A = u(0.004, 0.02) * S, f = u(1, 4), g = u(1, 4), t = u(0, 6); return q.flatMap((p, i) => [p[0] + A * Math.sin(f * i / q.length * 6.28 + t) + u(-1.2, 1.2), p[1] + A * Math.sin(g * i / q.length * 6.28 - t) + u(-1.2, 1.2)]); };
+  return { go, u }; };
+const drawn = { Circle: (h, x, y, s) => [h.go(ring(x, y, s, s).slice(0, 36), true)], Square: (h, x, y, s) => [h.go([[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]], true)], Rectangle: (h, x, y, s) => [h.go([[x - s, y - s / 2], [x + s, y - s / 2], [x + s, y + s / 2], [x - s, y + s / 2]], true)],
+  Triangle: (h, x, y, s) => [h.go([[x - s, y + s], [x + s, y + s], [x + h.u(-1, 1) * s, y - s]], true)], Line: (h, x, y, s) => [h.go([[x - s, y - s / 3], [x + s, y + s / 3]])],
+  Cube: (h, x, y, s) => { const k = s * 0.65, A = [[x - k, y - k], [x + k, y - k], [x + k, y + k], [x - k, y + k]], B = A.map(([a, b]) => [a + s * 0.55, b - s * 0.5]); return [h.go([...A, A[0]]), h.go([...B, B[0]]), ...A.map((p, i) => h.go([p, B[i]]))]; } };
+test("a page full of hurried drawings: every shape is read, however many came before", () => {
+  let all = 0, right = 0; const names = Object.keys(drawn);
+  for (let seed = 1; seed <= 40; seed++) {
+    const h = hurry(seed * 48271), strokes = [], own = [];
+    for (let i = 0; i < 8; i++) { const k = names[(seed + i * 5) % names.length]; drawn[k](h, 210 + (i % 4) * 390, 230 + (i >> 2) * 440, h.u(60, 125)).forEach((s) => { strokes.push(s); own.push([i, k]); }); }
+    all += 8; const got = M.sort(strokes, () => true, pen); for (const g of got) { const [i, k] = own[g.used[0]], n = M.name(g.f); if ((n === k || (k === "Cube" && n === "Box")) && g.used.length === own.filter((o) => o[0] === i).length) right++; }
+  }
+  assert.ok(right / all > 0.95, right + " of " + all);
+});
+test("one drawing that cannot be read never blocks the next", () => {
+  const h = hand(77), W = h([[100, 100], [140, 200], [180, 100], [220, 200], [260, 100]]), C = h(ring(700, 300, 120, 120));
+  for (const l of [[W, C], [C, W], [W, W.map((v) => v + 5), C]]) assert.deepEqual(M.sort(l, () => true, pen).map((g) => M.name(g.f)), ["Circle"]);
+  assert.equal(M.sort([W, C], () => false, pen).length, 0);
+});

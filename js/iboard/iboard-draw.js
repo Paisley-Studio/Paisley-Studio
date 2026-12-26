@@ -74,11 +74,34 @@ var IBoardDraw = (function () {
       x.stroke(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = f.c;
       f.t.forEach(function (row, r) { font(x, f.z, 800); x.fillText('xy'[r], f.x + c[0] / 2, f.y + c[1] * (r + 0.5)); font(x, f.z, 600); row.forEach(function (v, k) { if (!r || k < t * row.length) x.fillText(v, f.x + c[0] * (k + 1.5), f.y + c[1] * (r + 0.5)); }); });
     },
+    solid: function (x, f) {
+      var r = f.s[0] * f.z, e = r * 0.28, H = (f.s[1] || 0) * f.z, top = f.y - H / 2, low = f.y + H / 2, thin = Math.max(2, f.w * 0.6);
+      function half(y, from, to, dash) { x.beginPath(); x.ellipse(f.x, y, r, e, 0, from, to); if (dash) x.setLineDash([9, 9]); x.stroke(); x.setLineDash([]); }
+      ink(x, f);
+      if (f.g === 'sphere') { x.beginPath(); x.arc(f.x, f.y, r, 0, 7); wash(x, f, 0.1); x.stroke(); x.lineWidth = thin; half(f.y, 0, Math.PI); half(f.y, Math.PI, 2 * Math.PI, 1); path(x, [f.x, f.y, f.x + r, f.y]); x.stroke(); label(x, unit(f, f.s[0]), f.x + r / 2, f.y - 22, 28, DARK); return; }
+      x.beginPath(); if (f.g === 'cone') { x.moveTo(f.x + r, low); x.ellipse(f.x, low, r, e, 0, 0, Math.PI); x.lineTo(f.x, top); } else { x.moveTo(f.x - r, top); x.lineTo(f.x - r, low); x.ellipse(f.x, low, r, e, 0, Math.PI, 0, true); x.lineTo(f.x + r, top); }
+      if (f.g === 'cone') x.closePath(); wash(x, f, 0.12); x.stroke(); if (f.g === 'cylinder') { x.beginPath(); x.ellipse(f.x, top, r, e, 0, 0, 7); wash(x, f, 0.06); x.stroke(); }
+      x.lineWidth = thin; half(low, Math.PI, 2 * Math.PI, 1); path(x, [f.x, low, f.x + r, low]); x.stroke();
+      if (f.g === 'cone') { x.setLineDash([9, 9]); path(x, [f.x, top, f.x, low]); x.stroke(); x.setLineDash([]); }
+      label(x, unit(f, f.s[0]), f.x + r / 2, low - 20, 28, DARK); font(x, 28); label(x, unit(f, f.s[1]), f.g === 'cone' ? f.x - 14 : f.x + r + 16, f.g === 'cone' ? f.y + H * 0.12 : f.y, 28, DARK, f.g === 'cone' ? 'right' : 'left');
+    },
+    sci: function (x, f) { IBoardScience.draw(x, f, { font: font, label: label }, typeof performance === 'undefined' ? 0 : performance.now() / 1000); },
     graph: graph
   };
 
+  var MORE = ['#2F6FDE', '#E74C3C', '#1d8b57', '#7B4FD6'];
+  /* A curve that is not y = something, such as a circle: the line where F(x, y) changes sign, found square by square. */
+  function edge(x, F, v, X, Y) {
+    var nx = 150, ny = 120, g = [], i, j; function px(i) { return v[0] + (v[1] - v[0]) * i / nx; } function py(j) { return v[2] + (v[3] - v[2]) * j / ny; }
+    for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++) g.push(F(px(i), py(j)) || 1e-12);
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+      var c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], on = [];
+      for (var k = 0; k < 4; k++) { var a = c[k], b = c[(k + 1) % 4], fa = g[a[1] * (nx + 1) + a[0]], fb = g[b[1] * (nx + 1) + b[0]]; if (fa * fb < 0) { var s = fa / (fa - fb); on.push([X(px(a[0] + (b[0] - a[0]) * s)), Y(py(a[1] + (b[1] - a[1]) * s))]); } }
+      for (k = 0; k + 1 < on.length; k += 2) { x.moveTo(on[k][0], on[k][1]); x.lineTo(on[k + 1][0], on[k + 1][1]); }
+    }
+  }
   function graph(x, f, t) {
-    var e = M.parse(f.q), v = f.v, X = function (n) { return f.x + (n - v[0]) / (v[1] - v[0]) * f.gw; }, Y = function (n) { return f.y + f.gh - (n - v[2]) / (v[3] - v[2]) * f.gh; };
+    var E = M.curves(f.q), many = E.length > 1, e = E[0], v = f.v, X = function (n) { return f.x + (n - v[0]) / (v[1] - v[0]) * f.gw; }, Y = function (n) { return f.y + f.gh - (n - v[2]) / (v[3] - v[2]) * f.gh; };
     var sx = e.trig && v[1] - v[0] >= 300 ? 90 * Math.max(1, Math.ceil((v[1] - v[0]) / 1080)) : M.step(v[1] - v[0], f.gw / 65), sy = M.step(v[3] - v[2], f.gh / 48), i, n, px, py;
     var ax = Math.max(f.y, Math.min(f.y + f.gh, Y(0))), ay = Math.max(f.x, Math.min(f.x + f.gw, X(0))); /* the axes, kept at the edge when zero is out of view */
     x.fillStyle = '#fff'; x.fillRect(f.x, f.y, f.gw, f.gh);
@@ -89,19 +112,25 @@ var IBoardDraw = (function () {
     x.strokeStyle = DARK; x.fillStyle = DARK; x.lineWidth = 2.4; path(x, [f.x, ax, f.x + f.gw, ax]); x.stroke(); path(x, [ay, f.y, ay, f.y + f.gh]); x.stroke();
     path(x, [f.x + f.gw + 11, ax, f.x + f.gw - 3, ax - 7, f.x + f.gw - 3, ax + 7], true); x.fill(); path(x, [ay, f.y - 11, ay - 7, f.y + 3, ay + 7, f.y + 3], true); x.fill();
     /* the curve, never joined across a gap such as the one in 1/x */
-    x.save(); x.beginPath(); x.rect(f.x, f.y, f.gw, f.gh); x.clip(); ink(x, f); x.beginPath();
-    var steps = Math.round(f.gw), last = null, tall = v[3] - v[2];
+    x.save(); x.beginPath(); x.rect(f.x, f.y, f.gw, f.gh); x.clip(); ink(x, f);
+    var steps = Math.round(f.gw), tall = v[3] - v[2], paint = [f.c].concat(MORE.filter(function (c) { return c !== f.c; }));
+    E.forEach(function (e, nth) {
+    var last = null; x.strokeStyle = paint[nth]; x.beginPath();
+    if (!e.f) { if (e.F && t > 0.15) edge(x, e.F, v, X, Y); x.stroke(); return; }
     for (i = 0; i <= steps * t; i++) {
       n = v[0] + (v[1] - v[0]) * i / steps; var y = e.f(n);
       if (!isFinite(y)) { last = null; continue; }
       var gap = last === null || (last > v[3] && y < v[2]) || (last < v[2] && y > v[3]);
       x[gap ? 'moveTo' : 'lineTo'](X(n), Y(Math.max(v[2] - tall, Math.min(v[3] + tall, y)))); last = y;
     }
-    x.stroke(); x.restore();
+    x.stroke();
+    });
+    x.restore();
     for (i = Math.ceil(v[0] / sx - 1e-9); i * sx <= v[1] + sx * 1e-9; i++) if (i) label(x, M.fmt(i * sx), X(i * sx), Math.min(ax + 18, f.y + f.gh - 12), 18, SOFT);
     for (i = Math.ceil(v[2] / sy - 1e-9); i * sy <= v[3] + sy * 1e-9; i++) if (i) { var left = ay - 10 < f.x + 40; label(x, M.fmt(i * sy), left ? ay + 10 : ay - 10, Y(i * sy), 18, SOFT, left ? 'left' : 'right'); }
     label(x, 'x', f.x + f.gw + 22, ax, 24, DARK); label(x, 'y', ay, f.y - 25, 24, DARK);
-    label(x, e.text, f.x + 14, f.y + f.gh - 20, 24, f.c, 'left');
+    E.forEach(function (e, i) { label(x, e.text, f.x + 6 + f.gw * i / E.length, f.y + f.gh + 26, 24, paint[i], 'left'); });
+    if (many) { if (f.m && t === 1 && E.length === 2) M.solve(E).pts.forEach(function (p, i, all) { if (p[0] < v[0] || p[0] > v[1] || p[1] < v[2] || p[1] > v[3]) return; x.beginPath(); x.arc(X(p[0]), Y(p[1]), 8, 0, 7); x.fillStyle = '#F0A92E'; x.fill(); x.strokeStyle = DARK; x.lineWidth = 3; x.stroke(); var right = i === all.length - 1 && X(p[0]) < f.x + f.gw - 110 || X(p[0]) < f.x + 100; label(x, M.dot(p), X(p[0]) + (right ? 16 : -16), Y(p[1]) + (right ? 20 : -20), 23, DARK, right ? 'left' : 'right'); }); return; }
     var k = f.m && t === 1 && M.key(e.p); if (!k) return;
     var pts = k.roots.map(function (r) { return [r, 0]; }).concat(k.top ? [k.top] : [], [[0, k.cut]]);
     pts.forEach(function (p, i) {

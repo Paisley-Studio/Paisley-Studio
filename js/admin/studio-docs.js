@@ -143,6 +143,8 @@
           ['Settings', 'Which subjects and Years are in iBoard, which are open to tutors, and a switch for each tutor. A change reaches tutors at once.'],
           ['Tutors', 'See iBoard only when it is on for a class they teach. They keep their own boards, and can view and copy desk boards marked Show to tutors.'],
           ['Maths figures', 'Draw a rough shape or cube with the smart pen and it becomes perfect. Or type 3 x 6 x 4 cm, circle 5, or y = x^2 - 2x - 3. Select a figure to move it, change its sizes, or show its working.'],
+          ['Two equations', 'Type them with a semicolon between, or paste a whole worksheet. Each question gets a page with its graph and working.'],
+          ['Diagrams', 'Dry cells, circuits, atoms, molecules, apparatus, cells and more. Press Switch on or Move to bring one to life, or Labels to hide the names.'],
           ['Bin', 'A deleted board waits in the Bin until it is put back or deleted for good. Switching iBoard off never deletes anything.']
         ]) +
         note('Students have no access to iBoard. The database rules check every switch as well as the page.', 'fa-circle-info');
