@@ -106,19 +106,27 @@
     .anim-slide-right { animation: slideInRight 0.6s cubic-bezier(.16,1,.3,1) forwards; }
     .anim-scale { animation: scaleIn 0.6s cubic-bezier(.16,1,.3,1) forwards; }
 
-    .reveal {
-      opacity: 0;
-      transform: translateY(40px);
-      transition: all 0.7s cubic-bezier(.16,1,.3,1);
-      will-change: transform, opacity;
+    /* Scroll motion: the script at the end gives each piece a side (data-s) and marks it "before" (below the view)
+       or "after" (leaving at the top). Without the script everything simply shows. */
+    [data-s] {
+      transition: translate .85s cubic-bezier(.16,1,.3,1) var(--d,0s), scale .85s cubic-bezier(.16,1,.3,1) var(--d,0s), opacity .6s ease var(--d,0s),
+        transform .3s, border-color .3s, box-shadow .3s, background-color .3s;
     }
-    .reveal.in {
-      opacity: 1;
-      transform: translateY(0);
+    [data-s].before, [data-s].after { opacity:0; }
+    [data-s=left].before, [data-s=left].after { translate:-110px 0; }
+    [data-s=right].before, [data-s=right].after { translate:110px 0; }
+    [data-s=up].before { translate:0 80px; }
+    [data-s=up].after { translate:0 -50px; }
+    [data-s=grow].before, [data-s=grow].after { scale:.86; }
+    [data-s].after { --d:0s !important; }
+    @media(max-width:600px){
+      [data-s=left].before, [data-s=left].after { translate:-60px 0; }
+      [data-s=right].before, [data-s=right].after { translate:60px 0; }
     }
+    @media print { [data-s] { opacity:1 !important; translate:none !important; scale:none !important; } }
 
     @media(prefers-reduced-motion:reduce){
-      .reveal { opacity:1; transform:none; transition:none; }
+      [data-s] { translate:none !important; scale:none !important; } /* fades only */
       .anim-fade-up, .anim-slide-left, .anim-slide-right, .anim-scale { opacity:1; animation:none; }
       .infinity-track { animation: none !important; }
     }
@@ -726,17 +734,23 @@
     .cmp { width:100%; border-collapse:collapse; font-size:.95rem; } .cmp th,.cmp td { padding:.95rem 1.3rem; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; } .cmp tr:last-child > * { border-bottom:0; } .cmp thead th { background:var(--brand-deep); color:#fff; font-size:1rem; } .cmp tbody th { font-weight:700; width:30%; } .cmp td { width:35%; color:var(--muted); } .cmp td i { width:20px; } .cmp .y { color:var(--success); } .cmp .n { color:var(--muted); opacity:.6; }
 
     .go { display:grid; grid-template-columns:repeat(4,1fr); gap:1.2rem; margin-top:2.6rem; counter-reset:g; } .go li { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:1.4rem 1.3rem; counter-increment:g; } .go li::before { content:counter(g); display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--brand-deep); color:#fff; font-weight:800; margin-bottom:.9rem; } .go b { display:block; } .go span { color:var(--muted); font-size:.9rem; }
-    .faq { max-width:780px; margin:2.2rem auto 0; display:grid; gap:.7rem; } .faq details { background:var(--surface); border:1px solid var(--line); border-radius:12px; } .faq summary { cursor:pointer; list-style:none; padding:1.05rem 1.2rem; font-weight:700; display:flex; gap:1rem; justify-content:space-between; align-items:center; } .faq summary::-webkit-details-marker { display:none; } .faq summary i { color:var(--brand); transition:transform .3s; } .faq details[open] summary i { transform:rotate(180deg); } .faq details p { padding:0 1.2rem 1.15rem; color:var(--muted); font-size:.95rem; }
+    .qa { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; margin-top:2.6rem; }
+    .qa article { display:grid; grid-template-columns:46px minmax(0,1fr); gap:0 1.1rem; align-content:start; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:1.5rem 1.6rem; }
+    .qa article:hover { border-color:var(--brand); box-shadow:0 14px 34px rgba(36,95,90,.09); }
+    .qa article > i { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); font-size:1.1rem; }
+    .qa h3 { font-size:1.08rem; line-height:1.35; letter-spacing:-.01em; margin-bottom:.45rem; } .qa p { color:var(--muted); font-size:.95rem; line-height:1.65; }
+    .qa a { color:var(--brand-deep-text, var(--brand-deep)); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+    .qa .more { background:var(--brand-deep); border-color:var(--brand-deep); } .qa .more > i { background:rgba(255,255,255,.14); color:#fff; } .qa .more h3 { color:#fff; } .qa .more p { color:rgba(255,255,255,.85); } .qa .more a { color:#fff; }
     .final-cta .acts { display:flex; gap:.8rem; flex-wrap:wrap; position:relative; z-index:1; }
     .main-nav a[aria-current] { color:var(--brand-deep-text, var(--brand-deep)); } .main-nav a[aria-current]::after { width:100%; }
 
     @media(max-width:1000px){ .lp-grid,.day,.par { grid-template-columns:minmax(0,1fr); gap:2.2rem; } .go { grid-template-columns:1fr 1fr; } }
-    @media(max-width:820px){ .modes,.ib-grid { grid-template-columns:minmax(0,1fr); } }
+    @media(max-width:820px){ .modes,.ib-grid,.qa { grid-template-columns:minmax(0,1fr); } }
     @media(max-width:600px){
       .day { padding:1.2rem; } .class-body { grid-template-columns:minmax(0,1fr); } .tiles { grid-template-rows:none; grid-template-columns:repeat(4,1fr); } .tile { min-height:66px; } .tile img { width:128%; }
       .mode { min-height:220px; } .mode-t { padding:1.2rem 0 1.2rem 1.2rem; } .mode-t strong { font-size:1.25rem; } .go { grid-template-columns:1fr; } .scene .win { min-height:350px; }
       .cmp thead { position:absolute; left:-9999px; } .cmp tr { display:block; border-bottom:1px solid var(--line); padding:.9rem 1.1rem; } .cmp th,.cmp td { display:block; width:auto !important; border:0; padding:.15rem 0; } .cmp td::before { content:attr(data-l) ": "; font-weight:700; color:var(--ink); }
-      .bars div { grid-template-columns:88px 1fr 36px; } .final-cta { padding:2.2rem 1.4rem; }
+      .bars div { grid-template-columns:88px 1fr 36px; } .final-cta { padding:2.2rem 1.4rem; } .qa { gap:.8rem; } .qa article { grid-template-columns:40px minmax(0,1fr); gap:0 .9rem; padding:1.15rem 1.1rem; } .qa article > i { width:40px; height:40px; }
     }
     @media(prefers-reduced-motion:reduce){ .lp *,.day *,.ib *,.pcard * { animation-duration:.01s !important; animation-iteration-count:1 !important; } .draw { stroke-dashoffset:0; animation:none !important; } .pop,.hand { opacity:1; animation:none !important; } .orb,.flow,.lung,.dia,.airin,.airout { animation:none !important; } }
   </style>
@@ -976,12 +990,12 @@
 
 <section class="section" id="choose" style="scroll-margin-top:40px">
   <div class="container">
-    <div class="center reveal">
+    <div class="center">
       <span class="section-label"><i class="fas fa-code-branch"></i> Choose a mode</span>
       <h2 class="section-heading">Tutored or self-led?</h2>
       <p class="section-sub">Pick one to see how a week works.</p>
     </div>
-    <div class="modes reveal" role="tablist" aria-label="Learning mode">
+    <div class="modes" role="tablist" aria-label="Learning mode">
       <button type="button" class="mode" role="tab" id="tab-tutored" aria-controls="tutored" aria-selected="true">
         <span class="mode-t"><strong>Tutored</strong><span>Live classes on a timetable, with a tutor who teaches, answers and marks.</span><span class="mode-pick"><i class="fas fa-check"></i><span class="off">Show me</span><span class="on">Showing below</span></span></span>
         <span class="mode-p"><img src="/img/app/team.webp" alt="" width="605" height="520" loading="lazy"></span>
@@ -1062,25 +1076,25 @@
 
 <section class="section ib" id="iboard">
   <div class="container">
-    <div class="center reveal">
+    <div class="center">
       <span class="section-label"><i class="fas fa-chalkboard"></i> Paisley iBoard</span>
       <h2 class="section-heading">Hard ideas, made visible</h2>
       <p class="section-sub">Our tutors teach on a board that draws, moves and works things out. Try these.</p>
     </div>
     <div class="ib-grid">
-      <article class="ibc reveal"><svg viewBox="0 0 400 250" role="img" aria-label="Graph of a quadratic curve that moves as you change the number"><g id="qGrid"></g><path id="qPath" fill="none" stroke="#55BFB3" stroke-width="4" stroke-linecap="round"/><g id="qRoots"></g></svg>
+      <article class="ibc"><svg viewBox="0 0 400 250" role="img" aria-label="Graph of a quadratic curve that moves as you change the number"><g id="qGrid"></g><path id="qPath" fill="none" stroke="#55BFB3" stroke-width="4" stroke-linecap="round"/><g id="qRoots"></g></svg>
         <h3>Mathematics: move the curve</h3><p>Slide the number and watch where the curve crosses the axis.</p>
         <div class="ctl"><input type="range" id="qC" min="-6" max="3" step="1" value="-3" aria-label="The last number in the equation"><output id="qEq" for="qC">y = x² − 2x − 3</output></div></article>
-      <article class="ibc reveal"><svg viewBox="0 0 400 250" role="img" aria-label="Carbon atom with two electrons in the first energy level and four in the second"><g fill="none" stroke="#3D6B63" stroke-width="2"><circle cx="200" cy="125" r="56"/><circle cx="200" cy="125" r="102"/></g><circle cx="211.5" cy="108.7" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="188.0" cy="109.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="181.1" cy="131.4" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="200.3" cy="145.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="219.1" cy="130.9" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="205.5" cy="115.5" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="194.5" cy="115.5" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="189.0" cy="125.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="194.5" cy="134.5" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="205.5" cy="134.5" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="211.0" cy="125.0" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="200.0" cy="125.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/>
+      <article class="ibc"><svg viewBox="0 0 400 250" role="img" aria-label="Carbon atom with two electrons in the first energy level and four in the second"><g fill="none" stroke="#3D6B63" stroke-width="2"><circle cx="200" cy="125" r="56"/><circle cx="200" cy="125" r="102"/></g><circle cx="211.5" cy="108.7" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="188.0" cy="109.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="181.1" cy="131.4" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="200.3" cy="145.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="219.1" cy="130.9" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="205.5" cy="115.5" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="194.5" cy="115.5" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="189.0" cy="125.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="194.5" cy="134.5" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="205.5" cy="134.5" r="8" fill="#C9D6D3" stroke="#0C1B18"/><circle cx="211.0" cy="125.0" r="8" fill="#FF8FA3" stroke="#0C1B18"/><circle cx="200.0" cy="125.0" r="8" fill="#C9D6D3" stroke="#0C1B18"/>
         <g class="orb"><circle cx="256" cy="125" r="7" fill="#7CC4F5"/><circle cx="144" cy="125" r="7" fill="#7CC4F5"/></g><g class="orb b"><circle cx="302" cy="125" r="7" fill="#7CC4F5"/><circle cx="98" cy="125" r="7" fill="#7CC4F5"/><circle cx="200" cy="227" r="7" fill="#7CC4F5"/><circle cx="200" cy="23" r="7" fill="#7CC4F5"/></g>
         <g font-size="12" fill="#CFE8E3"><path d="M250 100 318 76M274 55 318 40" stroke="#5E8A82" fill="none"/><text x="322" y="80">1st level: 2</text><text x="322" y="44">2nd level: 4</text><circle cx="22" cy="196" r="6" fill="#FF8FA3"/><text x="34" y="200">6 protons</text><circle cx="22" cy="214" r="6" fill="#C9D6D3"/><text x="34" y="218">6 neutrons</text><circle cx="22" cy="232" r="6" fill="#7CC4F5"/><text x="34" y="236">6 electrons</text></g></svg>
         <h3>Chemistry: inside an atom</h3><p>Carbon, with every particle labelled and its energy levels filled.</p><div class="ctl" style="color:var(--gold)">Carbon-12 · electron arrangement 2,4</div></article>
-      <article class="ibc reveal"><svg id="circ" viewBox="0 0 400 250" role="img" aria-label="Electric circuit with a cell and a lamp, showing the direction of current"><rect x="60" y="50" width="280" height="150" rx="8" fill="none" stroke="#3D6B63" stroke-width="5"/><rect class="flow" x="60" y="50" width="280" height="150" rx="8" fill="none" stroke="#F5C842" stroke-width="6"/>
+      <article class="ibc"><svg id="circ" viewBox="0 0 400 250" role="img" aria-label="Electric circuit with a cell and a lamp, showing the direction of current"><rect x="60" y="50" width="280" height="150" rx="8" fill="none" stroke="#3D6B63" stroke-width="5"/><rect class="flow" x="60" y="50" width="280" height="150" rx="8" fill="none" stroke="#F5C842" stroke-width="6"/>
         <rect x="184" y="186" width="32" height="28" fill="#0C1B18"/><path id="cL" d="M186 180v40" stroke="#fff" stroke-width="3"/><path id="cS" d="M214 190v20" stroke="#fff" stroke-width="7"/><g font-size="17" text-anchor="middle"><text id="sL" x="168" y="236" fill="#FF8FA3">+</text><text id="sR" x="232" y="236" fill="#7CC4F5">−</text></g>
         <circle cx="200" cy="50" r="40" fill="#F5C842" opacity=".16"/><circle cx="200" cy="50" r="22" fill="#FFE57A" stroke="#fff" stroke-width="3"/><path d="m185 35 30 30m0-30-30 30" stroke="#8A6A12" stroke-width="3"/>
         <g id="arr" fill="#fff"></g><text x="200" y="130" text-anchor="middle" font-size="13" fill="#CFE8E3">Current flows from + to −</text></svg>
         <h3>Physics: follow the current</h3><p>Turn the cell around and the arrows turn too.</p><div class="ctl"><button type="button" class="btn" id="swap"><i class="fas fa-right-left" aria-hidden="true"></i> Swap the cell</button><span id="swapSay" aria-live="polite">Clockwise</span></div></article>
-      <article class="ibc reveal"><svg viewBox="0 0 400 250" role="img" aria-label="Lungs filling and emptying while the diaphragm moves down and up"><path d="M192 14h16v62h-16z" fill="#E9B7B0"/><path d="M193 24h14M193 36h14M193 48h14M193 60h14" stroke="#B9746C" stroke-width="3"/><path d="M200 72 168 104M200 72l32 32" stroke="#E9B7B0" stroke-width="10" stroke-linecap="round"/>
+      <article class="ibc"><svg viewBox="0 0 400 250" role="img" aria-label="Lungs filling and emptying while the diaphragm moves down and up"><path d="M192 14h16v62h-16z" fill="#E9B7B0"/><path d="M193 24h14M193 36h14M193 48h14M193 60h14" stroke="#B9746C" stroke-width="3"/><path d="M200 72 168 104M200 72l32 32" stroke="#E9B7B0" stroke-width="10" stroke-linecap="round"/>
         <path class="lung" d="M182 82C150 66 112 120 108 178c-1 20 12 24 28 18 18-7 44-6 48-20 4-20 4-78-2-94z" fill="#E27F86"/><path class="lung" d="M218 82c32-16 70 38 74 96 1 20-12 24-28 18-18-7-44-6-48-20-4-20-4-78 2-94z" fill="#E27F86"/>
         <g stroke="#F6C9C4" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"><path d="M168 104c-14 18-20 34-26 62M160 118c-12 4-20 14-26 26M152 138c4 12 6 24 4 40"/><path d="M232 104c14 18 20 34 26 62M240 118c12 4 20 14 26 26M248 138c-4 12-6 24-4 40"/></g>
         <path class="dia" d="M92 214q108-44 216 0" fill="none" stroke="#F5C842" stroke-width="7" stroke-linecap="round"/>
@@ -1093,7 +1107,7 @@
 
 <section class="section soft" id="parents">
   <div class="container par">
-    <div class="reveal">
+    <div>
       <span class="section-label"><i class="fas fa-people-roof"></i> For parents</span>
       <h2 class="section-heading">You see what we see</h2>
       <p class="section-sub">Every family gets a parent portal, in both modes.</p>
@@ -1104,7 +1118,7 @@
         <li><i class="fas fa-comments"></i><div><b>Someone to talk to</b><span>Write to the Studio Desk from the portal at any time.</span></div></li>
       </ul>
     </div>
-    <div class="reveal">
+    <div>
       <div class="pcard" role="img" aria-label="Example of the parent portal showing a child's results by subject and work waiting to be seen">
         <div class="pc-h"><img src="/img/app/girl.webp" alt="" loading="lazy" width="52" height="52"><div><b>Amani</b><small>Key Stage 4 · Year 10</small></div></div>
         <div class="bars"><div>Mathematics<s style="--w:84%"></s>84%</div><div>Chemistry<s style="--w:78%"></s>78%</div><div>English<s style="--w:71%"></s>71%</div><div>Biology<s style="--w:90%"></s>90%</div></div>
@@ -1117,26 +1131,35 @@
 
 <section class="section" id="compare">
   <div class="container">
-    <div class="center reveal"><span class="section-label"><i class="fas fa-scale-balanced"></i> Side by side</span><h2 class="section-heading">What each mode includes</h2></div>
-    <div class="cmp-wrap reveal"><table class="cmp"><thead><tr><th scope="col">&nbsp;</th><th scope="col">Tutored</th><th scope="col">Self-led</th></tr></thead><tbody><tr><th scope="row">Lessons and resources</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Homework and classwork, marked</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Exams and report cards</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Parent portal and Guardian Diary</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Live online classes</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes, with a class link</td><td data-l="Self-led"><i class="fas fa-minus n" aria-hidden="true"></i> No</td></tr><tr><th scope="row">Timetable</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Set days and times</td><td data-l="Self-led"><i class="fas fa-minus n" aria-hidden="true"></i> Study when it suits you</td></tr><tr><th scope="row">Tutor</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> For your subjects, from the start</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> When you ask for one</td></tr><tr><th scope="row">Best for</th><td data-l="Tutored">Children who like routine and asking questions live</td><td data-l="Self-led">Independent learners and busy or changing schedules</td></tr></tbody></table></div>
+    <div class="center"><span class="section-label"><i class="fas fa-scale-balanced"></i> Side by side</span><h2 class="section-heading">What each mode includes</h2></div>
+    <div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col">&nbsp;</th><th scope="col">Tutored</th><th scope="col">Self-led</th></tr></thead><tbody><tr><th scope="row">Lessons and resources</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Homework and classwork, marked</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Exams and report cards</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Parent portal and Guardian Diary</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> Yes</td></tr><tr><th scope="row">Live online classes</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Yes, with a class link</td><td data-l="Self-led"><i class="fas fa-minus n" aria-hidden="true"></i> No</td></tr><tr><th scope="row">Timetable</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> Set days and times</td><td data-l="Self-led"><i class="fas fa-minus n" aria-hidden="true"></i> Study when it suits you</td></tr><tr><th scope="row">Tutor</th><td data-l="Tutored"><i class="fas fa-check y" aria-hidden="true"></i> For your subjects, from the start</td><td data-l="Self-led"><i class="fas fa-check y" aria-hidden="true"></i> When you ask for one</td></tr><tr><th scope="row">Best for</th><td data-l="Tutored">Children who like routine and asking questions live</td><td data-l="Self-led">Independent learners and busy or changing schedules</td></tr></tbody></table></div>
   </div>
 </section>
 
 <section class="section soft" id="start">
   <div class="container">
-    <div class="center reveal"><span class="section-label"><i class="fas fa-flag"></i> Getting started</span><h2 class="section-heading">From today to the first lesson</h2></div>
-    <ol class="go reveal" style="list-style:none"><li><b>Choose a mode</b><span>Tutored or self-led. Fees for both are on the enrolment page.</span></li><li><b>Fill in the enrolment form</b><span>Tell us the Key Stage and the subjects.</span></li><li><b>We set up your portals</b><span>One for your child and one for you, each with its own sign-in.</span></li><li><b>Start learning</b><span>Join the first class, or open My Plan and begin.</span></li></ol>
+    <div class="center"><span class="section-label"><i class="fas fa-flag"></i> Getting started</span><h2 class="section-heading">From today to the first lesson</h2></div>
+    <ol class="go" style="list-style:none"><li><b>Choose a mode</b><span>Tutored or self-led. Fees for both are on the enrolment page.</span></li><li><b>Fill in the enrolment form</b><span>Tell us the Key Stage and the subjects.</span></li><li><b>We set up your portals</b><span>One for your child and one for you, each with its own sign-in.</span></li><li><b>Start learning</b><span>Join the first class, or open My Plan and begin.</span></li></ol>
   </div>
 </section>
 
 <section class="section" id="faq">
   <div class="container">
-    <div class="center reveal"><span class="section-label"><i class="fas fa-circle-question"></i> Questions parents ask</span><h2 class="section-heading">Good to know</h2></div>
-    <div class="faq"><details open><summary>What is the difference between tutored and self-led learning? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Tutored students join live classes on a timetable and have a tutor for each subject. Self-led students get the same kind of lessons, homework, classwork, exams and report cards, but study in their own time with no live classes and no timetable.</p></details><details><summary>Can a self-led student get a tutor? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Yes. The student or a parent asks from the portal, choosing the subject and saying what is difficult. The Studio Desk then assigns a tutor for that subject.</p></details><details><summary>Who marks the work of a self-led student? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Our team does. Homework, classwork and exams are handed in through the portal and come back with a mark and a comment.</p></details><details><summary>Which ages and qualifications do you teach? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Key Stage 2 to Key Stage 5 of the National Curriculum for England, including IGCSE and A-Level preparation.</p></details><details><summary>What do parents see? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Every parent has their own portal with the child’s lessons, homework, exam results and report cards, plus the Guardian Diary for checking work and leaving comments. Parents of tutored students also see classes and attendance.</p></details><details><summary>What do we need at home? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>A laptop, tablet or phone, a steady internet connection and a quiet place to work. A laptop or tablet is easier for longer lessons and exams.</p></details><details><summary>How much does it cost? <i class="fas fa-chevron-down" aria-hidden="true"></i></summary><p>Tutored and self-led learning have different fees for each Key Stage. Choose a Key Stage on the enrolment page to see both.</p></details></div>
+    <div class="center"><span class="section-label"><i class="fas fa-circle-question"></i> Questions parents ask</span><h2 class="section-heading">Good to know</h2></div>
+    <div class="qa">
+      <article><i class="fas fa-code-branch" aria-hidden="true"></i><div><h3>What is the difference between tutored and self-led learning?</h3><p>Tutored students join live classes on a timetable and have a tutor for each subject. Self-led students get the same kind of lessons, homework, classwork, exams and report cards, but study in their own time with no live classes and no timetable.</p></div></article>
+      <article><i class="fas fa-user-plus" aria-hidden="true"></i><div><h3>Can a self-led student get a tutor?</h3><p>Yes. The student or a parent asks from the portal, choosing the subject and saying what is difficult. The Studio Desk then assigns a tutor for that subject.</p></div></article>
+      <article><i class="fas fa-pen-to-square" aria-hidden="true"></i><div><h3>Who marks the work of a self-led student?</h3><p>Our team does. Homework, classwork and exams are handed in through the portal and come back with a mark and a comment.</p></div></article>
+      <article><i class="fas fa-graduation-cap" aria-hidden="true"></i><div><h3>Which ages and qualifications do you teach?</h3><p>Key Stage 2 to Key Stage 5 of the National Curriculum for England, including IGCSE and A-Level preparation.</p></div></article>
+      <article><i class="fas fa-people-roof" aria-hidden="true"></i><div><h3>What do parents see?</h3><p>Every parent has their own portal with the child’s lessons, homework, exam results and report cards, plus the Guardian Diary for checking work and leaving comments. Parents of tutored students also see classes and attendance.</p></div></article>
+      <article><i class="fas fa-laptop" aria-hidden="true"></i><div><h3>What do we need at home?</h3><p>A laptop, tablet or phone, a steady internet connection and a quiet place to work. A laptop or tablet is easier for longer lessons and exams.</p></div></article>
+      <article><i class="fas fa-tags" aria-hidden="true"></i><div><h3>How much does it cost?</h3><p>Tutored and self-led learning have different fees for each Key Stage. Choose a Key Stage on the <a href="/enrolment">enrolment page</a> to see both.</p></div></article>
+      <article class="more"><i class="fas fa-comments" aria-hidden="true"></i><div><h3>Is there something else you want to know?</h3><p>Tell us about your child and we will help you choose. <a href="/#contact" style="white-space:nowrap">Write to us</a></p></div></article>
+    </div>
   </div>
 </section>
 
-<section class="section" style="padding-top:0"><div class="container"><div class="final-cta reveal"><div><h2>Ready to begin?</h2><p>Choose a mode and enrol, or ask us which one would suit your child.</p></div><div class="acts"><a href="/enrolment" class="btn btn-primary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Enrol now</a><a href="/#contact" class="btn btn-outline-light">Ask us</a></div></div></div></section>
+<section class="section" style="padding-top:0"><div class="container"><div class="final-cta"><div><h2>Ready to begin?</h2><p>Choose a mode and enrol, or ask us which one would suit your child.</p></div><div class="acts"><a href="/enrolment" class="btn btn-primary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Enrol now</a><a href="/#contact" class="btn btn-outline-light">Ask us</a></div></div></div></section>
 
 </main>
 
@@ -1231,13 +1254,42 @@ window.addEventListener('resize', () => {
   }
 });
 
-const revealElements = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) entry.target.classList.add('in');
+/* ===== Sections slide in as they arrive and out as they leave, both ways ===== */
+const slides = [];
+function slide(sel, sides, step) {
+  document.querySelectorAll(sel).forEach((el, i) => {
+    el.dataset.s = sides[i % sides.length];
+    if (step) el.style.setProperty('--d', (i % step) * .09 + 's');
+    slides.push(el);
   });
-}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-revealElements.forEach(el => revealObserver.observe(el));
+}
+slide('.lp-grid > *', ['left', 'right']);
+slide('.section .center', ['up']);
+slide('.modes > *', ['left', 'right']);
+slide('.day > *', ['left', 'right']);
+slide('.ib-grid > *', ['left', 'right']);
+slide('.par > div:first-child > :not(ul)', ['left']);
+slide('.ticks li', ['left']);
+slide('.par > div:last-child', ['right']);
+slide('.cmp-wrap', ['up']);
+slide('.go li', ['up'], 4);
+slide('.qa > *', ['left', 'right']);
+slide('.final-cta', ['grow']);
+/* Place on the page before any slide is applied, so a moving piece cannot trigger itself. */
+function pageTop(el) { let y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
+function runSlides() {
+  const h = innerHeight, y = scrollY, atEnd = y + h >= document.documentElement.scrollHeight - 4;
+  slides.map(el => [el, pageTop(el) - y, el.offsetHeight]).forEach(([el, top, height]) => {
+    const before = !atEnd && top > h * .88, after = y > 0 && top + height < (el.dataset.s === 'up' ? 84 : 80 + h * .08); /* headings stay until they reach the menu bar */
+    el.classList.toggle('before', before);
+    el.classList.toggle('after', after);
+  });
+}
+addEventListener('scroll', runSlides, { passive: true });
+addEventListener('resize', runSlides);
+new ResizeObserver(runSlides).observe(document.body);
+document.getElementById('choose').addEventListener('click', runSlides);
+runSlides();
 
 
 /* ===== Mode chooser: #tutored and #self-led open the matching panel ===== */
