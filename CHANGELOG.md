@@ -1,7 +1,7 @@
 # Learning page: scroll motion and new questions section (2026-12-26)
 
 - Sections slide in from the sides as they arrive and slide out as they leave, scrolling down or up. People who switch off animation on their device get a fade only.
-- **Good to know** is two columns of cards with the answers already open, plus a card to write to us.
+- **Good to know** is two columns of drop-downs, one open at a time, plus a link to write to us.
 - File: `learning.html`. Deploy: hosting only.
 
 # A tidier Self-Led and Remote Students screen (2026-12-26)

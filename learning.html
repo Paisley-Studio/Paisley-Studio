@@ -734,13 +734,20 @@
     .cmp { width:100%; border-collapse:collapse; font-size:.95rem; } .cmp th,.cmp td { padding:.95rem 1.3rem; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; } .cmp tr:last-child > * { border-bottom:0; } .cmp thead th { background:var(--brand-deep); color:#fff; font-size:1rem; } .cmp tbody th { font-weight:700; width:30%; } .cmp td { width:35%; color:var(--muted); } .cmp td i { width:20px; } .cmp .y { color:var(--success); } .cmp .n { color:var(--muted); opacity:.6; }
 
     .go { display:grid; grid-template-columns:repeat(4,1fr); gap:1.2rem; margin-top:2.6rem; counter-reset:g; } .go li { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:1.4rem 1.3rem; counter-increment:g; } .go li::before { content:counter(g); display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--brand-deep); color:#fff; font-weight:800; margin-bottom:.9rem; } .go b { display:block; } .go span { color:var(--muted); font-size:.9rem; }
-    .qa { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; margin-top:2.6rem; }
-    .qa article { display:grid; grid-template-columns:46px minmax(0,1fr); gap:0 1.1rem; align-content:start; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:1.5rem 1.6rem; }
-    .qa article:hover { border-color:var(--brand); box-shadow:0 14px 34px rgba(36,95,90,.09); }
-    .qa article > i { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); font-size:1.1rem; }
-    .qa h3 { font-size:1.08rem; line-height:1.35; letter-spacing:-.01em; margin-bottom:.45rem; } .qa p { color:var(--muted); font-size:.95rem; line-height:1.65; }
-    .qa a { color:var(--brand-deep-text, var(--brand-deep)); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
-    .qa .more { background:var(--brand-deep); border-color:var(--brand-deep); } .qa .more > i { background:rgba(255,255,255,.14); color:#fff; } .qa .more h3 { color:#fff; } .qa .more p { color:rgba(255,255,255,.85); } .qa .more a { color:#fff; }
+    /* Questions: two columns of drop-downs, one open at a time (shared name on the details). */
+    .qa { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem 1.1rem; margin-top:2.6rem; align-items:start; interpolate-size:allow-keywords; }
+    .qa > div { display:grid; gap:.9rem; }
+    .qa details, .qa .more { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+    .qa details:hover, .qa details[open] { border-color:var(--brand); } .qa details[open] { box-shadow:0 14px 34px rgba(36,95,90,.09); }
+    .qa summary, .qa .more { display:grid; grid-template-columns:40px minmax(0,1fr) 20px; align-items:center; gap:0 1rem; min-height:78px; padding:.9rem 1.2rem; list-style:none; cursor:pointer; border-radius:14px; color:var(--ink); font-weight:700; font-size:1.02rem; line-height:1.35; }
+    .qa summary::-webkit-details-marker { display:none; }
+    .qa summary:focus-visible, .qa .more:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+    .qa .ic { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); }
+    .qa .go-i { color:var(--brand); font-size:.9rem; justify-self:end; transition:transform .3s; } .qa details[open] .go-i { transform:rotate(180deg); }
+    .qa p { color:var(--muted); font-size:.95rem; line-height:1.65; padding:0 1.4rem 1.25rem calc(1.2rem + 40px + 1rem); }
+    .qa p a { color:var(--brand-deep-text, var(--brand-deep)); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+    .qa details::details-content { height:0; overflow:hidden; transition:height .35s ease, content-visibility .35s allow-discrete; } .qa details[open]::details-content { height:auto; }
+    .qa .more { background:var(--brand-deep); border-color:var(--brand-deep); color:#fff; } .qa .more .ic { background:rgba(255,255,255,.14); color:#fff; } .qa .more .go-i { color:#fff; } .qa .more:hover .go-i { transform:translateX(4px); }
     .final-cta .acts { display:flex; gap:.8rem; flex-wrap:wrap; position:relative; z-index:1; }
     .main-nav a[aria-current] { color:var(--brand-deep-text, var(--brand-deep)); } .main-nav a[aria-current]::after { width:100%; }
 
@@ -750,7 +757,7 @@
       .day { padding:1.2rem; } .class-body { grid-template-columns:minmax(0,1fr); } .tiles { grid-template-rows:none; grid-template-columns:repeat(4,1fr); } .tile { min-height:66px; } .tile img { width:128%; }
       .mode { min-height:220px; } .mode-t { padding:1.2rem 0 1.2rem 1.2rem; } .mode-t strong { font-size:1.25rem; } .go { grid-template-columns:1fr; } .scene .win { min-height:350px; }
       .cmp thead { position:absolute; left:-9999px; } .cmp tr { display:block; border-bottom:1px solid var(--line); padding:.9rem 1.1rem; } .cmp th,.cmp td { display:block; width:auto !important; border:0; padding:.15rem 0; } .cmp td::before { content:attr(data-l) ": "; font-weight:700; color:var(--ink); }
-      .bars div { grid-template-columns:88px 1fr 36px; } .final-cta { padding:2.2rem 1.4rem; } .qa { gap:.8rem; } .qa article { grid-template-columns:40px minmax(0,1fr); gap:0 .9rem; padding:1.15rem 1.1rem; } .qa article > i { width:40px; height:40px; }
+      .bars div { grid-template-columns:88px 1fr 36px; } .final-cta { padding:2.2rem 1.4rem; } .qa, .qa > div { gap:.7rem; } .qa summary, .qa .more { padding:.8rem .95rem; gap:0 .8rem; font-size:.98rem; } .qa p { padding:0 1rem 1.1rem calc(.95rem + 40px + .8rem); }
     }
     @media(prefers-reduced-motion:reduce){ .lp *,.day *,.ib *,.pcard * { animation-duration:.01s !important; animation-iteration-count:1 !important; } .draw { stroke-dashoffset:0; animation:none !important; } .pop,.hand { opacity:1; animation:none !important; } .orb,.flow,.lung,.dia,.airin,.airout { animation:none !important; } }
   </style>
@@ -1147,14 +1154,18 @@
   <div class="container">
     <div class="center"><span class="section-label"><i class="fas fa-circle-question"></i> Questions parents ask</span><h2 class="section-heading">Good to know</h2></div>
     <div class="qa">
-      <article><i class="fas fa-code-branch" aria-hidden="true"></i><div><h3>What is the difference between tutored and self-led learning?</h3><p>Tutored students join live classes on a timetable and have a tutor for each subject. Self-led students get the same kind of lessons, homework, classwork, exams and report cards, but study in their own time with no live classes and no timetable.</p></div></article>
-      <article><i class="fas fa-user-plus" aria-hidden="true"></i><div><h3>Can a self-led student get a tutor?</h3><p>Yes. The student or a parent asks from the portal, choosing the subject and saying what is difficult. The Studio Desk then assigns a tutor for that subject.</p></div></article>
-      <article><i class="fas fa-pen-to-square" aria-hidden="true"></i><div><h3>Who marks the work of a self-led student?</h3><p>Our team does. Homework, classwork and exams are handed in through the portal and come back with a mark and a comment.</p></div></article>
-      <article><i class="fas fa-graduation-cap" aria-hidden="true"></i><div><h3>Which ages and qualifications do you teach?</h3><p>Key Stage 2 to Key Stage 5 of the National Curriculum for England, including IGCSE and A-Level preparation.</p></div></article>
-      <article><i class="fas fa-people-roof" aria-hidden="true"></i><div><h3>What do parents see?</h3><p>Every parent has their own portal with the child’s lessons, homework, exam results and report cards, plus the Guardian Diary for checking work and leaving comments. Parents of tutored students also see classes and attendance.</p></div></article>
-      <article><i class="fas fa-laptop" aria-hidden="true"></i><div><h3>What do we need at home?</h3><p>A laptop, tablet or phone, a steady internet connection and a quiet place to work. A laptop or tablet is easier for longer lessons and exams.</p></div></article>
-      <article><i class="fas fa-tags" aria-hidden="true"></i><div><h3>How much does it cost?</h3><p>Tutored and self-led learning have different fees for each Key Stage. Choose a Key Stage on the <a href="/enrolment">enrolment page</a> to see both.</p></div></article>
-      <article class="more"><i class="fas fa-comments" aria-hidden="true"></i><div><h3>Is there something else you want to know?</h3><p>Tell us about your child and we will help you choose. <a href="/#contact" style="white-space:nowrap">Write to us</a></p></div></article>
+      <div>
+        <details name="faq"><summary><i class="fas fa-code-branch ic" aria-hidden="true"></i><span>What is the difference between tutored and self-led learning?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Tutored students join live classes on a timetable and have a tutor for each subject. Self-led students get the same kind of lessons, homework, classwork, exams and report cards, but study in their own time with no live classes and no timetable.</p></details>
+        <details name="faq"><summary><i class="fas fa-user-plus ic" aria-hidden="true"></i><span>Can a self-led student get a tutor?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Yes. The student or a parent asks from the portal, choosing the subject and saying what is difficult. The Studio Desk then assigns a tutor for that subject.</p></details>
+        <details name="faq"><summary><i class="fas fa-pen-to-square ic" aria-hidden="true"></i><span>Who marks the work of a self-led student?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Our team does. Homework, classwork and exams are handed in through the portal and come back with a mark and a comment.</p></details>
+        <details name="faq"><summary><i class="fas fa-graduation-cap ic" aria-hidden="true"></i><span>Which ages and qualifications do you teach?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Key Stage 2 to Key Stage 5 of the National Curriculum for England, including IGCSE and A-Level preparation.</p></details>
+      </div>
+      <div>
+        <details name="faq"><summary><i class="fas fa-people-roof ic" aria-hidden="true"></i><span>What do parents see?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Every parent has their own portal with the child’s lessons, homework, exam results and report cards, plus the Guardian Diary for checking work and leaving comments. Parents of tutored students also see classes and attendance.</p></details>
+        <details name="faq"><summary><i class="fas fa-laptop ic" aria-hidden="true"></i><span>What do we need at home?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>A laptop, tablet or phone, a steady internet connection and a quiet place to work. A laptop or tablet is easier for longer lessons and exams.</p></details>
+        <details name="faq"><summary><i class="fas fa-tags ic" aria-hidden="true"></i><span>How much does it cost?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Tutored and self-led learning have different fees for each Key Stage. Choose a Key Stage on the <a href="/enrolment">enrolment page</a> to see both.</p></details>
+        <a class="more" href="/#contact"><i class="fas fa-comments ic" aria-hidden="true"></i><span>Something else? Write to us</span><i class="fas fa-arrow-right go-i" aria-hidden="true"></i></a>
+      </div>
     </div>
   </div>
 </section>
@@ -1273,7 +1284,8 @@ slide('.ticks li', ['left']);
 slide('.par > div:last-child', ['right']);
 slide('.cmp-wrap', ['up']);
 slide('.go li', ['up'], 4);
-slide('.qa > *', ['left', 'right']);
+slide('.qa > div:first-child > *', ['left'], 4);
+slide('.qa > div:last-child > *', ['right'], 4);
 slide('.final-cta', ['grow']);
 /* Place on the page before any slide is applied, so a moving piece cannot trigger itself. */
 function pageTop(el) { let y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
