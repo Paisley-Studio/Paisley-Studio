@@ -1,3 +1,17 @@
+# Paisley iBoard: control centre and saved boards (2026-12-26)
+
+- **Admin > Paisley iBoard**: choose a subject and class, make boards by topic, search, copy, delete to a Bin and put back. Boards have pages, pen, highlighter, eraser, undo, three papers and typed notes.
+- **Settings**: subjects and Years in iBoard, which are open to tutors, one switch for all tutors and one for each. Tutors start with nothing.
+- **Tutor dashboard**: the menu item appears only while iBoard is on for a class the tutor teaches. Desk boards can be shown to tutors, view only; they can copy them.
+- **Saving**: 1.5 seconds after a change, with a copy kept on the device until the server has it. If a page changed in another window, both versions are kept.
+- Data: `iboards/{id}/pages/{pid}`, `iboardSettings/access`. Tests: `tests/rules/iboard.rules.test.js` (7), `functions/test/iboard-core.test.js` (4).
+- **Smart pen**: a rough line, circle, oval, triangle, square, rectangle, box or cube becomes the perfect figure after a short pause; undo gives the drawing back. Writing is left alone.
+- **Type a figure**: `3 x 6 x 4 cm`, `cube 5`, `rectangle 3 x 6`, `circle 5`, `triangle 3 4 5`, an equation such as `y = x^2 - 2x - 3`, or points such as `(-1, 0) (0, -3) (3, 0)`.
+- **Figures** can be moved, sized, turned (boxes), copied, given new sizes and deleted. Working writes out volume, area or the full quadratic method; Table gives x and y. Angles are in degrees. All answers are calculated, no AI.
+- The eraser does not remove a graph: select it and delete it.
+- Tests: `functions/test/iboard-maths.test.js` (10), with 60 different shaky hands per shape.
+- Not in it yet: figures inside lessons, circuits, molecules, cells, reading handwriting. Deploy: rules, then hosting. No functions or indexes.
+
 # School tokens with an end date (2026-12-23)
 
 - **Every token has an end**: 3 or 6 months, 1, 2, 5 or 10 years, any other length, or an exact date and time (Nairobi). Chosen when a school is added or a new token is made.

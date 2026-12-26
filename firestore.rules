@@ -2109,6 +2109,75 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
       allow create, update: if false;
     }
+    // =====================================================
+    // PAISLEY iBOARD (js/iboard/iboard.js)
+    // The Studio Desk decides who has it in iboardSettings/access. A tutor uses it only while it is
+    // on for tutors, for that subject and Year, not switched off for them, and they teach the class.
+    // Tutors own their boards; the desk's boards are view only for them, once shown to tutors.
+    // Students have no access here. Same checks as js/iboard/iboard-core.js.
+    // =====================================================
+    match /iboardSettings/{id} {
+      allow read: if isAdmin() || isTutor();
+      allow write: if isAdmin() && id == 'access';
+    }
+    function ibSettings() {
+      return get(/databases/$(database)/documents/iboardSettings/access).data;
+    }
+    function ibSubjectOk(s, c) {
+      return s.get('tutors', false) == true && s.get('on', true) == true &&
+        (s.get('years', []).size() == 0 || c.year in s.get('years', []));
+    }
+    function ibTutorOk(c) {
+      return isTutor() &&
+        exists(/databases/$(database)/documents/iboardSettings/access) &&
+        ibSettings().get('tutorsOn', false) == true &&
+        !(request.auth.uid in ibSettings().get('blocked', {})) &&
+        get(/databases/$(database)/documents/tutorAccounts/$(request.auth.uid)).data.get('status', '') != 'Suspended' &&
+        ibSubjectOk(ibSettings().get('subjects', {}).get(c.subjectId, {}), c) &&
+        classTutorMay(c);
+    }
+    function ibShape(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
+        d.status in ['active', 'bin'] && d.shared is bool &&
+        d.subjectId is string && d.keyStage is string && d.year is int && d.board is string &&
+        d.get('thumb', '').size() <= 60000;
+    }
+    function ibBoard(bid) {
+      return get(/databases/$(database)/documents/iboards/$(bid)).data;
+    }
+    match /iboards/{bid} {
+      allow read: if isAdmin() ||
+        (ibTutorOk(resource.data) &&
+          (resource.data.ownerId == request.auth.uid ||
+           (resource.data.shared == true && resource.data.status == 'active')));
+      allow create: if ibShape(request.resource.data) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        ((isAdmin() && request.resource.data.ownerRole == 'admin') ||
+         (request.resource.data.ownerRole == 'tutor' && request.resource.data.shared == false &&
+          ibTutorOk(request.resource.data)));
+      allow update: if ibShape(request.resource.data) &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.ownerRole == resource.data.ownerRole &&
+        (isAdmin() ||
+         (resource.data.ownerId == request.auth.uid && ibTutorOk(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['title', 'topic', 'status', 'binnedAt', 'updatedAt', 'pageCount', 'thumb', 'words'])));
+      allow delete: if isAdmin() ||
+        (resource.data.ownerId == request.auth.uid && ibTutorOk(resource.data));
+
+      match /pages/{pid} {
+        allow read: if isAdmin() ||
+          (ibTutorOk(ibBoard(bid)) &&
+            (ibBoard(bid).ownerId == request.auth.uid ||
+             (ibBoard(bid).shared == true && ibBoard(bid).status == 'active')));
+        allow create, update: if
+          request.resource.data.ink is string && request.resource.data.ink.size() <= 900000 &&
+          request.resource.data.notes is string && request.resource.data.notes.size() <= 20000 &&
+          (isAdmin() || (ibBoard(bid).ownerId == request.auth.uid && ibTutorOk(ibBoard(bid))));
+        allow delete: if isAdmin() || (ibBoard(bid).ownerId == request.auth.uid && ibTutorOk(ibBoard(bid)));
+      }
+    }
+
     // Subject display names (renameSubject callable). Public: the marketing pages show subjects too.
     match /lmsSettings/{id} {
       allow get: if true;

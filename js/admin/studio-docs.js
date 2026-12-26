@@ -136,6 +136,17 @@
           'Work is always listed in the same order: the number in the title, then the title, then the oldest first.'
         ]);
       } },
+    { id: 'iboard', icon: 'fa-chalkboard-user', title: 'Paisley iBoard', lead: 'Teaching boards by subject and class, saved page by page.',
+      body: function () {
+        return table(['Part', 'What it does'], [
+          ['Boards', 'Choose a subject and a class, then open a board. It has pages, a pen, a highlighter, an eraser and typed notes, and everything saves by itself.'],
+          ['Settings', 'Which subjects and Years are in iBoard, which are open to tutors, and a switch for each tutor. A change reaches tutors at once.'],
+          ['Tutors', 'See iBoard only when it is on for a class they teach. They keep their own boards, and can view and copy desk boards marked Show to tutors.'],
+          ['Maths figures', 'Draw a rough shape or cube with the smart pen and it becomes perfect. Or type 3 x 6 x 4 cm, circle 5, or y = x^2 - 2x - 3. Select a figure to move it, change its sizes, or show its working.'],
+          ['Bin', 'A deleted board waits in the Bin until it is put back or deleted for good. Switching iBoard off never deletes anything.']
+        ]) +
+        note('Students have no access to iBoard. The database rules check every switch as well as the page.', 'fa-circle-info');
+      } },
     { id: 'homework', icon: 'fa-book-open', title: 'Homework, classwork and marking', lead: 'From posted to marked, with reminders on the way.',
       body: function () {
         return diagram({ label: 'Homework lifecycle', w: 900, h: 250, caption: 'Renew sends marked work back for corrections and keeps the earlier round in its history.',
@@ -323,6 +334,7 @@
           [code('admins') + ' · ' + code('tutorAccounts') + ' · ' + code('students'), 'Who is who (the id is the login)'],
           [code('parentAccounts') + ' · ' + code('parentStudentLinks'), 'Parents and which child they may see'],
           [code('classrooms/…/topics/…'), 'Lessons, assignments (+ submissions), exams (+ attempts)'],
+          [code('iboards/…/pages') + ' · ' + code('iboardSettings'), 'iBoard boards and pages; who has iBoard'],
           [code('timetableEntries'), 'The school timetable; registers are built from it'],
           [code('attendanceRecords') + ' · ' + code('attendanceStrikes'), 'Registers, check-ins and strikes'],
           [code('personalNotifications'), 'School bells'],

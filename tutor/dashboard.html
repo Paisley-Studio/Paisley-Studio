@@ -169,6 +169,7 @@
       <button class="nav-item" data-view="messages" type="button"><i class="fas fa-comments"></i> Messages <span class="nav-badge" id="navMsgCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="classroom" type="button"><i class="fas fa-chalkboard"></i> Classroom <span class="nav-badge" id="navClassroomCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="resources" type="button"><i class="fas fa-folder-open"></i> Resources</button>
+      <button class="nav-item" data-view="iboard" type="button" style="display:none;"><i class="fas fa-chalkboard-user"></i> Paisley iBoard</button>
       <button class="nav-item" data-view="hwmgmt" type="button"><i class="fas fa-book-open"></i> Homework Management <span class="nav-badge" id="navHwCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="exmgmt" type="button"><i class="fas fa-file-pen"></i> Exam Management <span class="nav-badge" id="navExamCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="diary" type="button"><i class="fas fa-book-open-reader"></i> Guardian Diary</button>
@@ -244,6 +245,7 @@
       <section class="view" id="view-messages"><div id="messagesHost"></div></section>
       <section class="view" id="view-classroom"><div id="classroomHost"></div></section>
       <section class="view" id="view-resources"><div id="resourcesHost"></div></section>
+      <section class="view" id="view-iboard"><div id="iboardHost"></div></section>
       <section class="view" id="view-hwmgmt"><div id="hwHost"></div></section>
       <section class="view" id="view-exmgmt">
         <!-- Exams (marking) and Report cards (js/results/report-cards.js) -->
@@ -505,11 +507,21 @@ auth.onAuthStateChanged(user=>{
     buildKsBars();
     initFirestore();
     startAttendance(user.uid);
+    startIboard(user.uid);
   }).catch(err=>{
     console.error(err);
     PaisleyUI.alert('Could not load your tutor profile.', {type:'error', title:'Access problem'}).then(()=>auth.signOut().then(()=>window.location.href='login.html'));
   });
 });
+
+/* Paisley iBoard: the menu item shows only while the Studio Desk has it on for a class this tutor teaches. */
+let ibWatch = null, ibView = null;
+function startIboard(uid){
+  const nav = document.querySelector('.nav-item[data-view="iboard"]');
+  if(typeof IBoard === 'undefined' || ibWatch) return;
+  ibWatch = IBoard.watchTutor({ tutor: () => tutor }, on => { nav.style.display = on ? '' : 'none'; });
+  nav.addEventListener('click', ()=>{ if(!ibView) ibView = IBoard.mountTutor(document.getElementById('iboardHost'), { uid, name: tutor.name || 'Tutor', tutor: () => tutor }); });
+}
 
 /* Attendance: the rollcall pop-up opens when a lesson starts; closing it never stops
    registrations (the Rollcall button reopens it). An overdue register pauses marking in
@@ -552,6 +564,7 @@ const titles = {
   overview:['Overview','Your students at a glance'],
   students:['My Students','Students assigned to you'],
   classroom:['Classroom','Material the Studio Desk has posted to you for the subjects you teach'],
+  iboard:['Paisley iBoard','Your teaching boards, by subject and class'],
   resources:['Resources','Marking schemes and teaching materials for your subjects'],
   hwmgmt:['Homework Management','Homework the Studio Desk has posted to you: release it to your students and mark their work.'],
   exmgmt:['Exam Management','Exams in your subjects: see every hand-in and grade it'],
@@ -791,6 +804,8 @@ function initFirestore(){
     const sig = JSON.stringify([lmzTutorSubjectKeys(tutor).sort(), lmzTutorKeyStages(tutor).slice().sort(), Array.isArray(tutor.teaching) ? lmzTutorTeaching(tutor) : null]);
     if(sig === teSig) return;
     teSig = sig;
+    if(ibWatch) ibWatch.check();
+    if(ibView) ibView.refresh();
     if(teUnsub) teUnsub();
     DB.timetableEntries = [];
     teUnsub = watchTimetableEntriesForTutor(tutor, list=>{ DB.timetableEntries = list; renderTutorTeGrid(); }, (e)=>handleErr(e,'timetableEntries'));
@@ -1615,6 +1630,11 @@ firebase.auth().onAuthStateChanged(function (u) {
 </script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script src="/js/results/report-cards.js?v=update1"></script>
+<script src="/js/iboard/iboard-maths.js?v=1"></script>
+<script src="/js/iboard/iboard-core.js?v=1"></script>
+<script src="/js/iboard/iboard-draw.js?v=1"></script>
+<script src="/js/iboard/iboard-page.js?v=1"></script>
+<script src="/js/iboard/iboard.js?v=1"></script>
 <script>
 /* My students > Exam performance. Exams only. Each student's exams are loaded once
    (PaisleyExamResults.load), a few at a time, and summarised for the subjects this tutor

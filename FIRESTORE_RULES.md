@@ -254,3 +254,4 @@ Guardians sign in with their `parentAccounts` identity, so a parent who already 
 - `schoolSecrets`: no browser access at all. It holds the secret that signs messages to and from a school.
 - `careerJobs`: the public reads jobs that are open or filled; admins read and write all of them.
 - `careerApplications`: admins read; only `functions/careers.js` writes. `careerLimits` is closed to everyone. CVs (`career-files/` in Storage) have no rule, so nobody reads them directly; `careersAdmin` hands a file to an admin.
+- `iboardSettings/access`: admins and tutors read, admins write. `iboards` and their `pages`: admins everything (the owner never changes); a tutor their own boards, and reading desk boards with `shared`, only while `ibTutorOk` allows that class. Students and parents: nothing.

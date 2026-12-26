@@ -114,6 +114,10 @@ TECH disciplines: stored ids are `Coding`, `Music` etc.; always display `TechUI.
 
 One login can hold many accounts (`js/ui/account-roles.js`, `PaisleyRoles`). `/tech` asks which one when there are several. Never route by age: age only stops an under-18 builder becoming a coach. Coach applications are `techCoaches/{uid}` with status `Pending`, which grants nothing until an admin approves.
 
+## Paisley iBoard
+
+Admin > Paisley iBoard and the tutor dashboard (`js/iboard/`): `iboard-core.js` (who has access, ink maths; no DOM, tested by `functions/test/iboard-core.test.js`), `iboard.js` (subjects, boards, Bin, Settings), `iboard-page.js` (the full-screen board), `iboard-maths.js` (equations, working, sizes, rough drawing to perfect figure; no DOM, tested by `functions/test/iboard-maths.test.js`), `iboard-draw.js` (paints strokes and figures). Figures are entries in `ink` with a kind `k`; `IBoardMaths.valid` drops anything malformed on reading. Load maths, core, draw, page, iboard in that order. Data: `iboards/{id}`, `iboards/{id}/pages/{pid}` (`ink` is a JSON string, `rev` guards saves), `iboardSettings/access`. Access is decided twice, in `IBoardCore.tutorAccess` and in `ibTutorOk` (`firestore.rules`): keep them in step. The rules check subject, Year switches, Key Stage and exam board; the exact Years a tutor teaches are checked only in the page. Tutor queries must name `subjectId`, `keyStage`, `year` and `board`. A page save never overwrites a newer one: a clash keeps both as separate pages. Students have no access.
+
 ## Deployment order
 
 Deploy functions and indexes first, wait until the indexes are Enabled, then run the idempotent `backfillAudiences` callable (dry run first), then deploy rules + storage + hosting. Deploying the rules before the migration hides existing content. Storage CORS: `gsutil cors set cors.json gs://<bucket>`.
