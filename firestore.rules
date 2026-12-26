@@ -1869,6 +1869,16 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // A self-led student's own study timetable (js/selfled/timetable.js). Only they write it.
+    match /studyPlans/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid) && selfLedActive() &&
+        request.resource.data.keys().hasOnly(['mode', 'days', 'from', 'to', 'wfrom', 'wto', 'len', 'gap', 'hard', 'blocks', 'sig', 'at']) &&
+        request.resource.data.mode in ['', 'paisley', 'self'] &&
+        request.resource.data.blocks is list && request.resource.data.blocks.size() <= 400;
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
     match /tuitionRequests/{id} {
       allow create: if tuitionActive() &&
         request.resource.data.studentId == request.auth.uid &&

@@ -144,6 +144,7 @@
           ['Admit', 'Self-Led Students > Students > Admit. The student (and a parent, if you add one) gets an invitation and chooses a password.'],
           ['Send work', 'Classroom & Homework > Send work lists the school’s lessons, homework and exams. Tick what they should get. “Post to All” elsewhere never reaches them.'],
           ['What they see', '<b>My Plan</b>: what to do next, deadlines, a card for each subject with progress and average mark, work handed in, and the latest marks.'],
+          ['Their timetable', 'In <b>My Timetable</b> the student lets Paisley plan the week by priority, or plans it alone. It is private to the student and uses the due dates you set, so give homework and exams a date.'],
           ['Mark', 'Homework & marking and Exams & marking show their hand-ins. Posted content has <b>Take back</b>, which removes an item from self-led students only.'],
           ['Report cards', 'Generated here, apart from the school’s. The desk completes subjects that have no tutor.'],
           ['Tutor requests', 'A student or parent asks; you assign a tutor for that subject or decline with a note. They are told either way.']

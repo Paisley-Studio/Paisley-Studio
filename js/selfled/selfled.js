@@ -152,7 +152,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
   /* ---------- red bubbles: work sent to the student that they have not opened ----------
      What has been opened is kept in this browser only (localStorage). Work handed in counts as opened;
      work sent back for corrections counts as new again. */
-  var live = { uid: '', rows: [] };
+  var live = { uid: '', rows: [], at: 0 };
   function newKey(i) { return i.x.id + (i.state.k === 'corrections' ? ':' + ((date(i.x.sub.renewedAt) || date(i.x.sub.gradedAt) || 0) * 1) : ''); }
   function opened() { try { return JSON.parse(localStorage.getItem('sl-opened-' + live.uid)) || []; } catch (e) { return []; } }
   function markOpened(id) {
@@ -174,7 +174,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
       if (b.hidden !== !n) b.hidden = !n;
     });
   }
-  function setWork(uid, rows) { live = { uid: uid, rows: rows }; paintBubbles(); }
+  function setWork(uid, rows) { live = { uid: uid, rows: rows, at: Date.now() }; paintBubbles(); }
   /* The tabs open work themselves, so listen for the press on a lesson, homework or exam. */
   function onOpen(e) {
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
@@ -183,6 +183,13 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
   }
   document.addEventListener('click', onOpen, true); document.addEventListener('keydown', onOpen, true);
   g.addEventListener('storage', paintBubbles);
+
+  /* Open one piece of work where it lives. changed() runs after the student hands something in. */
+  function openItem(i, o, changed) {
+    if (i.kind === 'lesson') o.open('classroom', i.key, i.done ? '' : i.x.id);
+    else if (i.soon) o.open('exams', i.key);
+    else { markOpened(i.x.id); g.WorkUI.openStudentItem({ kind: i.kind, cid: i.x.cid, tid: i.x.tid, id: i.x.id, onChange: changed }); }
+  }
 
   /* ---------- My Plan ---------- */
   function skeleton() {
@@ -245,7 +252,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
 
     host.innerHTML = '<div class="sl">' + hi + stats + '<div class="sl-two"><section class="sl-box"><div class="sl-hd"><h3>Up next</h3><div class="sl-chips" data-chips></div></div><div data-next></div></section>' + coming + '</div>' +
       '<div class="sl-h"><h3>My subjects</h3><span class="sl-sub">' + (rows.length ? plural(rows.length, 'subject') : '') + '</span></div>' + (rows.length ? '<div class="sl-subs">' + subs + '</div>' : '<section class="sl-box">' + none('fa-shapes', 'No subjects yet', 'The Studio Desk adds your subjects. Write to us if you are still waiting.', '<br><button type="button" class="sl-btn sm" data-v="tickets">Contact support</button>') + '</section>') +
-      '<div class="sl-two eq">' + chart + marks + '</div><div class="sl-links">' + link('exams', 'fa-award', 'tn1', 'Report cards', 'And exam results') + link('tutor', 'fa-user-plus', 'tn0', 'Ask for a tutor', 'When a subject gets hard') + link('tickets', 'fa-headset', 'tn3', 'Support', 'Ask the Studio Desk') + link('profile', 'fa-id-card', 'tn2', 'My profile', 'Your details') + '</div></div>';
+      '<div class="sl-two eq">' + chart + marks + '</div><div class="sl-links">' + link('exams', 'fa-award', 'tn1', 'Report cards', 'And exam results') + link('timetable', 'fa-calendar-week', 'tn0', 'My timetable', 'Plan your study week') + link('tickets', 'fa-headset', 'tn3', 'Support', 'Ask the Studio Desk') + link('profile', 'fa-id-card', 'tn2', 'My profile', 'Your details') + '</div></div>';
 
     var pick = '', chips = host.querySelector('[data-chips]'), next = host.querySelector('[data-next]');
     function drawNext() {
@@ -262,10 +269,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
       var a = b.dataset;
       if (a.p != null) { pick = a.p; drawNext(); var on = chips.querySelector('[aria-pressed=true]'); if (on) on.focus(); }
       else if (a.i) {
-        var i = all[a.i];
-        if (i.kind === 'lesson') o.open('classroom', i.key, i.done ? '' : i.x.id);
-        else if (i.soon) o.open('exams', i.key);
-        else { markOpened(i.x.id); g.WorkUI.openStudentItem({ kind: i.kind, cid: i.x.cid, tid: i.x.tid, id: i.x.id, onChange: function () { mountHome(host, o); } }); }
+        openItem(all[a.i], o, function () { mountHome(host, o); });
       }
       else if (a.s) o.open('classroom', a.s); else if (a.ask) o.open('tutor', a.ask); else if (a.v) o.open(a.v);
     };
@@ -334,5 +338,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
     return { reload: load };
   }
 
-  g.SelfLed = { mountHome: mountHome, dressCards: dressCards, fromTabs: fromTabs, average: average, tile: function (k) { style(); return tile(k); }, mountRequest: mountRequest };
+  /* Shared with timetable.js. */
+  var shared = { esc: esc, date: date, look: look, plural: plural, none: none, style: style, loadAll: loadAll, setWork: setWork, openItem: openItem, live: function () { return live; } };
+  g.SelfLed = { _h: shared, mountHome: mountHome, dressCards: dressCards, fromTabs: fromTabs, average: average, tile: function (k) { style(); return tile(k); }, mountRequest: mountRequest };
 })(window);

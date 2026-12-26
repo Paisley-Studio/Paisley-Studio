@@ -1,3 +1,11 @@
+# My Timetable for self-led students (2026-12-27)
+
+- New tab, **My Timetable**. The student chooses **Paisley plans** or **I plan** and can switch at any time.
+- **What matters most** ranks their work (Do first, Do soon, Can wait) with the reason: late, due soon, exam coming, sent back to fix, low average, or a subject they find hard.
+- Paisley plans fills the student's own study times for two weeks, with revision before exams, and updates itself as work arrives or is handed in. Sessions the student added or moved stay where they are.
+- Drag to plan or move, press to change, tick off or open the work. Download as a PDF, a picture or a calendar file. Works on phones.
+- Files: `js/selfled/timetable.js`, `js/selfled/selfled.js` (`?v=4`), `selfled/dashboard.html`, `parent/dashboard.html`, `firestore.rules` (new `studyPlans/{uid}`). Deploy: hosting and `firestore:rules`. Until the rules are deployed, a timetable is kept on the student's own device only.
+
 # Self-led portal: red bubble for new work (2026-12-26)
 
 - Subject cards on My Plan, Classroom, Homework and Exams show a red bubble with the number of posted pieces the student has not opened. It drops by one as each is opened. Work sent back for corrections counts as new again.

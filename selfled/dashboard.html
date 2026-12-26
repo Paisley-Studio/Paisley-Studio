@@ -149,6 +149,7 @@
       <button class="nav-item" data-view="classroom" type="button" title="My Classroom"><i class="fas fa-book-open-reader"></i> My Classroom <span class="nav-badge" id="navClassroomCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="homework" type="button" title="My Homework"><i class="fas fa-pen"></i> My Homework <span class="nav-badge" id="navHwCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="exams" type="button" title="Exams and Results"><i class="fas fa-file-pen"></i> Exams and Results <span class="nav-badge" id="navExamCount" style="display:none;">0</span></button>
+      <button class="nav-item" data-view="timetable" type="button" title="My Timetable"><i class="fas fa-calendar-week"></i> My Timetable</button>
       <div class="nav-group">Help</div>
       <button class="nav-item" data-view="messages" type="button" title="Messages"><i class="fas fa-comments"></i> Messages <span class="nav-badge" id="navMsgCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="tutor" type="button" title="Ask for a Tutor"><i class="fas fa-user-plus"></i> Ask for a Tutor</button>
@@ -180,6 +181,7 @@
 
     <div class="content">
       <section class="view active" id="view-plan"><div id="planHost"></div></section>
+      <section class="view" id="view-timetable"><div id="timetableHost"></div></section>
       <section class="view" id="view-tutor"><div id="tutorHost"></div></section>
       <section class="view" id="view-classroom"><div id="classroomHost"></div></section>
       <section class="view" id="view-homework"><div id="workHwHost"></div></section>
@@ -236,7 +238,8 @@
 <script src="../js/classroom/work-tools.js?v=papers1"></script>
 <script src="../js/classroom/tutor-chat.js?v=selfled1"></script>
 <script src="../js/classroom/work-learner.js?v=selfled1"></script>
-<script src="/js/selfled/selfled.js?v=3"></script>
+<script src="/js/selfled/selfled.js?v=4"></script>
+<script src="/js/selfled/timetable.js?v=1"></script>
 <script>
 const auth = firebase.auth();
 let currentUser = null, profile = null;
@@ -306,6 +309,7 @@ auth.onAuthStateChanged(async user => {
 const TITLES = {
   messages: ['Messages', 'Chat with your tutors about your work'],
   plan: ['My Plan', 'What to do next, and how far you have come'],
+  timetable: ['My Timetable', 'Your study week, with the most important work first'],
   tutor: ['Ask for a Tutor', 'Get help with a subject'],
   classroom:['My Classroom','Lessons and resources for your subjects'],
   homework:['My Homework','Set work, deadlines, submissions and feedback'],
@@ -322,6 +326,7 @@ function show(v, subject, item){
   if(!currentUser || !profile) return;
   if(v === 'plan') mountPlan();
   else if(v === 'tutor') SelfLed.mountRequest($('tutorHost'), { uid: currentUser.uid, role: 'student', name: profile.name || '', student: profile, pick: subject });
+  else if(v === 'timetable') SelfLedTimetable.mount($('timetableHost'), { uid: currentUser.uid, profile, open: openView, onWork: gotWork });
   else if(v === 'classroom') mountClassroom(subject, item);
   else if(v === 'homework' || v === 'exams') mountWork(v, subject);
   else if(v === 'tickets') loadTickets();
