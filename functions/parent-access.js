@@ -10,6 +10,8 @@
      online  : slots of linked children who are normal online students
      remote  : slots of linked children who are remote students
      tuition : slots of linked children who are CBC tuition students
+     children: ids of the linked children, so work given to a child by name
+               before the parent was linked still opens (parentChildNamed)
 
    FIX (parents could not see work their children could see):
    1. A student is allowed into a classroom when the SUBJECT matches and
@@ -113,6 +115,7 @@ async function rebuildParentAccess(parentUid) {
     remote: Array.from(remote).sort(),
     tuition: Array.from(tuition).sort(),
     selfled: Array.from(selfled).sort(),
+    children: studentIds.sort(),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
   return all.size;

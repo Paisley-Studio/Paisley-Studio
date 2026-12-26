@@ -1,3 +1,12 @@
+# School work is private to the people who need it (2026-12-26)
+
+- **Hand-ins, marks and feedback** open only for the student, their linked parent, tutors of that subject, a tutor given that homework to mark, and the Studio Desk. Before, any signed-in account could open them.
+- **Homework and lessons** open only for the class, board and programme they were sent to, or the child they were given to by name. Drafts and other subjects stay closed.
+- **Exam results search** works for one student at a time, for that student, their parent, their own tutor and the desk.
+- Parents still see work given to their child by name before they were linked (`parentAccess.children`).
+- The seven rules tests that had failed for a long time now pass. New: `tests/rules/school-work-privacy.rules.test.js` (8).
+- Deploy: functions (`refreshParentAccess`, `syncParentAccessOnLink`, `syncParentAccessOnStudent`, `backfillAudiences`), then hosting, then rules.
+
 # Self-Led Students, the Learning page and a deeper iBoard (2026-12-26)
 
 - **Admin > Self-Led Students**: a programme of its own. Admit students and parents, send them the school's lessons, homework and exams, mark, make report cards, answer tutor requests and support tickets. **Take back** removes an item from self-led students only.

@@ -295,6 +295,7 @@
       body: function () {
         return facts([
           code('firestore.rules') + ' is the source of truth for who may read and write what; ' + code('FIRESTORE_RULES.md') + ' describes it.',
+          'A hand-in opens only for the student, their linked parent, tutors of that subject and the Studio Desk. Homework and lessons open only for the class they were sent to.',
           'Storage rules guard files the same way. Uploads into the IDEs are checked again by ' + code('checkTechUpload') + '.',
           'Student code never runs on the Paisley origin: it runs in an opaque sandbox with no access to cookies or the database.',
           'Secrets (SMTP, service keys, runner keys) live in Cloud Functions secrets or server-only documents no client can read.',

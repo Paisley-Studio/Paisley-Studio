@@ -52,14 +52,13 @@ test("a self-led student reads work sent to self-led or to them by name, and not
   await assertSucceeds(live().where("audiences.selfled", "==", true).get());
   await assertSucceeds(live().where("releasedTo", "array-contains", "s1").get());
   await assertFails(live().get());
-  await assertSucceeds(as("o1").collection(`${A}/lessons`).where("status", "==", "published").get());
+  await assertFails(as("o1").collection(`${A}/lessons`).where("status", "==", "published").get());
+  await assertSucceeds(as("o1").collection(`${A}/lessons`).where("status", "==", "published").where("audiences.online", "==", true).get());
   await assertFails(as("s2").doc(`${A}/assignments/a_selfled`).get());
 });
-/* Homework and lessons: any signed-in account can still open them by path (the wide rules at the top of
-   firestore.rules, older than this module), so only exams are checked here. */
-test("no other student opens a self-led exam", async () => {
+test("no other student opens self-led work", async () => {
   for (const u of ["o1", "r1", "n1"]) {
-    await assertFails(as(u).doc(`${C}/exams/x_selfled`).get());
+    for (const p of [`${C}/exams/x_selfled`, `${A}/assignments/a_selfled`, `${A}/lessons/l_selfled`]) await assertFails(as(u).doc(p).get());
   }
   await assertSucceeds(as("o1").doc(`${A}/assignments/a_online`).get());
 });

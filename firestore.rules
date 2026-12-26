@@ -5,23 +5,15 @@ service cloud.firestore {
     // =====================================================
     // COLLECTION GROUP QUERY EXCEPTIONS
     // =====================================================
-    // Self-led students are held to the classroom rules below: only what the desk sent them, only their own hand-ins.
+    // Only for the exam results search (js/results/exam-analytics.js: every hand-in where studentId == X).
+    // The student, their linked parent, their own tutor and the desk. Everything else, including
+    // homework and lessons, is decided by the classroom rules below: never add a wide read here.
     match /{path=**}/submissions/{sid} {
-      allow read: if isSignedIn() && (!isSelfLedStudent() || resource.data.studentId == request.auth.uid);
-    }
-    match /{path=**}/attempts/{sid} {
-      allow read: if isSignedIn() && (!isSelfLedStudent() || resource.data.studentId == request.auth.uid);
-    }
-    match /{path=**}/assignments/{aid} {
-      allow read: if isSignedIn() && !isSelfLedStudent();
-    }
-    // CHANGED: was `allow read: if isAdmin() || isTutor();`
-    // Students need the `status == 'published'` list query on this collection
-    // to be provable without a get(), so the collection-group rule must not
-    // restrict reads to staff only. The per-document rule inside the
-    // classroom tree (below) still enforces audience membership.
-    match /{path=**}/lessons/{lid} {
-      allow read: if isSignedIn() && !isSelfLedStudent();
+      allow read: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid ||
+        isAdmin() ||
+        isParentOf(resource.data.studentId) ||
+        tutorTeachesStudent(resource.data.studentId));
     }
 
     // =====================================================
@@ -324,13 +316,26 @@ service cloud.firestore {
              (selfLedActive() && classStudentMay(classroomData(cid)) &&
                resource.data.status == 'published' && resource.data.audiences.get('selfled', false) == true);
     }
+    // Work given to a child by name before this parent was linked is not in releasedParents.
+    // parentAccess.children (functions/parent-access.js) names the parent's children, at most 6 checked.
+    function parentChildNamed() {
+      let k = get(/databases/$(database)/documents/parentAccess/$(request.auth.uid)).data.get('children', []);
+      return ('releasedTo' in resource.data) && (
+        (k.size() > 0 && k[0] in resource.data.releasedTo) ||
+        (k.size() > 1 && k[1] in resource.data.releasedTo) ||
+        (k.size() > 2 && k[2] in resource.data.releasedTo) ||
+        (k.size() > 3 && k[3] in resource.data.releasedTo) ||
+        (k.size() > 4 && k[4] in resource.data.releasedTo) ||
+        (k.size() > 5 && k[5] in resource.data.releasedTo));
+    }
     function parentSeesLesson(cid) {
       return resource.data.status == 'published' && (
         (('releasedParents' in resource.data) && request.auth.uid in resource.data.releasedParents) ||
         (resource.data.audiences.online == true && parentSlotOnline(classroomData(cid))) ||
         (resource.data.audiences.remote == true && parentSlotRemote(classroomData(cid))) ||
         (resource.data.audiences.get('tuition', false) == true && parentSlotTuition(classroomData(cid))) ||
-        (resource.data.audiences.get('selfled', false) == true && parentSlotSelfLed(classroomData(cid))));
+        (resource.data.audiences.get('selfled', false) == true && parentSlotSelfLed(classroomData(cid))) ||
+        parentChildNamed());
     }
     function tutorSeesPosted(cid) {
       return isTutor() && classTutorMay(classroomData(cid)) && resource.data.audiences.tutors == true;
@@ -358,7 +363,8 @@ service cloud.firestore {
              (resource.data.audiences.online == true && parentSlotOnline(classroomData(cid))) ||
              (resource.data.audiences.remote == true && parentSlotRemote(classroomData(cid))) ||
              (resource.data.audiences.get('tuition', false) == true && parentSlotTuition(classroomData(cid))) ||
-             (resource.data.audiences.get('selfled', false) == true && parentSlotSelfLed(classroomData(cid)));
+             (resource.data.audiences.get('selfled', false) == true && parentSlotSelfLed(classroomData(cid))) ||
+             parentChildNamed();
     }
     function studentSeesExam(cid) {
       return resource.data.status == 'Published' && studentSeesWork(cid);
@@ -950,23 +956,8 @@ service cloud.firestore {
         allow delete: if isAdmin();
 
         match /lessons/{lid} {
-          allow read: if isAdmin()
-            || isTutor()
-            || (
-                 resource.data.status == 'published'
-                 && (
-                      (resource.data.audiences.online == true)
-                   || (resource.data.audiences.remote == true)
-                   || (resource.data.audiences.get('tuition', false) == true)
-                   || (resource.data.audiences.get('selfled', false) == true)
-                   || (('releasedTo' in resource.data) && request.auth.uid in resource.data.releasedTo)
-                   || (('releasedParents' in resource.data) && request.auth.uid in resource.data.releasedParents)
-                    )
-                 // A self-led student gets only the lessons the desk sent them.
-                 && (!isSelfLedStudent()
-                   || (resource.data.audiences.get('selfled', false) == true)
-                   || (request.auth.uid in resource.data.get('releasedTo', [])))
-               );
+          // Tutors of this class list every lesson in it, posted to them or not: hand-ins hang off it.
+          allow read: if isAdmin() || classTutorMay(classroomData(cid)) || studentSeesLesson(cid) || parentSeesLesson(cid);
           allow create: if isAdmin();
           allow update: if isAdmin();
           allow delete: if isAdmin();
@@ -989,7 +980,9 @@ service cloud.firestore {
         }
 
         match /assignments/{aid} {
-          allow read: if isAdmin() || tutorSeesPosted(cid) || studentSeesWork(cid) || parentSeesWork(cid);
+          // As with lessons: homework posted only to students is still marked by the class's tutors.
+          allow read: if isAdmin() || classTutorMay(classroomData(cid)) || studentSeesWork(cid) || parentSeesWork(cid);
+          allow get: if activeGrant('homework', aid);
           allow create, update, delete: if isAdmin();
 
           match /submissions/{sid} {

@@ -44,13 +44,12 @@ test.after(async () => { await env.cleanup(); });
 
 const as = (uid) => env.authenticatedContext(uid, { email: uid + "@paisley.test" }).firestore();
 
-// Reads are checked on flat exams. Assignments and lessons have a collection-group rule at the top of
-// firestore.rules that lets any signed-in user read them, so their reads are separated by the app, not the rules.
+// Exams, homework and lessons follow the same board rule.
 
 /* ---------- tutors only reach their board ---------- */
 test("a tutor with no board assignment stays on Cambridge", async () => {
   await assertSucceeds(as("legacyTutor").doc(flatPath(CAM)).get());
-  await assertFails(as("legacyTutor").doc(flatPath(EDX)).get());
+  for (const p of [flatPath, hwPath, lessonPath]) await assertFails(as("legacyTutor").doc(p(EDX)).get());
 });
 test("an Edexcel tutor sees Edexcel work, not Cambridge or Oxford AQA", async () => {
   await assertSucceeds(as("edxTutor").doc(flatPath(EDX)).get());
@@ -66,7 +65,7 @@ test("a tutor can be assigned more than one board", async () => {
 /* ---------- students only reach their board ---------- */
 test("students see only the classroom of their own board", async () => {
   await assertSucceeds(as("camStudent").doc(flatPath(CAM)).get());
-  await assertFails(as("camStudent").doc(flatPath(EDX)).get());
+  for (const p of [flatPath, hwPath, lessonPath]) await assertFails(as("camStudent").doc(p(EDX)).get());
   await assertSucceeds(as("edxStudent").doc(flatPath(EDX)).get());
   await assertFails(as("edxStudent").doc(flatPath(AQA)).get());
   await assertSucceeds(as("aqaStudent").doc(flatPath(AQA)).get());

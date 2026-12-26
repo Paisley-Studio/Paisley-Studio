@@ -1939,10 +1939,9 @@
         }
         if (k.indexOf('lessons') !== -1) {
           var live = function () { return coll(cls.id, t.id, 'lesson').where('status', '==', 'published'); };
-          /* The rules let a self-led student ask only for lessons sent to them. */
-          var lessonJobs = (aud === 'selfled' && !parentUid
-            ? [live().where('audiences.selfled', '==', true), live().where('releasedTo', 'array-contains', uid)]
-            : [live()]).map(function (q) {
+          /* The rules answer only for lessons sent to this student: by programme, or by name. */
+          var lessonJobs = [live().where('audiences.' + aud, '==', true), live().where('releasedTo', 'array-contains', uid)]
+            .concat(parentUid ? [live().where('releasedParents', 'array-contains', parentUid)] : []).map(function (q) {
               return q.get().catch(function (e) {
                 console.warn('lessons query skipped:', e && e.code, e && e.message);
                 return { docs: [] };

@@ -41,7 +41,8 @@ test.before(async () => {
 test.after(async () => env && env.cleanup());
 
 const as = (uid) => env.authenticatedContext(uid).firestore();
-const q = (db, kind, aud) => db.collection(`${A}/${kind}`).where(`audiences.${aud}`, "==", true).get();
+// As js/classroom/work-helpers.js studentQuery asks: the programme and the whole class.
+const q = (db, kind, aud) => db.collection(`${A}/${kind}`).where(`audiences.${aud}`, "==", true).where("audience", "==", "class").get();
 
 test("remote student reads work posted to remote only", async () => {
   await assertSucceeds(as("remote1").doc(`${A}/assignments/remote_only`).get());
@@ -67,9 +68,9 @@ test("lessons: remote vs online isolation + published only", async () => {
 test("suspended remote student has no access", async () => {
   await assertFails(as("remote2").doc(`${A}/assignments/remote_only`).get());
 });
-test("tutor sees only work posted to tutors, and cannot author", async () => {
+test("a tutor reads the homework of a class they teach, and cannot author", async () => {
   await assertSucceeds(as("tutor1").doc(`${A}/assignments/tutors_only`).get());
-  await assertFails(as("tutor1").doc(`${A}/assignments/unposted`).get());
+  await assertSucceeds(as("tutor1").doc(`${A}/assignments/unposted`).get());
   await assertFails(as("tutor1").doc(`${A}/assignments/new`).set({ title: "x", audience: "class" }));
   await assertFails(as("tutor1").doc(`${A}/assignments/tutors_only`).update({ title: "changed" }));
   await assertFails(as("tutor1").doc(`${A}/lessons/l_new`).set({ title: "x" }));

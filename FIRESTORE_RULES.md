@@ -187,7 +187,14 @@ working once it is ready.
 
 ## Self-Led Students
 
-`studentType == 'selfled'`. They read only lessons, homework, classwork and exams with `audiences.selfled == true`, or released to them by name; the older wide read rules at the top of the file exclude them, and their linked parents are checked through `parentSlotSelfLed`. `selfledRequests/{id}`: the student or their linked parent creates a `pending` request for that student only; admins read and answer all; nobody else reads them. Tests: `tests/rules/selfled.rules.test.js`.
+`studentType == 'selfled'`. They read only lessons, homework, classwork and exams with `audiences.selfled == true`, or released to them by name; their linked parents are checked through `parentSlotSelfLed`. `selfledRequests/{id}`: the student or their linked parent creates a `pending` request for that student only; admins read and answer all; nobody else reads them. Tests: `tests/rules/selfled.rules.test.js`.
+
+## Who can open school work
+
+- **Hand-ins** (`.../submissions/{sid}`, `.../attempts/{sid}`): the student, a linked parent, tutors of the classroom's subject, a tutor with an active grading grant for that task, admins.
+- **Lessons and homework**: the class's tutors (`classTutorMay`: subject, Key Stage, board) read and list all of them; students only what was sent to their class and programme or to them by name; parents the same for their children, plus `releasedTo` holding one of `parentAccess.children` (first 6). Lessons must be `published`.
+- **Collection-group reads**: only `submissions` filtered on one `studentId` (that student, their parent, a tutor in the student's `tutorIds`, admins), and `lessons` for admins. Never add a wide `{path=**}` read: it overrides every rule in the classroom tree.
+- Tests: `tests/rules/school-work-privacy.rules.test.js`.
 
 ## Audience model (Remote Students upgrade)
 
@@ -246,7 +253,7 @@ Guardians sign in with their `parentAccounts` identity, so a parent who already 
 ## Exam boards and paper hand-ins
 
 - `classTutorMay` requires the classroom's board in `tutorAccounts.boardScope` (no `boardScope` = Cambridge only). `classStudentMay` requires it to match the student's board for that subject. CBC classrooms skip the tutor check.
-- Assignment and lesson **reads** are not separated by board or audience here: the collection-group rules at the top of the file allow any signed-in user. Exams, hand-ins and all writes are enforced.
+- Lesson, assignment and exam **reads** follow the same board and audience checks (see "Who can open school work").
 - `submissions/{sid}`: admins and the classroom's tutors may create or delete a record with `handIn == 'physical'`. Students cannot.
 - `students/{uid}`: a tutor who teaches the student may change only `physicalStudent`, `handInBySubject` (per subject: `physical` or `online`), `physicalSetBy` and `physicalSetAt`. Students cannot change `board`, `subjectBoards`, `activatedAt`, `physicalStudent` or `handInBySubject`, and cannot set the last two at sign-up.
 - `techStudents/{uid}` create requires a non-empty `email`; the owner may update it.
