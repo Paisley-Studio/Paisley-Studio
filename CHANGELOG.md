@@ -1,3 +1,9 @@
+# Self-led portal: red bubble for new work (2026-12-26)
+
+- Subject cards on My Plan, Classroom, Homework and Exams show a red bubble with the number of posted pieces the student has not opened. It drops by one as each is opened. Work sent back for corrections counts as new again.
+- Opened work is remembered in the browser, so a second device starts with its own count.
+- Files: `js/selfled/selfled.js` (`?v=3`). Deploy: hosting only.
+
 # A new dashboard for self-led students (2026-12-26)
 
 - **My Plan**: a welcome banner, five counts (to do, due this week, finished, average mark, new messages), what to do next with filters, the week ahead, a card for each subject, work handed in over 14 days, and the latest marks.

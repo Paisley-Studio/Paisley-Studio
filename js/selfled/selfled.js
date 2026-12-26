@@ -51,8 +51,9 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
 .sl-week{display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem;margin-bottom:.7rem}.sl-day{text-align:center;border-radius:10px;padding:.45rem 0 .4rem;background:#F1F9F7;font-size:.68rem;font-weight:700;color:#5A6E6A}.sl-day b{display:block;font-size:.98rem;color:#1b4b47;line-height:1.35}.sl-day i{display:block;width:6px;height:6px;border-radius:50%;margin:.15rem auto 0}.sl-day.has i{background:#E8A33D}.sl-day.now{background:#245F5A;color:#c9e8e3}.sl-day.now b{color:#fff}
 .sl-date{width:42px;flex:none;border-radius:10px;background:#E5F2EF;text-align:center;padding:.28rem 0 .32rem;color:#245F5A;font-size:.67rem;font-weight:800;line-height:1.15}.sl-date b{font-size:1.05rem!important;line-height:1.1!important}
 .sl-subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,238px),1fr));gap:.95rem;margin-bottom:1.1rem}
-.sl-sub-card{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line,rgba(38,51,49,.1));border-radius:14px;padding:1.1rem;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
-.sl-sub-card .cn{position:absolute;right:-34px;top:-34px;width:104px;height:104px;border-radius:50%;opacity:.55}
+.sl-sub-card{position:relative;background:#fff;border:1px solid var(--line,rgba(38,51,49,.1));border-radius:14px;padding:1.1rem;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
+.sl-sub-card .cn{position:absolute;right:0;top:0;width:70px;height:70px;border-radius:0 13px 0 100%;opacity:.55}
+.sl-bub{position:absolute;top:-9px;right:-9px;z-index:2;min-width:26px;height:26px;padding:0 .4rem;border-radius:13px;border:2px solid #fff;background:#D93A2B;color:#fff;font:800 .78rem/1 Quicksand,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(217,58,43,.4)}.sl-bub[hidden]{display:none}
 .sl-sub-card .top{display:flex;align-items:center;gap:.75rem;position:relative}.sl-sub-card .sl-ic{width:44px;height:44px;font-size:1.1rem;border-radius:12px}.sl-sub-card h4{font-size:1rem;font-weight:800;line-height:1.25}.sl-sub-card .tu{font-size:.76rem;color:#5A6E6A;font-weight:600}
 .sl-pr{display:flex;justify-content:space-between;font-size:.77rem;font-weight:700;color:#5A6E6A;margin-top:1rem}.sl-pr b{color:#1b4b47}
 .sl-bar{height:7px;border-radius:4px;background:#E5F2EF;overflow:hidden;margin-top:.35rem}.sl-bar i{display:block;height:100%;background:#55BFB3;border-radius:4px;transition:width .9s cubic-bezier(.2,.7,.2,1)}
@@ -130,11 +131,13 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
   /* The Homework and Exams tabs load the same work. Use theirs, so the counts stay right without reading twice. */
   function fromTabs(uid, profile) {
     var c = g.__wkStudentCache && g.__wkStudentCache[uid]; if (!c || !c.per) return null;
-    return lmzSubjectKeys(profile.subjects).map(function (k) {
+    var rows = lmzSubjectKeys(profile.subjects).map(function (k) {
       var row = blank(k, profile, uid);
       c.per.forEach(function (p) { if (p.cls.subjectId === k) fill(row, p.w); });
       return row;
     });
+    setWork(uid, rows);
+    return rows;
   }
   function average(items) { var m = items.filter(function (i) { return i.mark != null; }); return m.length ? Math.round(m.reduce(function (t, i) { return t + i.mark; }, 0) / m.length) : null; }
   function byDue(a, b) { return (a.due ? a.due.getTime() : 9e15) - (b.due ? b.due.getTime() : 9e15); }
@@ -145,6 +148,41 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
     return i.late ? '<span class="late">Was due ' + esc(when(i.due)) + '</span>' : (i.kind === 'exam' ? 'Open now, closes ' : 'Due ') + esc(when(i.due));
   }
   function none(icon, title, text, btn) { return '<div class="sl-none"><i class="fas ' + icon + '" aria-hidden="true"></i><b>' + title + '</b>' + text + (btn || '') + '</div>'; }
+
+  /* ---------- red bubbles: work sent to the student that they have not opened ----------
+     What has been opened is kept in this browser only (localStorage). Work handed in counts as opened;
+     work sent back for corrections counts as new again. */
+  var live = { uid: '', rows: [] };
+  function newKey(i) { return i.x.id + (i.state.k === 'corrections' ? ':' + ((date(i.x.sub.renewedAt) || date(i.x.sub.gradedAt) || 0) * 1) : ''); }
+  function opened() { try { return JSON.parse(localStorage.getItem('sl-opened-' + live.uid)) || []; } catch (e) { return []; } }
+  function markOpened(id) {
+    var keys = flat(live.rows).filter(function (i) { return i.x.id === id; }).map(newKey), had = opened();
+    keys = keys.filter(function (k) { return had.indexOf(k) === -1; });
+    if (!keys.length) return;
+    try { localStorage.setItem('sl-opened-' + live.uid, JSON.stringify(had.concat(keys).slice(-3000))); } catch (e) { /* storage is off: the bubble stays */ }
+    paintBubbles();
+  }
+  function inView(i, view) { return !view || (view === 'homework' ? i.view !== 'exams' : i.view === view); }
+  function bubble(key, view) { return '<span class="sl-bub" data-bub="' + esc(key) + '" data-in="' + (view || '') + '" hidden></span>'; }
+  function paintBubbles() {
+    var had = opened();
+    document.querySelectorAll('[data-bub]').forEach(function (b) {
+      var row = live.rows.filter(function (r) { return r.key === b.dataset.bub; })[0];
+      var n = row ? sum(row.items, function (i) { return inView(i, b.dataset.in) && (i.todo || i.soon || i.state.k === 'paper') && had.indexOf(newKey(i)) === -1; }) : 0;
+      var t = n > 99 ? '99+' : String(n);
+      if (b.textContent !== t) { b.textContent = t; b.title = plural(n, 'piece') + ' of work not opened yet'; b.setAttribute('aria-label', b.title); }
+      if (b.hidden !== !n) b.hidden = !n;
+    });
+  }
+  function setWork(uid, rows) { live = { uid: uid, rows: rows }; paintBubbles(); }
+  /* The tabs open work themselves, so listen for the press on a lesson, homework or exam. */
+  function onOpen(e) {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    var el = live.uid && e.target.closest && e.target.closest('[data-a="lesson"][data-id],[data-a="work-open"][data-id],[data-a="wk-open"][data-id]');
+    if (el) markOpened(el.dataset.id);
+  }
+  document.addEventListener('click', onOpen, true); document.addEventListener('keydown', onOpen, true);
+  g.addEventListener('storage', paintBubbles);
 
   /* ---------- My Plan ---------- */
   function skeleton() {
@@ -187,7 +225,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
     var subs = rows.map(function (r) {
       var l = look(r.key), dn = sum(r.items, function (i) { return i.done; }), td = r.items.filter(function (i) { return i.todo; }).sort(byDue), n = dn + td.length, a = average(r.items), t = tut[r.key];
       function left(v) { return sum(td, function (i) { return i.view === v; }); }
-      return '<article class="sl-sub-card"><span class="cn ' + l.tone + '"></span><div class="top">' + tile(r.key) + '<div><h4>' + esc(r.name) + '</h4><div class="tu">' + (t && t.tutorId ? 'Tutor: ' + esc(t.tutorName || 'assigned') : 'Learning on your own') + '</div></div></div>' +
+      return '<article class="sl-sub-card">' + bubble(r.key) + '<span class="cn ' + l.tone + '"></span><div class="top">' + tile(r.key) + '<div><h4>' + esc(r.name) + '</h4><div class="tu">' + (t && t.tutorId ? 'Tutor: ' + esc(t.tutorName || 'assigned') : 'Learning on your own') + '</div></div></div>' +
         '<div class="sl-pr"><span>' + (r.failed ? 'Could not load' : n ? dn + ' of ' + n + ' done' : 'Nothing sent yet') + '</span><b>' + (a == null ? 'No marks yet' : 'Average ' + a + '%') + '</b></div><div class="sl-bar"><i style="width:' + (n ? Math.round(dn / n * 100) : 0) + '%"></i></div>' +
         '<div class="sl-trio"><div><b>' + left('classroom') + '</b>Lessons</div><div><b>' + left('homework') + '</b>Homework</div><div><b>' + (left('exams') + sum(r.items, function (i) { return i.soon; })) + '</b>Exams ahead</div></div>' +
         '<div class="sl-nx">' + (td.length ? 'Next: <b>' + esc(td[0].x.title || td[0].what) + '</b><br>' + dueText(td[0]) : n ? 'You are up to date here.' : 'Your first lesson will show here.') + '</div>' +
@@ -218,7 +256,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
         list.slice(1, 6).map(function (i) { return '<button type="button" class="sl-row"' + ref(i) + '>' + tile(i.key) + '<span class="m"><b>' + esc(i.x.title || i.what) + '</b><span>' + esc(i.subject) + ' · ' + i.what + ' · ' + dueText(i) + '</span></span><i class="fas fa-chevron-right go" aria-hidden="true"></i></button>'; }).join('') +
         (list.length > 6 ? '<div class="sl-empty" style="padding:.7rem .45rem 0">And ' + (list.length - 6) + ' more. Open a subject below to see everything.</div>' : '');
     }
-    drawNext();
+    drawNext(); setWork(o.uid, rows);
     host.onclick = function (e) {
       var b = e.target.closest('button'); if (!b || !host.contains(b)) return;
       var a = b.dataset;
@@ -227,7 +265,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
         var i = all[a.i];
         if (i.kind === 'lesson') o.open('classroom', i.key, i.done ? '' : i.x.id);
         else if (i.soon) o.open('exams', i.key);
-        else g.WorkUI.openStudentItem({ kind: i.kind, cid: i.x.cid, tid: i.x.tid, id: i.x.id, onChange: function () { mountHome(host, o); } });
+        else { markOpened(i.x.id); g.WorkUI.openStudentItem({ kind: i.kind, cid: i.x.cid, tid: i.x.tid, id: i.x.id, onChange: function () { mountHome(host, o); } }); }
       }
       else if (a.s) o.open('classroom', a.s); else if (a.ask) o.open('tutor', a.ask); else if (a.v) o.open(a.v);
     };
@@ -242,11 +280,12 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
       if (tip && /red bubble/.test(tip.textContent)) tip.textContent = 'Pick a subject to see what is waiting and what is done.';
       host.querySelectorAll('.cr-card[data-s],.cr-card[data-c]').forEach(function (c) {
         var k = c.dataset.s || c.dataset.c, l = look(k), ic = c.querySelector('.ic'), r = rows.filter(function (x) { return x.key === k; })[0];
-        if (ic && !c.dataset.sl) { c.dataset.sl = '1'; ic.classList.add(l.tone); ic.innerHTML = '<i class="fas ' + l.icon + '"></i>'; }
+        if (ic && !c.dataset.sl) { c.dataset.sl = '1'; ic.classList.add(l.tone); ic.innerHTML = '<i class="fas ' + l.icon + '"></i>'; c.insertAdjacentHTML('beforeend', bubble(k, view)); }
         if (!r || r.failed || c.querySelector('.sl-ci')) return;
-        var its = r.items.filter(function (i) { return view === 'homework' ? i.view !== 'exams' : i.view === view; }), d = sum(its, function (i) { return i.done; }), t = sum(its, function (i) { return i.todo; }), s = sum(its, function (i) { return i.soon; });
+        var its = r.items.filter(function (i) { return inView(i, view); }), d = sum(its, function (i) { return i.done; }), t = sum(its, function (i) { return i.todo; }), s = sum(its, function (i) { return i.soon; });
         c.insertAdjacentHTML('beforeend', '<div class="sl-ci"><div class="sl-pr"><span>' + (d + t ? d + ' of ' + (d + t) + ' done' : s ? plural(s, 'exam') + ' coming up' : 'Nothing sent yet') + '</span>' + (t ? '<b>' + t + ' to do</b>' : '') + '</div><div class="sl-bar"><i style="width:' + (d + t ? Math.round(d / (d + t) * 100) : 0) + '%"></i></div></div>');
       });
+      paintBubbles();
     }
     if (host._slDress) host._slDress.disconnect();
     (host._slDress = new MutationObserver(paint)).observe(host, { childList: true, subtree: true });
