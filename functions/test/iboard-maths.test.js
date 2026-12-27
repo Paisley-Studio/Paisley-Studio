@@ -144,6 +144,18 @@ test("cylinders, cones, frustums and spheres drawn by hand", () => {
     assert.equal(M.read([E(200, 120), L(120, 120), R(120, 120)].map((q) => h(q, 4)), pen), null, "not finished" + at);
   }
 });
+test("a drawing the pen cannot read gets suggestions, and writing does not", () => {
+  const E = (x, y, rx, ry, a = 0, b = 6.3) => Array.from({ length: 31 }, (_, i) => [x + rx * Math.cos(a + (b - a) * i / 30), y + ry * Math.sin(a + (b - a) * i / 30)]);
+  for (let seed = 1; seed <= 10; seed++) {
+    const h = hand(seed * 6151), ask = (...s) => M.suggest(s.map((q) => h(q, 9)), pen), names = (g) => g.map((x) => x.name), has = (n, ...s) => { const g = ask(...s); assert.ok(names(g).includes(n), n + " not in " + names(g) + " seed " + seed); assert.ok(g.length <= 4 && new Set(names(g)).size === g.length); for (const x of g) assert.ok(M.valid(x.f), x.name); return g; };
+    has("Cylinder", E(600, 200, 120, 36), [[480, 200], [480, 480]], [[720, 200], [720, 480]]); /* no bottom yet */
+    const c = has("Cylinder", E(400, 350, 36, 120), [[400, 230], [700, 230]], [[400, 470], [700, 470]], E(700, 350, 36, 120, -1.57, 1.57)).find((x) => x.name === "Cylinder").f, b = M.bounds(c); /* on its side */
+    assert.ok(b[3] - b[1] > b[2] - b[0] && b[0] >= 0 && b[1] >= 0 && b[3] <= 900, "stands up, on the page");
+    has("Trapezium", [[500, 200], [700, 200], [800, 450], [400, 450], [500, 200]]); has("Kite", [[600, 150], [720, 280], [600, 560], [480, 280], [600, 150]]); has("Rhombus", [[600, 150], [750, 350], [600, 550], [450, 350], [600, 150]]);
+    assert.deepEqual(ask([[400, 200], [600, 400]], [[600, 200], [400, 400]]), [], "cross"); assert.deepEqual(ask([[300, 300], [350, 400], [400, 300], [450, 400], [500, 300], [550, 400]]), [], "zigzag"); assert.deepEqual(ask([[400, 200], [460, 260]]), [], "small");
+    assert.deepEqual(ask([[400, 200], [400, 300]], [[400, 250], [440, 250]], [[440, 200], [440, 300]], [[470, 250], [500, 240], [470, 300], [510, 300]], [[530, 200], [530, 300]], [[550, 200], [550, 300]]), [], "a word");
+  }
+});
 /* A hurried hand: soft corners, slow wobble, a tilt, ends that miss or overrun. */
 const hurry = (seed) => { let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, u = (a, b) => a + (b - a) * R();
   const go = (pts, closed) => { let P = pts.map((p) => p.slice()); const S = Math.hypot(Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1])) - Math.min(...P.map((p) => p[1])));

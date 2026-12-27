@@ -23,6 +23,7 @@ var IBoardPage = (function () {
     '.ibp.full .ibp-bar{padding:.28rem .5rem;gap:.3rem}.ibp.full .ibp-t,.ibp:not(.full) [data-p=bare]{display:none}.ibp.full .ibp-b{height:34px;min-width:34px}.ibp.full .ibp-stage{padding:0}.ibp.full canvas{border-radius:0}.ibp.bare .ibp-bar{display:none}.ibp-back{position:absolute;right:10px;top:10px;z-index:4;opacity:.85}.ibp:not(.bare) .ibp-back{display:none}' +
     '.ibp-in{display:flex;gap:.4rem;margin:0}.ibp-in input{width:210px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 .7rem;font:600 .85rem var(--font);color:var(--ink);background:var(--surface,#fff);min-width:0}.ibp-in input:focus{outline:2px solid var(--brand);outline-offset:1px}' +
     '.ibp-fig{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.5rem .6rem;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 26px rgba(36,95,90,.2);width:max-content;max-width:calc(100% - 16px);z-index:2}.ibp-fig.up{bottom:auto;top:12px}.ibp-fig[hidden]{display:none}.ibp-fig>b{font-size:.85rem;padding:0 .3rem}.ibp-fig .ibp-in input{width:200px}.ibp-fig p{flex-basis:100%;margin:0;padding:0 .3rem;font-size:.78rem;font-weight:700;color:#b8362a}.ibp-fig p:empty{display:none}' +
+    '.ibp-ask{position:absolute;z-index:2;padding:.5rem .6rem .6rem;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 26px rgba(36,95,90,.2);width:max-content;max-width:calc(100% - 16px);box-sizing:border-box}.ibp-ask[hidden]{display:none}.ibp-ask header{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.82rem;font-weight:800;padding-left:.2rem;margin-bottom:.35rem}.ibp-ask .x{min-width:30px;height:30px;border:0;color:var(--muted);padding:0}.ibp-ask div{display:flex;flex-wrap:wrap;gap:.4rem}.ibp-ask .o{width:92px;padding:.35rem .3rem .45rem;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:var(--ink);cursor:pointer;font-size:.74rem;font-weight:700;line-height:1.2}.ibp-ask .o:hover,.ibp-ask .o:focus-visible{border-color:var(--brand);background:var(--paper);outline:none}.ibp-ask canvas{display:block;margin:0 auto .25rem;background:none;box-shadow:none;border-radius:0;width:76px;height:54px}' +
     '.ibp-lib{position:absolute;inset:0;z-index:3;background:var(--surface,#fff);display:flex;flex-direction:column}.ibp-lib[hidden]{display:none}.ibp-tabs{display:flex;flex-wrap:wrap;gap:.4rem;padding:.7rem .9rem;border-bottom:1px solid var(--line)}.ibp-tabs .sp{flex:1}.ibp-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:.7rem;padding:.9rem;align-content:start}' +
     '.ibp-card{border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding:.5rem .5rem .65rem;cursor:pointer;color:var(--ink);font-size:.82rem;font-weight:700}.ibp-card:hover,.ibp-card:focus-visible{border-color:var(--brand);outline:none;background:var(--paper)}.ibp-grid h4{grid-column:1/-1;margin:.5rem 0 0;font-size:.95rem;font-weight:800}.ibp-grid>p{grid-column:1/-1;margin:.3rem 0;color:var(--muted);font-weight:600;font-size:.86rem}.ibp-card small{display:block;margin-top:.25rem;color:var(--muted);font-weight:600;font-size:.78rem}.ibp-card.calc{text-align:left;padding:.75rem .85rem}.ibp-find{width:200px;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 .7rem;font:600 .85rem var(--font);color:var(--ink);background:var(--surface,#fff)}.ibp-find:focus,.ibp-calc input:focus{outline:2px solid var(--brand);outline-offset:1px}' +
     '.ibp-calc{grid-column:1/-1;display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:1.2rem;align-items:start;margin:0}.ibp-calc h4{margin:0}.ibp-calc label{display:block;font-size:.8rem;font-weight:700;margin:.55rem 0 .2rem}.ibp-calc input{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 .7rem;font:600 .92rem var(--font);color:var(--ink);background:var(--surface,#fff);box-sizing:border-box}.ibp-calc .go{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}.ibp-out{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;font-size:1.15rem;line-height:1.75;font-weight:600;min-height:160px;overflow-wrap:anywhere}.ibp-out.bad{color:var(--muted);font-size:.92rem}.ibp-out div:last-child:not(:first-child){color:#1d8b57;font-weight:800}@media(max-width:760px){.ibp-calc{grid-template-columns:1fr}.ibp-find{flex:1;width:auto;min-width:120px}}.ibp .ibp-card canvas{width:100%;box-shadow:none;border-radius:6px;margin-bottom:.4rem;touch-action:auto;background:transparent}' +
@@ -63,7 +64,7 @@ var IBoardPage = (function () {
     var overflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     var stage = root.querySelector('.ibp-stage'), notes = root.querySelector('textarea'), status = root.querySelector('.ibp-save'), canvas = document.createElement('canvas'), x = canvas.getContext('2d');
     canvas.className = ro ? '' : 'draw'; canvas.setAttribute('aria-label', 'Drawing area');
-    var fig = document.createElement('div'); fig.className = 'ibp-fig'; fig.hidden = true; var lib = document.createElement('div'); lib.className = 'ibp-lib'; lib.hidden = true; D.font(getComputedStyle(root).fontFamily);
+    var fig = document.createElement('div'); fig.className = 'ibp-fig'; fig.hidden = true; var ask = document.createElement('div'), asked = null; ask.className = 'ibp-ask'; ask.hidden = true; ask.setAttribute('role', 'group'); ask.setAttribute('aria-label', 'Shape suggestions'); var lib = document.createElement('div'); lib.className = 'ibp-lib'; lib.hidden = true; D.font(getComputedStyle(root).fontFamily);
     var back = document.createElement('button'); back.type = 'button'; back.className = 'ibp-b ibp-back'; back.dataset.p = 'bare'; back.innerHTML = '<i class="fas fa-angles-down" aria-hidden="true"></i> Tools';
     if (!ro || window.innerWidth <= 760) { root.querySelector('.ibp-notes').hidden = true; root.querySelector('[data-p=notes]').setAttribute('aria-pressed', 'false'); }
 
@@ -244,16 +245,49 @@ var IBoardPage = (function () {
     function perfect() {
       if (closed || !group || group.page !== cur() || live) return;
       var p = cur(), list = group.all = group.all.filter(function (e) { return p.ink.indexOf(e.now) !== -1; }); /* not the ones changed, undone or rubbed out since */
-      var got = M.sort(list.map(function (e) { return e.s.p; }), function (i) { return list[i].fresh; }, { c: colour, w: width }); list.forEach(function (e) { e.fresh = false; });
-      if (!got.length) return;
+      var got = M.sort(list.map(function (e) { return e.s.p; }), function (i) { return list[i].fresh; }, { c: colour, w: width }); var unread = list.filter(function (e, i) { return e.fresh && !got.some(function (g) { return g.used.indexOf(i) !== -1; }); }).pop(), newest = list.filter(function (e) { return e.fresh; }).pop(); list.forEach(function (e) { e.fresh = false; });
+      if (!got.length) return wonder(unread);
       var was = p.ink, ink = was, f;
       got.forEach(function (g) {
         var mine = g.used.map(function (i) { return list[i]; }), last = mine[mine.length - 1].s; f = Object.assign(g.f, { c: last.c, w: last.w });
         ink = ink.filter(function (s) { return !mine.some(function (e) { return e.now === s; }); }).concat([f]);
         var done = f.k === 'box' && M.whole(mine.map(function (e) { return e.s.p; })); mine.forEach(function (e) { e.now = f; e.done = done; });
       });
-      p.ink = ink; group.all = list.filter(function (e) { return !e.done; }); remember(was); got.forEach(function (g) { play(g.f); }); pick(f);
+      p.ink = ink; group.all = list.filter(function (e) { return !e.done; }); remember(was); got.forEach(function (g) { play(g.f); }); pick(f); wonder(unread || newest, !unread);
     }
+    /* ---------- a drawing the pen cannot read: a small box beside it offers the closest shapes ---------- */
+    /* parts: every stroke was read on its own. Only an oval with its sides, a solid with a piece missing, is worth asking about. */
+    function wonder(last, parts) {
+      if (!last || !group) return;
+      /* its neighbours too, but not the strokes that already make up a figure together */
+      var all = group.all.filter(function (e) { return e === last || !group.all.some(function (o) { return o !== e && o.now === e.now; }); });
+      var mine = M.joined(all.map(function (e) { return e.s.p; }), all.indexOf(last)).map(function (i) { return all[i]; }); if (mine.some(function (e) { return e.quiet; })) return;
+      var got = M.suggest(mine.map(function (e) { return e.s.p; }), { c: last.s.c, w: last.s.w }); if (!got.length) return;
+      if (parts && !(mine.length > 2 && got[0].f.k === 'solid' && mine.some(function (e) { return e.now.k === 'ellipse'; }) && mine.some(function (e) { return e.now.k === 'line'; }))) return;
+      pick(null); asked = { mine: mine, got: got };
+      ask.innerHTML = '<header>Did you mean?<button type="button" class="ibp-b x" data-ask="-1" title="Keep my drawing" aria-label="Keep my drawing"><i class="fas fa-xmark" aria-hidden="true"></i></button></header><div>' + got.map(function (g, i) { return '<button type="button" class="o" data-ask="' + i + '"><canvas width="152" height="108" aria-hidden="true"></canvas>' + g.name + '</button>'; }).join('') + '</div>';
+      ask.hidden = false;
+      ask.querySelectorAll('canvas').forEach(function (c, i) {
+        var f = got[i].f, b = M.bounds(f), k = Math.min(136 / (b[2] - b[0]), 92 / (b[3] - b[1])), y = c.getContext('2d');
+        y.translate(76 - (b[0] + b[2]) / 2 * k, 54 - (b[1] + b[3]) / 2 * k); y.scale(k, k); D.item(y, Object.assign({}, f, { w: 4 / k, q: 1 }), 1);
+      });
+      var a = M.bounds({ p: [].concat.apply([], mine.map(function (e) { return e.s.p; })) }), cw = ask.offsetWidth, ch = ask.offsetHeight, sw = stage.clientWidth, sh = stage.clientHeight;
+      function X(v) { return canvas.offsetLeft + (v - eye.x) * eye.s; } function Y(v) { return canvas.offsetTop + (v - eye.y) * eye.s; }
+      var x = (X(a[0]) + X(a[2])) / 2 - cw / 2, y = Y(a[3]) + 12;
+      if (y + ch > sh - 8) y = Y(a[1]) - ch - 12;
+      if (y < 8) { y = Math.max(8, Math.min(sh - ch - 8, (Y(a[1]) + Y(a[3]) - ch) / 2)); x = X(a[2]) + 12 + cw < sw ? X(a[2]) + 12 : X(a[0]) - 12 - cw > 0 ? X(a[0]) - 12 - cw : x; if (x < 8 || x + cw > sw - 8) y = sh - ch - 8; }
+      ask.style.left = Math.max(8, Math.min(sw - cw - 8, x)) + 'px'; ask.style.top = Math.max(8, y) + 'px';
+    }
+    function hush() { if (asked) { asked = null; ask.hidden = true; ask.innerHTML = ''; } }
+    function choose(i) {
+      var q = asked; hush(); if (!q) return; q.mine.forEach(function (e) { e.quiet = true; });
+      var g = q.got[i], was = cur().ink; if (!g || !q.mine.every(function (e) { return was.indexOf(e.now) !== -1; })) return;
+      cur().ink = was.filter(function (s) { return !q.mine.some(function (e) { return e.now === s; }); }).concat([g.f]);
+      if (group) group.all = group.all.filter(function (e) { return q.mine.indexOf(e) === -1; });
+      remember(was); play(g.f); pick(g.f);
+    }
+    /* Drawing on, or doing anything else, puts the box away. */
+    ['pointerdown', 'wheel', 'keydown'].forEach(function (n) { root.addEventListener(n, function (e) { if (asked && !ask.contains(e.target)) hush(); }, { capture: true, passive: true }); });
     function play(f) { if (!calm) plays.push({ f: f, from: performance.now(), ms: f.k === 'graph' ? 1100 : f.k === 'text' ? 450 * f.t.length : f.k === 'table' ? 220 * f.t[0].length : f.k === 'grid' ? 180 * f.t.length : 260 }); repaint(); }
 
     /* ---------- figures: pick, move, size, turn, change ---------- */
@@ -470,6 +504,7 @@ var IBoardPage = (function () {
       if (t.dataset.calc) { calc = IBoardFormulas.by(t.dataset.calc); return shelf(true); } if (t.dataset.back) { calc = null; return shelf(true); }
       if (a === 'lib') return shelf(lib.hidden);
       if (t.closest('.ibp-lib')) return;
+      if (t.dataset.ask) return choose(Number(t.dataset.ask));
       if (t.dataset.f) return act(t.dataset.f, t.dataset.k);
       shelf(false);
       if (t.dataset.c) { colour = t.dataset.c; if (sel) change(sel, Object.assign({}, sel, { c: colour })); if (tool === 'rub') tool = 'pen'; return buttons(); }
@@ -523,7 +558,7 @@ var IBoardPage = (function () {
     ref.collection('pages').orderBy('order').get().then(function (q) {
       if (closed) return;
       pages = q.docs.map(fromDoc); if (!ro) recover(); if (!pages.length) pages.push(make(1));
-      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); stage.appendChild(lib); stage.appendChild(back); fit(); show(); if (!dirty().length) say(ro ? 'View only' : 'Saved');
+      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); stage.appendChild(ask); stage.appendChild(lib); stage.appendChild(back); fit(); show(); if (!dirty().length) say(ro ? 'View only' : 'Saved');
     }).catch(function (e) {
       console.error('iboard open:', e); if (closed) return;
       stage.innerHTML = '<div class="ibp-load">This board could not be opened. Check your connection and try again.</div>';

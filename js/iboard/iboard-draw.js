@@ -87,7 +87,7 @@ var IBoardDraw = (function () {
     solid: function (x, f) {
       var g = f.g, bare = f.n === 0, last = f.s.length - 1, H = (last ? f.s[last] : 0) * f.z, top = f.y - H / 2, low = f.y + H / 2, thin = Math.max(2, f.w * 0.6);
       var rb = (g === 'cone' && f.v ? 0 : f.s[0]) * f.z, rt = (g === 'cylinder' ? f.s[0] : g === 'frustum' ? f.s[1] : g === 'cone' && f.v ? f.s[0] : 0) * f.z;
-      function name(i, letter) { return bare ? letter : unit(f, f.s[i]); }
+      function name(i, letter) { return f.q ? '' : bare ? letter : unit(f, f.s[i]); /* q: a small preview, no letters */ }
       function half(y, r, from, to, dash) { x.beginPath(); x.ellipse(f.x, y, r, r * 0.28, 0, from, to); if (dash) x.setLineDash([9, 9]); x.stroke(); x.setLineDash([]); }
       ink(x, f);
       if (g === 'sphere') { x.beginPath(); x.arc(f.x, f.y, rb, 0, 7); wash(x, f, 0.1); x.stroke(); x.lineWidth = thin; half(f.y, rb, 0, Math.PI); half(f.y, rb, Math.PI, 2 * Math.PI, 1); path(x, [f.x, f.y, f.x + rb, f.y]); x.stroke(); label(x, name(0, 'r'), f.x + rb / 2, f.y - 22, 28, DARK); return; }

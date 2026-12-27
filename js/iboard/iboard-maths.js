@@ -771,11 +771,68 @@ var IBoardMaths = (function () {
     }
     return f ? Object.assign(f, pen(o)) : null;
   }
+  /* The lines of a figure, for measuring how close a drawing is to it. */
+  function skeleton(f) {
+    if (f.k !== 'solid') return outline(f).map(pairs);
+    var z = f.z, n = f.s.length, H = (n > 1 ? f.s[n - 1] : 0) * z, t = f.y - H / 2, b = f.y + H / 2, full = 2 * Math.PI, rb = (f.v ? 0 : f.s[0]) * z, rt = (f.g === 'cylinder' || f.v ? f.s[0] : f.g === 'frustum' ? f.s[1] : 0) * z;
+    if (f.g === 'sphere') return [oval(f.x, f.y, rb, rb, 0, full, 32), oval(f.x, f.y, rb, rb * 0.28, 0, Math.PI, 12)];
+    return [[[f.x - rt, t], [f.x - rb, b]], [[f.x + rt, t], [f.x + rb, b]]].concat(rt ? [oval(f.x, t, rt, rt * 0.28, 0, full, 20)] : [], rb ? [oval(f.x, b, rb, rb * 0.28, 0, Math.PI, 12)] : []);
+  }
+  /* The shapes a drawing is closest to when read() is not sure, for the teacher to choose from.
+     -> up to four [{ name, f: figure over the drawing }], the closest first, or none when it looks like nothing we have. */
+  function suggest(strokes, o) {
+    var Q = strokes.map(pairs).filter(function (q) { return q.length > 1; }); if (!Q.length || Q.length > 14) return [];
+    var z = size([].concat.apply([], Q)), D = z.D; if (D < 140 || Math.min(z.w, z.h) < 0.15 * D) return [];
+    if (Q.reduce(function (t, q) { return t + meant(q); }, 0) > 9 * D || Q.length > 3 && Q.filter(function (q) { return size(q).D > 0.3 * D; }).length < 2 || Q.length > 4 && !Q.some(function (q) { return size(q).D > 0.6 * D; })) return []; /* scribble or writing */
+    var cx = (z.b[0] + z.b[2]) / 2, cy = (z.b[1] + z.b[3]) / 2, best = {};
+    function flip(p) { return [p[1], p[0]]; }
+    /* A solid lying on its side is measured lying down, then offered standing up. */
+    [0, 1].forEach(function (lying) {
+      var w = lying ? z.h : z.w, h = lying ? z.w : z.h, x = lying ? cy : cx, y = lying ? cx : cy, parts = Q.map(function (q) { return spread(lying ? q.map(flip) : q, D / 24); }), pts = [].concat.apply([], parts), all = [];
+      function add(name, f) { all.push([name, f]); }
+      function poly(name, g, q) { add(name, { k: 'poly', g: g, p: q.reduce(function (a, v) { return a.concat(x + v[0] * w / 2, y + v[1] * h / 2); }, []) }); }
+      function solid(g, rad, H, more) { if (H < 0.2 * D) return; var m = Math.max(rad[0], rad[1] || 0, H); add({ cylinder: 'Cylinder', cone: 'Cone', frustum: 'Frustum' }[g], Object.assign({ k: 'solid', g: g, x: x, y: y, z: m, s: rad.concat(H).map(function (v) { return v / m; }), n: 0, u: '' }, more)); }
+      var R = w / 2;
+      solid('cylinder', [R], h - 0.56 * R); solid('cone', [R], h - 0.28 * R); solid('cone', [R], h - 0.28 * R, { v: 1 });
+      [0.4, 0.65].forEach(function (k) { var H = h - 0.28 * R * (1 + k); solid('frustum', [R, R * k], H); solid('frustum', [R * k, R], H); });
+      if (!lying) {
+        var S = (w + h) / 2, near1 = Math.max(w, h) < 1.5 * Math.min(w, h);
+        if (near1) { add('Circle', { k: 'ellipse', x: x, y: y, rx: S / 2, ry: S / 2 }); add('Square', { k: 'poly', g: 'square', p: quad(x, y, S, S, 0) }); add('Sphere', { k: 'solid', g: 'sphere', x: x, y: y, z: S / 2, s: [1], n: 0, u: '' });
+          [5, 6].forEach(function (n) { [0, Math.PI / n].forEach(function (t0) { var p = []; for (var i = 0; i < n; i++) p.push(x + S / 2 * Math.cos(t0 - Math.PI / 2 + i * 2 * Math.PI / n), y + S / 2 * Math.sin(t0 - Math.PI / 2 + i * 2 * Math.PI / n)); add(n === 5 ? 'Pentagon' : 'Hexagon', { k: 'poly', g: 'ngon', p: p }); }); }); }
+        else add('Oval', { k: 'ellipse', x: x, y: y, rx: w / 2, ry: h / 2 });
+        poly('Rectangle', 'rect', [[-1, 1], [1, 1], [1, -1], [-1, -1]]);
+        [-1, 1].forEach(function (k) {
+          poly('Triangle', 'tri', [[-1, k], [1, k], [0, -k]]); poly('Trapezium', 'quad', [[-1, k], [1, k], [0.5, -k], [-0.5, -k]]); poly('Kite', 'quad', [[0, k], [1, 0.35 * k], [0, -k], [-1, 0.35 * k]]); poly('Parallelogram', 'quad', [[-1, k], [0.5, k], [1, -k], [-0.5, -k]]);
+          [-1, 1].forEach(function (c) { poly('Right-angled triangle', 'tri', [[-1, k], [1, k], [c, -k]]); });
+        });
+        poly('Rhombus', 'quad', [[0, -1], [1, 0], [0, 1], [-1, 0]]);
+        [[1, 1, 1], [2, 1, 1], [1, 1, 2]].forEach(function (d, i) { [0.6, -0.6].forEach(function (a) { add(i ? 'Box' : 'Cube', fitBox({ k: 'box', x: x, y: y, z: 1, d: d, a: a, e: 0.38, n: 0, u: '' }, w, h)); }); });
+      }
+      all.forEach(function (c) {
+        var lines = skeleton(c[1]), need = [].concat.apply([], lines.map(function (l) { return spread(l, D / 14); }));
+        function mean(a, b) { return a.reduce(function (t, p) { return t + toLines(p, b); }, 0) / a.length / D; }
+        var miss = mean(pts, lines) + mean(need, parts) + (lying ? 0.01 : 0) + (c[1].g === 'frustum' ? 0.008 : 0) + (c[1].k === 'box' && Q.length < 3 ? 0.05 : c[1].k === 'solid' && Q.length < 2 ? 0.02 : 0), had = best[c[0]];
+        if (!had || miss < had.miss) { var f = c[1]; if (lying) f = Object.assign({}, f, { x: f.y, y: f.x }); best[c[0]] = { name: c[0], miss: miss, f: f }; }
+      });
+    });
+    var list = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return a.miss - b.miss; });
+    return list.filter(function (c) { return c.miss < 0.092 && c.miss < 2.2 * list[0].miss + 0.02; }).slice(0, 4).map(function (c) {
+      var f = Object.assign(c.f, pen(o)), b = bounds(f), k = Math.min(1, (PH - 60) / (b[3] - b[1])); if (k < 1 && f.z) { f.z *= k; b = bounds(f); }
+      return { name: c.name, f: move(f, Math.max(20 - b[0], Math.min(PW - 20 - b[2], 0)), Math.max(20 - b[1], Math.min(PH - 20 - b[3], 0))) };
+    });
+  }
+  /* The strokes joined to stroke i, near enough to be one drawing. */
+  function joined(strokes, i) {
+    var B = strokes.map(function (p) { return bounds({ p: p }); }), heap = [i];
+    for (var k = 0; k < heap.length; k++) strokes.forEach(function (_, j) { if (heap.indexOf(j) === -1 && beside(B[heap[k]], B[j])) heap.push(j); });
+    return heap.sort(function (a, b) { return a - b; });
+  }
+  function beside(a, b) { var g = 0.12 * Math.max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1]) + 6; return a[0] - g < b[2] && b[0] - g < a[2] && a[1] - g < b[3] && b[1] - g < a[3]; }
   /* Everything drawn lately, sorted into figures. strokes: [[x, y, ...], ...] in the order drawn; fresh(i) is true for
      strokes not read yet. -> [{ f: figure, used: [stroke numbers] }]. One drawing never stops another from being read. */
   function sort(strokes, fresh, o) {
     var B = strokes.map(function (p) { return bounds({ p: p }); }), all = strokes.map(function (_, i) { return i; }), out = [], seen = {};
-    function touch(a, b) { var g = 0.12 * Math.max(B[a][2] - B[a][0], B[a][3] - B[a][1], B[b][2] - B[b][0], B[b][3] - B[b][1]) + 6; return B[a][0] - g < B[b][2] && B[b][0] - g < B[a][2] && B[a][1] - g < B[b][3] && B[b][1] - g < B[a][3]; }
+    function touch(a, b) { return beside(B[a], B[b]); }
     function get(list) { return read(list.map(function (i) { return strokes[i]; }), o); }
     all.forEach(function (i) {
       if (seen[i]) return; var heap = [i]; seen[i] = 1;
@@ -821,6 +878,6 @@ var IBoardMaths = (function () {
   }
 
   return { fmt: fmt, parse: parse, polyText: polyText, key: key, working: working, view: view, step: step, values: values, through: through, write: write, sizes: sizes, command: command, resize: resize, outline: outline, sizeText: sizeText, facts: facts, isRight: isRight,
-    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, dot: dot, sheetFor: sheetFor, sheets: sheets, grid: grid, lay: lay, name: name, valid: valid };
+    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, suggest: suggest, joined: joined, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, dot: dot, sheetFor: sheetFor, sheets: sheets, grid: grid, lay: lay, name: name, valid: valid };
 })();
 if (typeof module !== 'undefined') module.exports = IBoardMaths;

@@ -1,3 +1,10 @@
+# iBoard: "Did you mean?" for shapes the smart pen cannot read (2026-12-27)
+
+- When a smart pen drawing matches nothing for certain, a small box beside it offers up to four of the closest shapes, each with a picture. Press one to use it, press the cross to keep the drawing, or just carry on drawing.
+- It also helps with an unfinished cylinder and with solids drawn on their side, which are placed standing up. New here: trapezium, parallelogram, rhombus and kite.
+- Handwriting, scribbles and small marks do not bring it up.
+- Files: `js/iboard/iboard-maths.js` (`suggest`), `iboard-page.js`, `iboard-draw.js` (all iBoard scripts `?v=5`), `functions/test/iboard-maths.test.js`. Deploy: hosting only.
+
 # iBoard: cylinders, cones, frustums and spheres with the smart pen (2026-12-27)
 
 - The smart pen now turns a rough cylinder, cone (either way up), frustum or sphere into the perfect figure. Hand-drawn cylinders used to become boxes.
