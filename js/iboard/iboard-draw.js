@@ -83,16 +83,22 @@ var IBoardDraw = (function () {
       });
       x.strokeStyle = 'rgba(36,95,90,.38)'; x.lineWidth = 1.4; x.beginPath(); a = f.x; L.w.concat(0).forEach(function (w) { x.moveTo(a, f.y); x.lineTo(a, f.y + H); a += w; }); for (r = 0; r <= f.t.length; r++) { x.moveTo(f.x, f.y + L.h * r); x.lineTo(f.x + W, f.y + L.h * r); } x.stroke();
     },
+    /* Two round ends and two sides: an end of no width is the point of a cone. */
     solid: function (x, f) {
-      var r = f.s[0] * f.z, e = r * 0.28, H = (f.s[1] || 0) * f.z, top = f.y - H / 2, low = f.y + H / 2, thin = Math.max(2, f.w * 0.6);
-      function half(y, from, to, dash) { x.beginPath(); x.ellipse(f.x, y, r, e, 0, from, to); if (dash) x.setLineDash([9, 9]); x.stroke(); x.setLineDash([]); }
+      var g = f.g, bare = f.n === 0, last = f.s.length - 1, H = (last ? f.s[last] : 0) * f.z, top = f.y - H / 2, low = f.y + H / 2, thin = Math.max(2, f.w * 0.6);
+      var rb = (g === 'cone' && f.v ? 0 : f.s[0]) * f.z, rt = (g === 'cylinder' ? f.s[0] : g === 'frustum' ? f.s[1] : g === 'cone' && f.v ? f.s[0] : 0) * f.z;
+      function name(i, letter) { return bare ? letter : unit(f, f.s[i]); }
+      function half(y, r, from, to, dash) { x.beginPath(); x.ellipse(f.x, y, r, r * 0.28, 0, from, to); if (dash) x.setLineDash([9, 9]); x.stroke(); x.setLineDash([]); }
       ink(x, f);
-      if (f.g === 'sphere') { x.beginPath(); x.arc(f.x, f.y, r, 0, 7); wash(x, f, 0.1); x.stroke(); x.lineWidth = thin; half(f.y, 0, Math.PI); half(f.y, Math.PI, 2 * Math.PI, 1); path(x, [f.x, f.y, f.x + r, f.y]); x.stroke(); label(x, unit(f, f.s[0]), f.x + r / 2, f.y - 22, 28, DARK); return; }
-      x.beginPath(); if (f.g === 'cone') { x.moveTo(f.x + r, low); x.ellipse(f.x, low, r, e, 0, 0, Math.PI); x.lineTo(f.x, top); } else { x.moveTo(f.x - r, top); x.lineTo(f.x - r, low); x.ellipse(f.x, low, r, e, 0, Math.PI, 0, true); x.lineTo(f.x + r, top); }
-      if (f.g === 'cone') x.closePath(); wash(x, f, 0.12); x.stroke(); if (f.g === 'cylinder') { x.beginPath(); x.ellipse(f.x, top, r, e, 0, 0, 7); wash(x, f, 0.06); x.stroke(); }
-      x.lineWidth = thin; half(low, Math.PI, 2 * Math.PI, 1); path(x, [f.x, low, f.x + r, low]); x.stroke();
-      if (f.g === 'cone') { x.setLineDash([9, 9]); path(x, [f.x, top, f.x, low]); x.stroke(); x.setLineDash([]); }
-      label(x, unit(f, f.s[0]), f.x + r / 2, low - 20, 28, DARK); font(x, 28); label(x, unit(f, f.s[1]), f.g === 'cone' ? f.x - 14 : f.x + r + 16, f.g === 'cone' ? f.y + H * 0.12 : f.y, 28, DARK, f.g === 'cone' ? 'right' : 'left');
+      if (g === 'sphere') { x.beginPath(); x.arc(f.x, f.y, rb, 0, 7); wash(x, f, 0.1); x.stroke(); x.lineWidth = thin; half(f.y, rb, 0, Math.PI); half(f.y, rb, Math.PI, 2 * Math.PI, 1); path(x, [f.x, f.y, f.x + rb, f.y]); x.stroke(); label(x, name(0, 'r'), f.x + rb / 2, f.y - 22, 28, DARK); return; }
+      x.beginPath(); x.moveTo(f.x - rt, top); x.lineTo(f.x - rb, low); if (rb) x.ellipse(f.x, low, rb, rb * 0.28, 0, Math.PI, 0, true); x.lineTo(f.x + rt, top);
+      wash(x, f, 0.12); x.stroke(); if (rt) { x.beginPath(); x.ellipse(f.x, top, rt, rt * 0.28, 0, 0, 7); wash(x, f, 0.06); x.stroke(); }
+      x.lineWidth = thin; if (rb) { half(low, rb, Math.PI, 2 * Math.PI, 1); path(x, [f.x, low, f.x + rb, low]); x.stroke(); }
+      if (rt && g !== 'cylinder') { path(x, [f.x, top, f.x + rt, top]); x.stroke(); }
+      if (g !== 'cylinder') { x.setLineDash([9, 9]); path(x, [f.x, top, f.x, low]); x.stroke(); x.setLineDash([]); }
+      if (rb) label(x, name(0, g === 'frustum' && rb > rt ? 'R' : 'r'), f.x + rb / 2, low - 20, 28, DARK);
+      if (rt && g !== 'cylinder') label(x, g === 'frustum' ? name(1, rt > rb ? 'R' : 'r') : name(0, 'r'), f.x + rt / 2, top - rt * 0.28 - 20, 28, DARK);
+      if (g === 'cylinder') label(x, name(1, 'h'), f.x + rb + 16, f.y, 28, DARK, 'left'); else label(x, name(last, 'h'), f.x - 14, f.y + H * (rt ? 0 : 0.12), 28, DARK, 'right');
     },
     sci: function (x, f) { IBoardScience.draw(x, f, { font: font, label: label }, typeof performance === 'undefined' ? 0 : performance.now() / 1000); },
     graph: graph

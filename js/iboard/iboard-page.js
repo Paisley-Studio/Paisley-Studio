@@ -30,7 +30,7 @@ var IBoardPage = (function () {
     '.ibp-save{font-size:.76rem;font-weight:700;color:var(--muted)}.ibp-save.bad{color:#b8362a}.ibp-load{font-weight:700;color:var(--muted)}' +
     '@media(max-width:760px){.ibp-main{flex-direction:column}.ibp-stage{place-items:start center}.ibp-fig,.ibp-fig.up{top:auto;bottom:8px}.ibp-notes{width:auto;height:34vh;border-left:0;border-top:1px solid var(--line)}.ibp-b{min-width:36px;padding:0 .45rem}.ibp-b .w{display:none}.ibp-in{flex:1 1 100%}.ibp-in input,.ibp-fig .ibp-in input{flex:1;width:auto}}';
 
-  var S = IBoardScience, SHAPES = ['3 x 6 x 4 cm', 'cube 4 cm', 'cylinder 3 x 8 cm', 'cone 3 x 4 cm', 'sphere 5 cm', 'rectangle 3 x 6', 'square 4', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', 'y = 2x + 1', 'x^2 + y^2 = 25', 'y = x^2 - 4x + 3; y = x - 1', 'x^2 + y^2 = 25; x + y = 7', 'y = sin(x)', 'y = x^3 - 4x'];
+  var S = IBoardScience, SHAPES = ['3 x 6 x 4 cm', 'cube 4 cm', 'cylinder 3 x 8 cm', 'cone 3 x 4 cm', 'frustum 6 x 3 x 8 cm', 'sphere 5 cm', 'rectangle 3 x 6', 'square 4', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', 'y = 2x + 1', 'x^2 + y^2 = 25', 'y = x^2 - 4x + 3; y = x - 1', 'x^2 + y^2 = 25; x + y = 7', 'y = sin(x)', 'y = x^3 - 4x'];
   var EXAMPLES = ['y = x^2 - 4x + 3; y = x - 1', 'H2 + O2 -> H2O', 'moles in 36 g of H2O', 'human body', 'digestive system', 'electric motor', 'pinhole camera 30, 15, 10', 'copper sulfate', 'ohms law V=12 R=6', 'mean 3 5 7 7 9', 'series 6V 2 4', 'atom Na', 'CO2', 'plant cell', '3 x 6 x 4 cm', 'cube 5', 'rectangle 3 x 6', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', '(-1, 0) (0, -3) (3, 0)'];
   function drawPaper(x, kind) {
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
@@ -305,14 +305,14 @@ var IBoardPage = (function () {
       if (ro) return;
       var f = sel; fig.hidden = !f; if (!f) { fig.innerHTML = ''; return; }
       var b = M.bounds(f), can = f.k === 'graph' || f.k === 'box' || (f.k === 'poly' && f.g !== 'quad' && f.g !== 'ngon') || (f.k === 'ellipse' && f.rx === f.ry) || f.k === 'solid' || (f.k === 'sci' && !!S.info(f).hint), sci = f.k === 'sci' && S.info(f), ways = M.facts(f).length || f.k === 'graph';
-      var hint = f.k === 'graph' ? 'Equation' : f.k === 'box' ? '3 x 6 x 4 cm' : sci ? sci.hint : f.k === 'solid' ? (f.g === 'sphere' ? 'Radius' : 'Radius x height') : f.k === 'ellipse' ? 'Radius' : f.g === 'tri' ? 'Sides: 3 4 5' : '3 x 6 cm';
+      var hint = f.k === 'graph' ? 'Equation' : f.k === 'box' ? '3 x 6 x 4 cm' : sci ? sci.hint : f.k === 'solid' ? (f.g === 'sphere' ? 'Radius' : f.g === 'frustum' ? 'Bottom radius x top radius x height' : 'Radius x height') : f.k === 'ellipse' ? 'Radius' : f.g === 'tri' ? 'Sides: 3 4 5' : '3 x 6 cm';
       fig.classList.toggle('up', (b[1] + b[3]) / 2 > H * 0.55);
       fig.innerHTML = '<b>' + M.name(f) + '</b>' + (can ? '<form class="ibp-in" data-fit><input type="text" maxlength="400" autocomplete="off" spellcheck="false" aria-label="' + hint + '" placeholder="' + hint + '" value="' + esc(M.sizeText(f)) + '"><button class="ibp-b">Set</button></form>' : '') +
         (ways ? '<button type="button" class="ibp-b" data-f="work"><i class="fas fa-list-ol" aria-hidden="true"></i> ' + (sci && !sci.hint ? 'Key facts' : 'Working') + '</button>' : '') +
         (sci && sci.run ? '<button type="button" class="ibp-b" data-f="run" aria-pressed="' + !!f.r + '"><i class="fas ' + (f.r ? 'fa-pause' : 'fa-play') + '" aria-hidden="true"></i> ' + (f.r ? 'Stop' : sci.run) + '</button>' : '') + (sci && sci.names ? '<button type="button" class="ibp-b" data-f="names" aria-pressed="' + !!f.l + '">Labels</button>' : '') + (sci && sci.quarter ? B('', 'fa-rotate-right', 'Turn', ' data-f="turn"') : '') +
         (sci && sci.flip ? sci.flip.map(function (p) { return '<button type="button" class="ibp-b" data-f="flip" data-k="' + p[0] + '" aria-pressed="' + !!f[p[0]] + '"><i class="fas fa-right-left" aria-hidden="true"></i> ' + p[1] + '</button>'; }).join('') : '') +
         (f.k === 'graph' && sheets(f).length ? '<button type="button" class="ibp-b" data-f="table"><i class="fas fa-table" aria-hidden="true"></i> x and y table</button>' : '') + (f.k === 'graph' ? '<button type="button" class="ibp-b" data-f="points" aria-pressed="' + !!f.m + '">Key points</button>' + B('', 'fa-magnifying-glass-plus', 'Zoom in', ' data-f="in"') + B('', 'fa-magnifying-glass-minus', 'Zoom out', ' data-f="out"') : '') +
-        B('', 'fa-copy', 'Make a copy', ' data-f="copy"') + B('', 'fa-trash-can', 'Delete this figure', ' data-f="del"') + '<p role="alert"></p>';
+        (f.k === 'solid' && (f.g === 'cone' || f.g === 'frustum') ? B('', 'fa-arrows-up-down', 'Turn it upside down', ' data-f="over"') : '') + B('', 'fa-copy', 'Make a copy', ' data-f="copy"') + B('', 'fa-trash-can', 'Delete this figure', ' data-f="del"') + '<p role="alert"></p>';
     }
     /* The working or the facts beside a figure, made smaller if it is long. */
     /* The facts go beside a diagram that has the page to itself, which shrinks only as far as it must. */
@@ -407,6 +407,7 @@ var IBoardPage = (function () {
       var f = sel, dark = COLOURS[0][0]; if (!f) return;
       if (a === 'work') explain(f);
       if (a === 'run') change(f, Object.assign({}, f, { r: f.r ? 0 : 1 }));
+      if (a === 'over') change(f, Object.assign({}, f, f.g === 'cone' ? { v: f.v ? 0 : 1 } : { s: [f.s[1], f.s[0], f.s[2]] }));
       if (a === 'names') change(f, Object.assign({}, f, { l: f.l ? 0 : 1 }));
       if (a === 'turn') change(f, Object.assign({}, f, { q: ((f.q || 0) + 1) % 4 }));
       if (a === 'flip') { var o = {}; o[key] = f[key] ? 0 : 1; change(f, Object.assign({}, f, o)); }

@@ -1,3 +1,11 @@
+# iBoard: cylinders, cones, frustums and spheres with the smart pen (2026-12-27)
+
+- The smart pen now turns a rough cylinder, cone (either way up), frustum or sphere into the perfect figure. Hand-drawn cylinders used to become boxes.
+- A drawn solid shows r, R and h. Type its sizes to see them on the figure, and press **Working** for the volume, slant height and surface area. Before sizes are typed, Working shows the formulas.
+- New figure by typing: `frustum 6 x 3 x 8 cm` (bottom radius, top radius, height). Its working is the whole cone less the cone cut off.
+- Cones and frustums have a button that turns them upside down.
+- Files: `js/iboard/iboard-maths.js`, `iboard-draw.js`, `iboard-page.js` (all iBoard scripts `?v=4`), `functions/test/iboard-maths.test.js`. Deploy: hosting only.
+
 # My Timetable for self-led students (2026-12-27)
 
 - New tab, **My Timetable**. The student chooses **Paisley plans** or **I plan** and can switch at any time.

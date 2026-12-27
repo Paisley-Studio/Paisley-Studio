@@ -6,7 +6,8 @@
      poly     p [x, y, ...], g        tri | rect | square | quad      s: the length written on each side
      box      x, y, z px per unit, d [length, width, height], a turn, e tilt        n: 1 once sizes are given
      graph    x, y, gw, gh, q the equation, v [xmin, xmax, ymin, ymax], m key points shown
-     solid    x, y, z px per unit, g cylinder | cone | sphere, s [radius, height]
+     solid    x, y, z px per unit, g cylinder | cone | sphere | frustum, s [radius, height], frustum [bottom radius, top radius, height]
+              v: 1 a cone standing on its point        n: 0 drawn by hand, no sizes given yet
      sci      a science diagram: see iboard-science.js
      text     x, y, z letter size, t [lines]
      table    x, y, z, t [[x values], [y values]]
@@ -378,7 +379,9 @@ var IBoardMaths = (function () {
   function make(kind, n, u, o) {
     var S = o.size || 360, f = pen(o), k;
     if (kind === 'box') return fitBox(Object.assign(f, { k: 'box', x: o.x, y: o.y, z: 1, d: n.slice(), a: 0.6, e: 0.38, n: 1, u: u }), S * 1.15, S);
-    if (kind === 'cylinder' || kind === 'cone' || kind === 'sphere') { var hi = kind === 'sphere' ? 2 * n[0] : n[1] + 0.56 * n[0]; return Object.assign(f, { k: 'solid', g: kind, x: o.x, y: o.y, z: Math.min(S / hi, S * 1.1 / (2 * n[0])), s: n.slice(), u: u }); }
+    if (kind === 'cylinder' || kind === 'cone' || kind === 'sphere' || kind === 'frustum') {
+      if (kind === 'frustum' && n[0] === n[1]) throw new Error('The two radii of a frustum are different. For equal ones, type cylinder ' + n[0] + ' x ' + n[2] + '.');
+      var wide = kind === 'frustum' ? Math.max(n[0], n[1]) : n[0], hi = kind === 'sphere' ? 2 * wide : n[n.length - 1] + 0.56 * wide; return Object.assign(f, { k: 'solid', g: kind, x: o.x, y: o.y, z: Math.min(S / hi, S * 1.1 / (2 * wide)), s: n.slice(), u: u }); }
     if (kind === 'circle') return Object.assign(f, { k: 'ellipse', x: o.x, y: o.y, rx: S / 2, ry: S / 2, s: [n[0]], u: u });
     if (kind === 'rect') { k = Math.min(S * 1.3 / n[0], S / n[1]); return Object.assign(f, { k: 'poly', g: n[0] === n[1] ? 'square' : 'rect', p: quad(o.x, o.y, n[0] * k, n[1] * k, 0), s: [n[0], n[1]], u: u }); }
     if (kind === 'tri') {
@@ -398,13 +401,14 @@ var IBoardMaths = (function () {
   /* One line of typing to a figure. Throws an Error that says what to type instead. */
   function command(text, o) {
     var lab = typeof IBoardScience !== 'undefined' && IBoardScience.command(text, o); if (lab) return lab;
-    var s = clean(text).trim(), m = s.match(/^(cube|cuboid|box|square|rectangle|circle|triangle|cylinder|cone|sphere)\b[\s:]*(.*)$/), z;
+    var s = clean(text).trim(), m = s.match(/^(cube|cuboid|box|square|rectangle|circle|triangle|cylinder|cone|sphere|frustum)\b[\s:]*(.*)$/), z;
     if (!s) throw new Error('Type sizes like 3 x 6 x 4, or an equation like y = x^2 - 2x - 3.');
     if (m) {
       z = sizes(m[2]); var w = m[1], n = z ? z.n : [], one = n.length === 1;
       if (w === 'circle') { if (!one) throw new Error('Type the radius, such as circle 5.'); return make('circle', n, z.u, o); }
       if (w === 'sphere') { if (!one) throw new Error('Type the radius, such as sphere 5.'); return make(w, n, z.u, o); }
       if (w === 'cylinder' || w === 'cone') { if (n.length !== 2) throw new Error('Type the radius and the height, such as ' + w + ' 3 x 8.'); return make(w, n, z.u, o); }
+      if (w === 'frustum') { if (n.length !== 3) throw new Error('Type the bottom radius, the top radius and the height, such as frustum 6 x 3 x 8.'); return make(w, n, z.u, o); }
       if (w === 'square') { if (!one && !(n.length === 2 && n[0] === n[1])) throw new Error('A square needs one size, such as square 4.'); return make('rect', [n[0], n[0]], z.u, o); }
       if (w === 'rectangle') { if (n.length !== 2) throw new Error('A rectangle needs two sizes, such as rectangle 3 x 6.'); return make('rect', n, z.u, o); }
       if (w === 'triangle') { if (n.length !== 3) throw new Error('Type the three sides, such as triangle 3 4 5.'); return make('tri', n, z.u, o); }
@@ -426,14 +430,14 @@ var IBoardMaths = (function () {
     if (f.k === 'graph') { var g = graph(POINTS.test(clean(text).trim()) ? write(through(text)) : text, { c: f.c, w: f.w, x: 0, y: 0 }); g.x = f.x; g.y = f.y; g.gw = f.gw; g.gh = f.gh; g.m = f.m; return g; }
     var z = sizes(text), b = bounds(f), o = { c: f.c, w: f.w, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, size: Math.max(120, b[3] - b[1], (b[2] - b[0]) / 1.3) }, n = z ? z.n : [], r;
     if (f.k === 'box') { if (n.length === 1) n = [n[0], n[0], n[0]]; if (n.length !== 3) throw new Error(NEED); r = make('box', n, z.u, o); r.a = f.a; r.e = f.e; return fitBox(r, o.size * 1.15, o.size); }
-    if (f.k === 'solid') { if (n.length !== f.s.length) throw new Error(f.g === 'sphere' ? 'Type the radius, such as 5 cm.' : 'Type the radius and the height, such as 3 x 8.'); return make(f.g, n, z.u, o); }
+    if (f.k === 'solid') { if (n.length !== f.s.length) throw new Error(f.g === 'sphere' ? 'Type the radius, such as 5 cm.' : f.g === 'frustum' ? 'Type the bottom radius, the top radius and the height, such as 6 x 3 x 8.' : 'Type the radius and the height, such as 3 x 8.'); r = make(f.g, n, z.u, o); if (f.v) r.v = 1; return r; }
     if (f.k === 'ellipse') { if (n.length !== 1) throw new Error('Type the radius, such as 5 cm.'); return make('circle', n, z.u, o); }
     if (f.g === 'tri') { if (n.length !== 3) throw new Error('Type the three sides, such as 3 4 5.'); return make('tri', n, z.u, o); }
     if (n.length === 1) n = [n[0], n[0]];
     if (n.length !== 2) throw new Error('Type two sizes, such as 3 x 6.');
     return make('rect', n, z.u, o);
   }
-  function sizeText(f) { if (f.k === 'graph') return f.q; if (f.k === 'sci') return f.o || ''; var u = f.u ? ' ' + f.u : ''; if (f.k === 'box') return f.n ? f.d.join(' x ') + u : ''; if (!f.s) return ''; return (f.k === 'ellipse' ? String(f.s[0]) : f.g === 'tri' ? f.s.join(', ') : f.s.join(' x ')) + u; }
+  function sizeText(f) { if (f.k === 'graph') return f.q; if (f.k === 'sci') return f.o || ''; var u = f.u ? ' ' + f.u : ''; if (f.k === 'box') return f.n ? f.d.join(' x ') + u : ''; if (!f.s || f.n === 0) return ''; return (f.k === 'ellipse' ? String(f.s[0]) : f.g === 'tri' ? f.s.join(', ') : f.s.join(' x ')) + u; }
   function facts(f) {
     if (f.k === 'sci') return IBoardScience.facts(f);
     var u = f.u ? ' ' + f.u : '', u2 = u && u + '\u00b2', u3 = u && u + '\u00b3', X = ' \u00d7 ', s = f.s;
@@ -441,6 +445,24 @@ var IBoardMaths = (function () {
     if (!s) return [];
     if (f.k === 'solid') {
       var R2 = s[0], H = s[1], r2 = fmt(R2) + '\u00b2', PI = '\u03c0';
+      if (f.n === 0) return {
+        sphere: ['Volume = 4/3 \u00d7 \u03c0r\u00b3', 'Surface area = 4\u03c0r\u00b2'],
+        cylinder: ['Volume = \u03c0r\u00b2h', 'Surface area = 2\u03c0r\u00b2 + 2\u03c0rh'],
+        cone: ['Volume = 1/3 \u00d7 \u03c0r\u00b2h', 'Slant height l = \u221a(r\u00b2 + h\u00b2)', 'Surface area = \u03c0r\u00b2 + \u03c0rl'],
+        frustum: ['Volume = 1/3 \u00d7 \u03c0h(R\u00b2 + Rr + r\u00b2)', 'Slant height l = \u221a((R \u2212 r)\u00b2 + h\u00b2)', 'Surface area = \u03c0(R\u00b2 + r\u00b2) + \u03c0l(R + r)']
+      }[f.g].concat('Type the sizes to work it out.');
+      if (f.g === 'frustum') {
+        /* the way it is taught: the whole cone, less the small cone that was cut off */
+        var A = Math.max(s[0], s[1]), B = Math.min(s[0], s[1]), T = s[2], all = T * A / (A - B), cut = all - T, slant = Math.sqrt((A - B) * (A - B) + T * T), third = '1/3' + X + PI + X;
+        return ['Height of the whole cone = ' + fmt(T) + X + fmt(A) + ' \u00f7 (' + fmt(A) + ' \u2212 ' + fmt(B) + ') ' + eqs(all) + u,
+          'Height of the cone cut off = ' + fmt(all) + ' \u2212 ' + fmt(T) + ' ' + eqs(cut) + u,
+          'Whole cone = ' + third + fmt(A) + '\u00b2' + X + fmt(all) + ' ' + eqs(Math.PI * A * A * all / 3) + u3,
+          'Cone cut off = ' + third + fmt(B) + '\u00b2' + X + fmt(cut) + ' ' + eqs(Math.PI * B * B * cut / 3) + u3,
+          'Volume of the frustum = whole cone \u2212 cone cut off ' + eqs(Math.PI * T * (A * A + A * B + B * B) / 3) + u3,
+          'Check: 1/3 \u00d7 \u03c0h(R\u00b2 + Rr + r\u00b2) gives the same.',
+          'Slant height = \u221a((' + fmt(A) + ' \u2212 ' + fmt(B) + ')\u00b2 + ' + fmt(T) + '\u00b2) ' + eqs(slant) + u,
+          'Surface area = \u03c0(R\u00b2 + r\u00b2) + \u03c0l(R + r) ' + eqs(Math.PI * (A * A + B * B + slant * (A + B))) + u2];
+      }
       if (f.g === 'sphere') return ['Volume = 4/3' + X + PI + X + fmt(R2) + '\u00b3 ' + eqs(4 / 3 * Math.PI * R2 * R2 * R2) + u3, 'Surface area = 4' + X + PI + X + r2 + ' ' + eqs(4 * Math.PI * R2 * R2) + u2];
       if (f.g === 'cylinder') return ['Volume = ' + PI + X + r2 + X + fmt(H) + ' ' + eqs(Math.PI * R2 * R2 * H) + u3, 'Surface area = 2' + PI + 'r\u00b2 + 2' + PI + 'rh ' + eqs(2 * Math.PI * R2 * (R2 + H)) + u2];
       var sl = Math.sqrt(R2 * R2 + H * H);
@@ -461,7 +483,7 @@ var IBoardMaths = (function () {
     if (f.k === 'sci') { var q = IBoardScience.size(f); return [f.x, f.y, f.x + q[0], f.y + q[1]]; }
     var p = f.p, i, b;
     if (p) { b = [1e9, 1e9, -1e9, -1e9]; for (i = 0; i < p.length; i += 2) { b[0] = Math.min(b[0], p[i]); b[1] = Math.min(b[1], p[i + 1]); b[2] = Math.max(b[2], p[i]); b[3] = Math.max(b[3], p[i + 1]); } return b; }
-    if (f.k === 'solid') { var sw = f.s[0] * f.z, sh = f.g === 'sphere' ? sw : (f.s[1] + 0.56 * f.s[0]) * f.z / 2; return [f.x - sw, f.y - sh, f.x + sw, f.y + sh]; }
+    if (f.k === 'solid') { var fat = f.g === 'frustum' ? Math.max(f.s[0], f.s[1]) : f.s[0], sw = fat * f.z, sh = f.g === 'sphere' ? sw : (f.s[f.s.length - 1] + 0.56 * fat) * f.z / 2; return [f.x - sw, f.y - sh, f.x + sw, f.y + sh]; }
     if (f.k === 'ellipse') return [f.x - f.rx, f.y - f.ry, f.x + f.rx, f.y + f.ry];
     if (f.k === 'box') { var s = boxSpan(f); return [f.x - s[0] * f.z / 2, f.y - s[1] * f.z / 2, f.x + s[0] * f.z / 2, f.y + s[1] * f.z / 2]; }
     if (f.k === 'graph') return [f.x, f.y, f.x + f.gw, f.y + f.gh];
@@ -623,6 +645,7 @@ var IBoardMaths = (function () {
   function toBox(strokes) {
     var z = size([].concat.apply([], strokes)), fam = [];
     if (z.D < 90 || strokes.length < 2) return null; /* no box can be drawn without lifting the pen */
+    if (strokes.some(isRound) || strokes.some(isRing)) return null; /* a cylinder still being drawn */
     var S = edges(strokes, z.D);
     if (S.length < 8 || S.length > 16) return null;
     function apart(a, b) { var d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); }
@@ -647,11 +670,100 @@ var IBoardMaths = (function () {
     var m = Math.max(w, h, d), right = deep.t > Math.PI / 2; /* going up to the right */
     return fitBox({ k: 'box', x: (z.b[0] + z.b[2]) / 2, y: (z.b[1] + z.b[3]) / 2, z: 1, d: [w / m, d / m, h / m], a: right ? -0.6 : 0.6, e: 0.38, n: 0, u: '' }, z.w, z.h);
   }
+  /* Points spread evenly along a line, about `gap` apart. */
+  function spread(q, gap) {
+    var len = along(q), n = Math.max(2, Math.round(len / gap)), out = [q[0]], step = len / n, left = step;
+    for (var i = 1; i < q.length; i++) { var a = q[i - 1], d = dist(a, q[i]), go = left; while (go <= d && d) { out.push([a[0] + (q[i][0] - a[0]) * go / d, a[1] + (q[i][1] - a[1]) * go / d]); go += step; } left = go - d; }
+    return out;
+  }
+  function oval(cx, cy, rx, ry, from, to, n) { var o = []; for (var i = 0; i <= n; i++) { var t = from + (to - from) * i / n; o.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); } return o; }
+  function toLines(p, lines) { /* runs thousands of times for one drawing, so no toSeg() here */
+    var b = 1e18, px = p[0], py = p[1];
+    for (var i = 0; i < lines.length; i++) for (var l = lines[i], j = 1; j < l.length; j++) {
+      var a = l[j - 1], c = l[j], x = c[0] - a[0], y = c[1] - a[1], n = x * x + y * y, dx = px - a[0], dy = py - a[1], t = n ? (dx * x + dy * y) / n : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t; dx -= t * x; dy -= t * y; n = dx * dx + dy * dy; if (n < b) b = n;
+    }
+    return Math.sqrt(b);
+  }
+  /* A cylinder, cone, frustum or sphere, in the ways people draw them: the round ends whole or only the front half, the
+     sides one by one or in one go. One outline with two round ends is fitted to the drawing: an end of no width is the
+     point of a cone, equal ends are a cylinder. Every stroke must lie on it, and every part of it must be drawn. */
+  function toSolid(strokes) {
+    var z = size([].concat.apply([], strokes)), D = z.D, b = z.b, mid = (b[0] + b[2]) / 2;
+    if (D < 90 || strokes.length > 14 || Math.min(z.w, z.h) < 0.2 * D) return null;
+    var total = strokes.reduce(function (t, q) { return t + along(q); }, 0); if (total < 2 * D || total > 9 * D) return null;
+    if (strokes.length > 1 && strokes.filter(function (q) { return size(q).D > 0.3 * D; }).length < Math.min(2, strokes.length - 1)) return null; /* writing: many small strokes */
+    if (strokes.every(toLine)) return null;
+    var ball = toBall(strokes); if (ball) return ball;
+    if (strokes.some(function (q) { var c = toClosed(q); return c && c.k === 'ellipse' && c.rx === c.ry; })) return null; /* a circle with lines on it, not a round end seen from the side */
+    var parts = strokes.map(function (q) { return spread(q, D / 22); }), pts = [].concat.apply([], parts);
+    /* v: middle of the top, middle of the bottom, top radius, bottom radius, top, bottom, how open the ends look */
+    function shape(v) {
+      var et = v[2] * v[6], eb = v[3] * v[6];
+      return { top: oval(v[0], v[4], v[2], et, 0, 2 * Math.PI, 16), low: oval(v[1], v[5], v[3], eb, 0, Math.PI, 9), back: oval(v[1], v[5], v[3], eb, Math.PI, 2 * Math.PI, 9), a: spread([[v[0] - v[2], v[4]], [v[1] - v[3], v[5]]], D / 9), b: spread([[v[0] + v[2], v[4]], [v[1] + v[3], v[5]]], D / 9) };
+    }
+    function mean(a, lines) { return a.reduce(function (t, p) { return t + toLines(p, lines); }, 0) / a.length / D; }
+    function miss(v) {
+      if (v[2] < 0 || v[3] < 0 || v[5] - v[4] < 0.1 * D || v[6] < 0 || v[6] > 0.62) return 9;
+      var s = shape(v), need = s.top.concat(s.low, s.a, s.b); return mean(pts, [s.top, s.low, s.back, s.a, s.b]) + mean(need, parts);
+    }
+    var R = z.w / 2, starts = [[1, 1], [0, 1], [1, 0], [0.5, 1], [1, 0.5]].map(function (k) { var t = R * k[0], l = R * k[1], v = [mid, mid, t, l, b[1] + 0.3 * t, b[3] - 0.3 * l, 0.3]; return { v: v, m: miss(v) }; }).sort(function (a, c) { return a.m - c.m; });
+    if (starts[0].m > 0.08) return null;
+    var best = null;
+    starts.slice(0, 2).forEach(function (go) {
+      if (go.m > 0.1) return;
+      for (var step = 0.06, turn = 0; step > 0.004 && turn < 30; turn++) {
+        var was = go.m;
+        for (var i = 0; i < 7; i++) [1, -1].some(function (way) { var v = go.v.slice(); v[i] += way * step * (i === 6 ? 1 : D); var m = miss(v); if (m < go.m) { go.v = v; go.m = m; return true; } });
+        if (go.m > was - 0.0008) step /= 2;
+        if (turn === 2 && go.m > 0.055 || turn === 5 && go.m > 0.045) return; /* writing and other shapes stop here, so a busy page stays quick */
+      }
+      if (!best || go.m < best.m) best = go;
+    });
+    if (!best || best.m > 0.045) return null;
+    var v = best.v, s = shape(v), lines = [s.top, s.low, s.back, s.a, s.b], fat = Math.max(v[2], v[3]), tall = v[5] - v[4];
+    if (Math.abs(v[0] - v[1]) > 0.24 * fat || v[6] < 0.1 || v[6] > 0.59 || tall < 0.3 * fat) return null; /* leaning, or a circle with lines on it */
+    var fine = [].concat.apply([], strokes.map(function (q) { return spread(q, fat / 40); })), seen = [bow(fine, v[1], v[3], 1), bow(fine, v[0], v[2], -1)].filter(function (_, i) { return v[3 - i] > 0.2 * fat; });
+    if (seen.reduce(function (a, c) { return a + c; }, 0) / seen.length < (strokes.some(isRound) ? -1 : strokes.length > 1 && strokes.some(isRing) ? 0.06 : 0.17)) return null; /* straight ends: a triangle or a four-sided shape */
+    if (parts.some(function (q) { return mean(q, lines) > 0.035; })) return null; /* a label or another line is never swallowed */
+    var ends = [[v[2], s.top], [v[3], s.low]].filter(function (e) { return e[0] > 0.2 * fat; }).map(function (e) { return e[1]; });
+    if (ends.concat([s.a, s.b]).some(function (q) { return mean(q, parts) > 0.04; })) return null;
+    var t = v[2] / fat, l = v[3] / fat, f = { k: 'solid', x: (v[0] + v[1]) / 2, y: (v[4] + v[5]) / 2, z: Math.max(fat, tall), n: 0, u: '' }, h = tall / f.z, w = fat / f.z;
+    if (t < 0.2 || l < 0.2) { f.g = 'cone'; f.s = [w, h]; if (l < 0.2) f.v = 1; }
+    else if (Math.min(t, l) > 0.83) { f.g = 'cylinder'; f.s = [(v[2] + v[3]) / 2 / f.z, h]; }
+    else { f.g = 'frustum'; f.s = [w * l, w * t, h]; }
+    return f;
+  }
+  /* How far the lowest (way 1) or highest (way -1) edge bows out between x - r and x + r, as height over width of an oval.
+     Both sides are averaged, so a tilt does not count, and so are many narrow strips, so a shaky hand counts for little. */
+  function bow(pts, x, r, way) {
+    var low = {}; pts.forEach(function (p) { var k = Math.floor((p[0] - x) / r * 12.5); if (low[k] === undefined || p[1] * way > low[k]) low[k] = p[1] * way; });
+    function edge(from, to) { var t = 0, n = 0; for (var k = from; k <= to; k++) if (low[k] !== undefined) { t += low[k]; n++; } return n ? t / n : NaN; }
+    return (edge(-4, 3) - (edge(-12, -9) + edge(8, 11)) / 2) / r / 0.4 || 0;
+  }
+  /* A flat loop, too thin for toClosed(). An oval fills 0.79 of the box around it, a rectangle all of it. */
+  function isRing(q) {
+    var z = size(q), a = 0; q.forEach(function (p, i) { var n = q[(i + 1) % q.length]; a += (p[0] * n[1] - n[0] * p[1]) / 2; }); a = Math.abs(a) / (z.w * z.h || 1);
+    return a > 0.66 && a < 0.88 && z.w > 40 && z.h > 0.12 * z.w && z.h < 0.6 * z.w && dist(q[0], q[q.length - 1]) < 0.35 * z.w && along(q) > 1.8 * z.w;
+  }
+  function isRound(q) { var c = toClosed(q); return !!c && c.k === 'ellipse'; }
+  /* A circle with a flat ring, or half of one, across its middle. */
+  function toBall(strokes) {
+    if (strokes.length < 2 || strokes.length > 4) return null;
+    for (var i = 0; i < strokes.length; i++) {
+      var c = toClosed(strokes[i]); if (!c || c.k !== 'ellipse' || Math.max(c.rx, c.ry) > 1.25 * Math.min(c.rx, c.ry)) continue;
+      var r = (c.rx + c.ry) / 2, pts = [].concat.apply([], strokes.filter(function (_, n) { return n !== i; }).map(function (q) { return spread(q, r / 8); })), z = size(pts);
+      if (Math.abs(z.b[0] - c.x + r) > 0.2 * r || Math.abs(z.b[2] - c.x - r) > 0.2 * r || Math.abs(z.b[1] + z.b[3] - 2 * c.y) > 0.6 * r) return null;
+      for (var e = 0.12; e < 0.56; e += 0.04) if (pts.reduce(function (t, p) { return t + toLines(p, [oval(c.x, c.y, r, e * r, 0, 2 * Math.PI, 24)]); }, 0) / pts.length < 0.07 * r) return { k: 'solid', g: 'sphere', x: c.x, y: c.y, z: r, s: [1], n: 0, u: '' };
+      return null;
+    }
+    return null;
+  }
   function read(strokes, o) {
     var Q = strokes.map(pairs).filter(function (q) { return q.length > 1; }), f = null;
     if (!Q.length) return null;
-    if (Q.length === 1) f = toLine(Q[0]) || toClosed(Q[0]);
-    if (!f) f = toBox(Q);
+    if (Q.length === 1) { f = toLine(Q[0]) || toClosed(Q[0]); if (f && f.k === 'poly') f = toSolid(Q) || f; }
+    if (!f) f = toBox(Q) || toSolid(Q);
     if (!f && Q.length > 1 && Q.length < 6) { /* sides drawn one by one */
       var D = size([].concat.apply([], Q)).D, path = Q[0].slice(), rest = Q.slice(1), hit = true;
       while (rest.length && hit) hit = rest.some(function (r, i) { var e = path[path.length - 1], s = path[0], n = 0.16 * D, a = r[0], b = r[r.length - 1]; if (dist(e, a) < n) path = path.concat(r); else if (dist(e, b) < n) path = path.concat(r.slice().reverse()); else if (dist(s, b) < n) path = r.concat(path); else if (dist(s, a) < n) path = r.slice().reverse().concat(path); else return false; rest.splice(i, 1); return true; });
@@ -683,7 +795,7 @@ var IBoardMaths = (function () {
     if (f.k === 'box') return f.d[0] === f.d[1] && f.d[1] === f.d[2] ? 'Cube' : 'Box';
     if (f.k === 'ellipse') return f.rx === f.ry ? 'Circle' : 'Oval';
     if (f.k === 'poly') return { tri: 'Triangle', rect: 'Rectangle', square: 'Square', quad: 'Four-sided shape', ngon: f.p.length === 10 ? 'Pentagon' : 'Hexagon' }[f.g];
-    if (f.k === 'solid') return { cylinder: 'Cylinder', cone: 'Cone', sphere: 'Sphere' }[f.g];
+    if (f.k === 'solid') return { cylinder: 'Cylinder', cone: 'Cone', sphere: 'Sphere', frustum: 'Frustum' }[f.g];
     return { line: 'Line', graph: 'Graph', text: 'Working', table: 'Table', grid: 'Table' }[f.k];
   }
 
@@ -700,7 +812,7 @@ var IBoardMaths = (function () {
     if (f.k === 'poly') return pts(6, 12) && /^(tri|rect|square|quad|ngon)$/.test(f.g);
     if (f.k === 'ellipse') return at() && n(f.rx, 1, 5000) && n(f.ry, 1, 5000);
     if (f.k === 'box') return at() && n(f.z, 1e-6, 1e6) && Array.isArray(f.d) && f.d.length === 3 && f.d.every(function (v) { return n(v, 1e-6, 1e7); }) && n(f.a, -100, 100) && n(f.e, -2, 2);
-    if (f.k === 'solid') return at() && n(f.z, 1e-6, 1e6) && /^(cylinder|cone|sphere)$/.test(f.g) && Array.isArray(f.s) && f.s.length === (f.g === 'sphere' ? 1 : 2) && f.s.every(function (v) { return n(v, 1e-6, 1e7); });
+    if (f.k === 'solid') return at() && n(f.z, 1e-6, 1e6) && /^(cylinder|cone|sphere|frustum)$/.test(f.g) && Array.isArray(f.s) && f.s.length === ({ sphere: 1, frustum: 3 }[f.g] || 2) && f.s.every(function (v) { return n(v, 1e-6, 1e7); });
     if (f.k === 'text') return at() && n(f.z, 8, 100) && texts(f.t, 40);
     if (f.k === 'grid') return at() && n(f.z, 8, 100) && Array.isArray(f.t) && f.t.length > 0 && f.t.length <= 24 && f.t.every(function (r) { return texts(r, 10) && r.length === f.t[0].length; });
     if (f.k === 'table') return at() && n(f.z, 8, 100) && Array.isArray(f.t) && f.t.length === 2 && texts(f.t[0], 12) && texts(f.t[1], 12) && f.t[0].length === f.t[1].length;

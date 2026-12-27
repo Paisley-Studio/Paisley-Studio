@@ -123,6 +123,27 @@ test("solids", () => {
   assert.match(M.facts(M.command("cylinder 3 x 8 cm", pen))[0], /≈ 226\.195 cm³$/); assert.match(M.facts(M.command("cone 3 x 4", pen))[1], /= 5$/); assert.match(M.facts(M.command("sphere 5", pen))[0], /≈ 523\.599$/);
   assert.throws(() => M.command("cone 3", pen), /radius and the height/);
 });
+test("a frustum: sizes, working and turning over", () => {
+  const f = M.command("frustum 6 x 3 x 8 cm", pen), t = M.facts(f); assert.equal(M.name(f), "Frustum"); assert.ok(M.valid(f)); assert.equal(M.sizeText(f), "6 x 3 x 8 cm");
+  assert.match(t[0], /= 16 cm$/); assert.match(t[1], /= 8 cm$/); assert.match(t[4], /≈ 527\.788 cm³$/); assert.match(t[6], /≈ 8\.544 cm$/); assert.match(t[7], /≈ 382\.9\d+ cm²$/);
+  assert.match(M.facts(M.command("frustum 3 x 6 x 8", pen))[4], /≈ 527\.788$/, "a bucket"); assert.deepEqual(M.resize(f, "5 x 2 x 4").s, [5, 2, 4]);
+  assert.throws(() => M.command("frustum 6 x 3", pen), /bottom radius/); assert.throws(() => M.command("frustum 3 x 3 x 8", pen), /cylinder 3 x 8/); assert.equal(M.valid({ ...f, s: [6, 3] }), false);
+});
+test("cylinders, cones, frustums and spheres drawn by hand", () => {
+  const E = (y, r, a = 0, b = 6.4) => Array.from({ length: 41 }, (_, i) => [600 + r * Math.cos(a + (b - a) * i / 40), y + 0.3 * r * Math.sin(a + (b - a) * i / 40)]);
+  for (let seed = 1; seed <= 12; seed++) {
+    const h = hand(seed * 7717), at = " seed " + seed, L = (t, b) => [[600 - t, 200], [600 - b, 480]], R = (t, b) => [[600 + t, 200], [600 + b, 480]];
+    const is = (name, ...s) => { const f = M.read(s.map((q) => h(q, 4)), pen); assert.equal(f && M.name(f), name, name + at); assert.ok(M.valid(f)); assert.equal(M.sizeText(f), ""); assert.match(M.facts(f)[0], /^Volume = /); return f; };
+    const front = (r) => E(480, r, Math.PI, 0);
+    is("Cylinder", E(200, 120), L(120, 120), R(120, 120), E(480, 120)); const c = is("Cylinder", E(200, 120), L(120, 120), R(120, 120), front(120)); assert.match(M.facts(M.resize(c, "7 x 10 cm"))[0], /≈ 1539\.38 cm³$/);
+    is("Cylinder", E(200, 120), [...L(120, 120), ...front(120), ...R(120, 120).reverse()]);
+    assert.ok(!is("Cone", E(480, 130), L(0, 130), R(0, 130)).v); is("Cone", [...L(0, 130).reverse(), [730, 480]], front(130));
+    const up = is("Cone", E(200, 130), [...L(130, 0), [730, 200]]); assert.equal(up.v, 1); assert.equal(M.resize(up, "3 x 4").v, 1);
+    const f = is("Frustum", E(200, 70), L(70, 140), R(70, 140), front(140)); assert.ok(f.s[0] > f.s[1]); const b = is("Frustum", E(200, 140), L(140, 80), R(140, 80), E(480, 80)); assert.ok(b.s[0] < b.s[1]);
+    is("Sphere", Array.from({ length: 41 }, (_, i) => [600 + 130 * Math.cos(i / 6.4), 340 + 130 * Math.sin(i / 6.4)]), E(340, 130, 0, Math.PI));
+    assert.equal(M.read([E(200, 120), L(120, 120), R(120, 120)].map((q) => h(q, 4)), pen), null, "not finished" + at);
+  }
+});
 /* A hurried hand: soft corners, slow wobble, a tilt, ends that miss or overrun. */
 const hurry = (seed) => { let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, u = (a, b) => a + (b - a) * R();
   const go = (pts, closed) => { let P = pts.map((p) => p.slice()); const S = Math.hypot(Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1])) - Math.min(...P.map((p) => p[1])));
