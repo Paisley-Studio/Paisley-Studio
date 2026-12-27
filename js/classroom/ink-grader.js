@@ -1113,6 +1113,8 @@
     function gradeDialog() {
       if (S.textEd) S.textEd.commit();
       var wasGraded = data.status === 'Graded';
+      /* iBoard work comes with the marks its automatic check gave. Whoever marks it decides. */
+      var hint = opts.source && opts.source.suggest && data.grade == null ? opts.source.suggest : null;
       var ov = document.createElement('div');
       ov.className = 'cr-overlay cr-root';
       ov.style.zIndex = '500';
@@ -1120,8 +1122,9 @@
         '<div class="cr-modal" role="dialog" aria-modal="true"><div class="cr-modal-head"><h3>' + (wasGraded ? 'Update marks' : 'Grade work') + '</h3>' +
         '<button type="button" class="cr-btn sm" data-x="close"><i class="fas fa-xmark"></i></button></div>' +
         '<div class="cr-modal-body">' +
-          '<div class="cr-row2"><div class="cr-field"><label>Score</label><input type="number" id="gScore" min="0" step="any" value="' + (data.grade != null && !isNaN(Number(data.grade)) ? esc(data.grade) : '') + '"></div>' +
-          '<div class="cr-field"><label>Max score</label><input type="number" id="gMax" min="0" step="any" value="' + (data.maxScore != null ? esc(data.maxScore) : '') + '"></div></div>' +
+          '<div class="cr-row2"><div class="cr-field"><label>Score</label><input type="number" id="gScore" min="0" step="any" value="' + (data.grade != null && !isNaN(Number(data.grade)) ? esc(data.grade) : hint && hint.all ? esc(hint.got) : '') + '"></div>' +
+          '<div class="cr-field"><label>Max score</label><input type="number" id="gMax" min="0" step="any" value="' + (data.maxScore != null ? esc(data.maxScore) : hint && hint.of ? esc(hint.of) : '') + '"></div></div>' +
+          (hint && hint.of ? '<div class="cr-note" style="margin-bottom:.6rem"><i class="fas fa-list-check"></i> The automatic check gave <strong>' + esc(hint.got) + ' out of ' + esc(hint.of) + '</strong>' + (hint.all ? '. Change it if you disagree.' : '. Add the marks for the working yourself.') + '</div>' : '') +
           '<div class="cr-field"><label>Feedback</label><textarea id="gFb" rows="5" style="width:100%" placeholder="Write feedback for the student">' + esc(data.feedback || '') + '</textarea></div>' +
           '<div class="cr-note">The student and parent will be emailed and notified. A copy of the work with your ink on it is generated for download.</div>' +
         '</div>' +

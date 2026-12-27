@@ -164,5 +164,14 @@ var IBoardDraw = (function () {
   }
   /* Graphs go first: they have a white sheet of their own, and writing on them must stay on top. */
   function all(x, list, change) { [true, false].forEach(function (g) { list.forEach(function (s) { if ((s.k === 'graph') === g) { var c = change ? change(s) : s; item(x, c.s || c, c.t); } }); }); }
-  return { item: item, all: all, font: function (f) { FONT = f; } };
+  /* Every name on a diagram and the part it points to, in page units, so names can become questions. */
+  function names(f) {
+    var x = document.createElement('canvas').getContext('2d'), list = [], seen = [{}, {}], pass = 0;
+    function at(a, b) { var m = x.getTransform(); return [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]; }
+    var h = { font: font, label: function (x, t, a, b) { var k = seen[pass]; (k[t] = k[t] || []).push(at(a, b)); }, names: function (x, l) { if (!pass) l.forEach(function (n) { if (/^and /.test(n[0]) && list.length) { list[list.length - 1].t += ' ' + n[0]; return; } var a = at(n[1], n[2]), b = at(n[3], n[4]); list.push({ t: n[0], x: a[0], y: a[1], px: b[0], py: b[1] }); }); } };
+    [1, 0].forEach(function (l, i) { pass = i; x.save(); IBoardScience.draw(x, Object.assign({}, f, { l: l, r: 0 }), h, 0); x.restore(); });
+    if (!list.length) Object.keys(seen[0]).forEach(function (t) { if (/[a-z]{2}/i.test(t)) seen[0][t].slice((seen[1][t] || []).length).forEach(function (p) { list.push({ t: t, x: p[0], y: p[1] }); }); });
+    return list;
+  }
+  return { item: item, all: all, names: names, label: label, font: function (f) { FONT = f; } };
 })();

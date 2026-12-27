@@ -161,10 +161,15 @@
           ['Two equations', 'Type them with a semicolon between, or paste a whole worksheet. Each question gets a page with its graph and working.'],
           ['Diagrams', 'Dry cells, circuits, atoms, molecules, apparatus, cells and more. Press Switch on or Move to bring one to life, or Labels to hide the names.'],
           ['Formulas and particles', 'Formula cards with every symbol explained, moles and relative formula mass worked out, labelled energy levels, body systems, rays and lenses. In circuits, turn the cell around and the current turns too.'],
+          ['Circuit', 'Drag cells, lamps, switches and meters onto the board and join them with Wire. Close the switch and the lamps light if the circuit works. With this open, the smart pen reads hand-drawn symbols too.'],
+          ['Work for students', 'In a homework or lesson form, tick Paisley iBoard and press Open the iBoard. Add labels, circuits, shapes, answers or working, then press Use this board. Try it as a student shows what they will see.'],
+          ['Checking', 'Labels, circuits, shapes and typed answers are checked automatically. Switch off Students can check their own work for a test. Working is for the tutor to mark.'],
+          ['Marking', 'Press iBoard beside a hand-in to see it checked, then Mark it. The score offered is a suggestion.'],
+          ['Exams and quizzes', 'Make one on the iBoard turns board pages into an exam paper. Draw it on the iBoard makes the picture for a quiz question.'],
           ['Bigger', 'Full screen gives the whole display to the board.'],
           ['Bin', 'A deleted board waits in the Bin until it is put back or deleted for good. Switching iBoard off never deletes anything.']
         ]) +
-        note('Students have no access to iBoard. The database rules check every switch as well as the page.', 'fa-circle-info');
+        note('Students never open the teaching boards. They only have the board inside work you set. The database rules check every switch as well as the page.', 'fa-circle-info');
       } },
     { id: 'homework', icon: 'fa-book-open', title: 'Homework, classwork and marking', lead: 'From posted to marked, with reminders on the way.',
       body: function () {
@@ -355,6 +360,7 @@
           [code('parentAccounts') + ' · ' + code('parentStudentLinks'), 'Parents and which child they may see'],
           [code('classrooms/…/topics/…'), 'Lessons, assignments (+ submissions), exams (+ attempts)'],
           [code('iboards/…/pages') + ' · ' + code('iboardSettings'), 'iBoard boards and pages; who has iBoard'],
+          [code('boardKeys') + ' · ' + code('boardDrafts'), 'Right answers for iBoard work (staff only); boards students are part way through'],
           [code('timetableEntries'), 'The school timetable; registers are built from it'],
           [code('attendanceRecords') + ' · ' + code('attendanceStrikes'), 'Registers, check-ins and strikes'],
           [code('personalNotifications'), 'School bells'],

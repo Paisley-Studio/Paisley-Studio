@@ -1235,6 +1235,9 @@
         if (lesson && global.WorkTools && global.WorkTools.ideOf(lesson)) {
           m.body.insertAdjacentHTML('beforeend', '<div class="cr-note" style="margin-top:.6rem;"><i class="fas fa-code"></i> Students code this classwork in <strong>Paisley VS Code</strong>. Press Preview to see their starting code.</div>');
         }
+        if (lesson && global.WorkTools && global.WorkTools.boardOf(lesson)) {
+          m.body.insertAdjacentHTML('beforeend', '<div class="cr-note" style="margin-top:.6rem;"><i class="fas fa-chalkboard"></i> Students do this classwork on the <strong>Paisley iBoard</strong>. Press Preview to try it.</div>');
+        }
         m.foot.innerHTML = '<span class="cr-err" id="crLErr"></span>' +
           '<button type="button" class="cr-btn" data-a="cancel">Close</button>' +
           (lesson && global.WorkTools ? '<button type="button" class="cr-btn" data-a="preview" title="See it as students see it. Read-only, with downloads."><i class="fas fa-eye"></i> Preview</button>' : '') +
@@ -1823,6 +1826,9 @@
       } else if (st) {
         h += '<div class="cr-note" style="color:#1d8b57; font-weight:700;"><i class="fas fa-circle-check"></i> Submitted \u2014 awaiting grading</div>' +
           '<div style="margin-top:.6rem">' + checkBtn.replace(' style="margin-left:.5rem"', '').replace('class="cr-btn"', 'class="cr-btn primary"') + '</div>';
+      } else if (global.WorkTools && global.WorkTools.boardOf(l)) {
+        h += '<div class="cr-note" style="margin-bottom:.6rem"><i class="fas fa-chalkboard"></i> This classwork is done on the <strong>Paisley iBoard</strong>. Open your board, do the work, then hand it in.</div>' +
+          '<button type="button" class="cr-btn primary" data-a="upload-classwork"><i class="fas fa-chalkboard"></i> Open my iBoard</button>';
       } else if (global.WorkTools && global.WorkTools.ideOf(l)) {
         h += '<div class="cr-note" style="margin-bottom:.6rem"><i class="fas fa-code"></i> This classwork is done in <strong>Paisley VS Code</strong>: write your code, press Run to try it, then hand it in.</div>' +
           '<button type="button" class="cr-btn primary" data-a="upload-classwork"><i class="fas fa-code"></i> Open Paisley VS Code</button>';

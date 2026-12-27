@@ -492,7 +492,8 @@
       '<div class="cr-field"><label>Exam papers (PDF)</label>' +
         '<div class="cr-note" style="margin-bottom:.4rem">An exam can have several papers (Paper 1, Paper 2, an insert...). Parents get every paper attached.</div>' +
         '<div id="xPdfNow"></div>' +
-        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button>' +
+        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button> ' +
+        (global.WorkTools ? '<button type="button" class="cr-btn sm" data-a="ibpaper"><i class="fas fa-chalkboard"></i> Make one on the iBoard</button>' : '') +
         '<input type="file" id="xPdfIn" accept="application/pdf,.pdf" multiple style="display:none">' +
         '<div class="cr-prog" id="xProg" style="display:none"><div></div></div>' +
       '</div>' +
@@ -535,8 +536,13 @@
       });
     }
     renderPapers();
-    fileIn.onchange = async function () {
-      var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (!files.length) return;
+    var ibp = m.body.querySelector('[data-a="ibpaper"]');
+    if (ibp) ibp.onclick = function () {
+      global.WorkTools.drawFile({ title: m.body.querySelector('#xTitle').value.trim() || 'Exam paper', sub: 'Making an exam paper. Every page here is a page of the PDF.', subjectId: cls.subjectId, pdf: true })
+        .then(function (f) { if (f) takePapers([f]); }).catch(function (e) { errEl.textContent = e.message || String(e); });
+    };
+    fileIn.onchange = function () { var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (files.length) takePapers(files); };
+    async function takePapers(files) {
       for (var k = 0; k < files.length; k++) {
         var f = files[k];
         if (!/[.]pdf$/i.test(f.name) && f.type !== 'application/pdf') { errEl.textContent = f.name + ' is not a PDF file.'; return; }
@@ -1064,7 +1070,7 @@
               var subsH = S.subs[id] || {}, toMark = 0, resub = 0;
               Object.keys(subsH).forEach(function (k) { var x = subsH[k]; if (x && x.status === 'Submitted') { toMark++; if ((Array.isArray(x.history) && x.history.length) || x.gradedAt) resub++; } });
               var subBits = [isLesson ? 'Classwork' : 'Homework', it.tutorName || ''].filter(Boolean).map(function (x) { return esc(x); });
-              if (global.WorkTools && global.WorkTools.ideOf(it)) subBits.push('<i class="fas fa-code"></i> Paisley VS Code');
+              if (global.WorkTools && global.WorkTools.toolName(it)) subBits.push(global.WorkTools.toolName(it));
               return X.card({
                 title: it.title, subHtml: subBits.join(' · '), state: itemPill(it), toMark: toMark, resub: resub,
                 lead: '<span class="wx-icon"><i class="fas ' + (isLesson ? 'fa-book-open' : 'fa-clipboard-check') + '"></i></span>',
@@ -1146,6 +1152,7 @@
             '<td>' + (sub && (sub.submittedAt || sub.updatedAt) ? esc(U.fmtDateTime(sub.submittedAt || sub.updatedAt)) : '—') + '</td>' +
             '<td>' +
               (sub && sub.fileUrl ? '<a class="cr-btn sm" href="' + esc(sub.fileUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file"></i> File</a>' : '') +
+              (global.WorkTools && global.WorkTools.hasBoard(sub) ? '<button type="button" class="cr-btn sm" data-a="board" data-s="' + esc(s.id) + '" title="Open their board, already checked"><i class="fas fa-chalkboard"></i> iBoard</button>' : '') +
               (global.WorkTools && global.WorkTools.hasCode(sub) ? '<button type="button" class="cr-btn sm" data-a="code" data-s="' + esc(s.id) + '" title="Open and run the code"><i class="fas fa-code"></i> Code</button>' : '') +
               (sub && sub.gradedFileUrl ? '<a class="cr-btn sm" href="' + esc(sub.gradedFileUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Graded</a>' : '') +
               global.PaperHandIns.rowButtons(s, sub, subjectOf(it)) +
@@ -1202,6 +1209,13 @@
         }
         Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="grade-ink"]'), function (b) {
           b.onclick = function () { gradeInk(b.dataset.s, b); };
+        });
+        Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="board"]'), function (b) {
+          b.onclick = function () {
+            var sid = b.dataset.s, sub = subs[sid], stu = aud.filter(function (x) { return x.id === sid; })[0] || {};
+            var canMark = !!(sub && sub.status !== 'In progress' && !global.PaperHandIns.isPaperSub(sub) && kind !== 'exam' && global.InkGrader);
+            global.WorkTools.openBoardView({ sub: sub, item: it, studentName: stu.name || sub.studentName, onMark: canMark ? function () { gradeInk(sid); } : null });
+          };
         });
         Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="code"]'), function (b) {
           b.onclick = function () {

@@ -9,6 +9,7 @@
 
      assignments/{aid}.tools.ide = { enabled, codeFiles, codeActive }   (codeFiles = starter code, optional)
      lessons/{lid}.tools.ide     = same, for classwork
+     ….tools.board               = an iBoard task: see js/iboard/iboard-task.js
 
    ICT, Computing and Computer Science subjects (any id or name that
    reads that way, so a subject the Studio Desk creates later is caught
@@ -88,6 +89,21 @@
       return { name: String(f.name), lang: f.lang || '', content: String(f.content || '') };
     });
   }
+  /* ---------- Paisley iBoard in homework and classwork ----------
+     The board's scripts load when they are first needed, in this order. The admin and tutor pages already have them. */
+  var BOARD_V = '6', BOARD = [['IBoardMaths', 'maths'], ['IBoardScience', 'science'], ['IBoardFormulas', 'chem', 'physics', 'bio', 'formulas'], ['IBoardCore', 'core'], ['IBoardDraw', 'draw'], ['IBoardCheck', 'check'], ['IBoardPage', 'page'], ['IBoardTask', 'task']];
+  var boardP = null, HERE = (function () { try { return new URL('../iboard/', document.currentScript.src).href; } catch (e) { return '/js/iboard/'; } })();
+  function ensureBoard() {
+    if (!boardP) boardP = BOARD.reduce(function (p, b) {
+      return p.then(function () { if (global[b[0]]) return; return b.slice(1).reduce(function (q, f) { return q.then(function () { return loadScript(HERE + 'iboard-' + f + '.js?v=' + BOARD_V); }); }, Promise.resolve()); });
+    }, Promise.resolve()).then(function () { return global.IBoardTask; }).catch(function (e) { boardP = null; throw new Error('The iBoard did not load. Check your connection and try again.'); });
+    return boardP;
+  }
+  function boardOf(it) { var t = it && it.tools && it.tools.board; return t && t.enabled && Array.isArray(t.pages) && t.pages.length ? t : null; }
+  function hasBoard(sub) { return !!sub && typeof sub.board === 'string' && sub.board.length > 2; }
+  /* The right answers. Only staff can read them; a student has them only when the task lets students check themselves. */
+  function boardKey(t) { return t && t.kid ? db.collection('boardKeys').doc(t.kid).get().then(function (d) { return d.exists ? d.data().key || {} : t.key || {}; }) : Promise.resolve((t && t.key) || {}); }
+  function toolName(it) { return [boardOf(it) ? '<i class="fas fa-chalkboard"></i> Paisley iBoard' : '', ideOf(it) ? '<i class="fas fa-code"></i> Paisley VS Code' : ''].filter(Boolean).join(' &middot; '); }
   function hasCode(sub) { return !!sub && Array.isArray(sub.codeFiles) && sub.codeFiles.some(function (f) { return f && String(f.content || '').trim(); }); }
   function codeBytes(files) { try { return new Blob([JSON.stringify(files || [])]).size; } catch (e) { return JSON.stringify(files || []).length; } }
 
@@ -111,6 +127,12 @@
       '.wt-starter[hidden]{display:none}',
       '.wt-starter .sum{flex:1;min-width:200px;font-size:.8rem;color:var(--ink,#263331)}',
       '.wt-starter .sum i{color:var(--brand-deep,#245F5A);margin-right:.3rem}',
+      '.wt-tool+.wt-tool,.wt-starter+.wt-tool{margin-top:.6rem!important}',
+      '.wt-bd{border:1px solid var(--line,rgba(38,51,49,.12));border-radius:12px;overflow:hidden;background:var(--surface,#fff);margin:.3rem 0}',
+      '.wt-bd canvas{display:block;width:100%;height:auto;cursor:pointer;background:#fff}',
+      '.wt-bd .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.65rem .8rem;border-top:1px solid var(--line,rgba(38,51,49,.12))}',
+      '.wt-bd .row span{flex:1;min-width:160px;font-size:.82rem;font-weight:700;color:var(--ink,#263331)}',
+      '.wt-bd .row small{display:block;font-weight:600;color:var(--muted,#5A6E6A);margin-top:.1rem}',
       '.wt-ide{margin:.4rem 0 .2rem}',
       '.wt-ide .cl-shell{min-height:420px}',
       '.wt-ide-note{display:flex;gap:.5rem;align-items:flex-start;font-size:.78rem;color:var(--muted,#5A6E6A);margin:.4rem 0 .2rem;line-height:1.45}',
@@ -146,21 +168,45 @@
     var cur = (o.tools && o.tools.ide) || null;
     var enabled = cur ? !!cur.enabled : (o.isNew !== false && ict);
     var starter = cur && Array.isArray(cur.codeFiles) ? { codeFiles: cleanFiles(cur.codeFiles), codeActive: cur.codeActive || '' } : { codeFiles: [], codeActive: '' };
+    var board = (o.tools && o.tools.board) || null, boardOn = !!(board && board.enabled), CARD = '<label class="wt-tool' + (boardOn ? ' on' : '') + '"><input type="checkbox" data-wt="board"' + (boardOn ? ' checked' : '') + '>' +
+          '<span class="ic"><i class="fas fa-chalkboard"></i></span>' +
+          '<span class="tx"><b>Paisley iBoard</b><small>Make the work on the iBoard: diagrams to label, circuits to build, shapes to draw, working to show. Students do it on their own board and hand it in, already checked.</small></span></label>' +
+        '<div class="wt-starter" data-wt="bpanel"' + (boardOn ? '' : ' hidden') + '><div class="sum" data-wt="bsum"></div>' +
+          '<button type="button" class="cr-btn sm primary" data-wt="bmake"><i class="fas fa-chalkboard"></i> <span>Open the iBoard</span></button>' +
+          '<button type="button" class="cr-btn sm" data-wt="btry"><i class="fas fa-user-graduate"></i> Try it as a student</button></div>';
     host.innerHTML =
       '<div class="wt-tools">' +
         '<div class="wt-tools-head"><label>Tools</label>' +
           (ict ? '<span class="wt-ict"><i class="fas fa-microchip"></i> ' + esc(o.subjectName || 'ICT') + ' subject: Paisley VS Code is suggested</span>' : '') +
         '</div>' +
+        CARD +
         '<label class="wt-tool' + (enabled ? ' on' : '') + '"><input type="checkbox" data-wt="ide"' + (enabled ? ' checked' : '') + '>' +
           '<span class="ic"><i class="fas fa-code"></i></span>' +
           '<span class="tx"><b>Paisley VS Code (IDE)</b><small>Students write HTML, CSS and JavaScript, run it and hand in their code. Tutors and the Studio Desk can open it, run it and mark it.</small></span></label>' +
-        '<div class="wt-starter"' + (enabled ? '' : ' hidden') + '>' +
+        '<div class="wt-starter" data-wt="cpanel"' + (enabled ? '' : ' hidden') + '>' +
           '<div class="sum" data-wt="sum"></div>' +
           '<button type="button" class="cr-btn sm primary" data-wt="edit"><i class="fas fa-pen-to-square"></i> <span>Write starter code</span></button>' +
           '<button type="button" class="cr-btn sm" data-wt="clear"><i class="fas fa-eraser"></i> Remove</button>' +
         '</div>' +
       '</div>';
-    var box = host.querySelector('[data-wt="ide"]'), card = host.querySelector('.wt-tool'), panel = host.querySelector('.wt-starter');
+    var box = host.querySelector('[data-wt="ide"]'), card = box.closest('.wt-tool'), panel = host.querySelector('[data-wt="cpanel"]');
+    var bbox = host.querySelector('[data-wt="board"]'), bpanel = host.querySelector('[data-wt="bpanel"]');
+    function bpaint() {
+      var P = board && Array.isArray(board.pages) ? board.pages : [], n = P.reduce(function (t, p) { return t + (p.asks || []).length; }, 0);
+      host.querySelector('[data-wt="bsum"]').innerHTML = P.length ? '<i class="fas fa-circle-check"></i> <b>' + P.length + ' page' + (P.length === 1 ? '' : 's') + ', ' + n + ' question' + (n === 1 ? '' : 's') + ', ' + (board.marks || 0) + ' mark' + (board.marks === 1 ? '' : 's') + '</b>. ' + (board.check ? 'Students can check their work before handing in.' : 'Students are not told what is right until it is marked.') : '<i class="fas fa-circle-plus"></i> Nothing made yet. Open the iBoard, draw or choose a ready-made one, then press Use this board.';
+      host.querySelector('[data-wt="bmake"] span').textContent = P.length ? 'Edit the board' : 'Open the iBoard';
+      host.querySelector('[data-wt="btry"]').style.display = P.length ? '' : 'none';
+    }
+    function openMaker(b) {
+      if (b) b.disabled = true;
+      ensureBoard().then(function (T) { return T.make({ title: titleNow() || 'Board for students', subjectId: o.subjectId, value: board }); })
+        .then(function (v) { if (v) { board = v; bpaint(); } }).catch(function (e) { console.error('board maker:', e); global.PaisleyUI ? global.PaisleyUI.toast(e.message || String(e), 'error') : alert(e.message || e); }).then(function () { if (b) b.disabled = false; });
+    }
+    function titleNow() { var f = host.closest('.cr-modal-body') || document, t = f.querySelector('#crLTitle, #aTitle, input[type="text"]'); return (t && t.value.trim()) || o.title || ''; }
+    bbox.addEventListener('change', function () { bbox.closest('.wt-tool').classList.toggle('on', bbox.checked); bpanel.hidden = !bbox.checked; if (bbox.checked && !(board && board.pages && board.pages.length)) openMaker(); });
+    host.querySelector('[data-wt="bmake"]').onclick = function () { openMaker(this); };
+    host.querySelector('[data-wt="btry"]').onclick = function () { ensureBoard().then(function (T) { T.work({ title: titleNow(), subjectId: o.subjectId, task: board, preview: true }); }); };
+    bpaint();
     function paint() {
       var n = starter.codeFiles.filter(function (f) { return f.content.trim(); }).length;
       host.querySelector('[data-wt="sum"]').innerHTML = n
@@ -177,7 +223,9 @@
     paint();
     return {
       value: function () {
-        return { ide: { enabled: !!box.checked, codeFiles: starter.codeFiles, codeActive: starter.codeActive || '' } };
+        var v = { ide: { enabled: !!box.checked, codeFiles: starter.codeFiles, codeActive: starter.codeActive || '' } };
+        if (board && board.pages) v.board = Object.assign({}, board, { enabled: !!bbox.checked });
+        return v;
       }
     };
   }
@@ -262,6 +310,91 @@
       clearDraft: function () { if (draftRef) return draftRef.delete().catch(function () { }); return Promise.resolve(); },
       destroy: function () { dead = true; if (lab) { try { lab.destroy(); } catch (e) { } lab = null; } }
     };
+  }
+  /* ---------------------------------------------------------
+     Students: the iBoard inside "Hand in my work"
+     Saved on this device at once and to boardDrafts/{uid}_{itemId} a moment later, so another device can carry on.
+     --------------------------------------------------------- */
+  function mountStudentBoard(host, o) {
+    injectStyle();
+    var t = boardOf(o.item), KEY = 'paisley-board:' + o.uid + ':' + (o.item && o.item.id), ref = o.uid && o.item && !o.readOnly ? db.collection('boardDrafts').doc(o.uid + '_' + o.item.id) : null, latest = '', dead = false, view = null;
+    function ms(v) { var d = toDate(v); return d ? d.getTime() : 0; }
+    host.innerHTML = '<div class="wt-bd"><div class="cr-empty"><i class="fas fa-spinner fa-spin"></i> Opening your iBoard…</div></div>';
+    var ready = Promise.all([ensureBoard(), ref ? ref.get().catch(function () { return null; }) : null]).then(function (r) {
+      var T = r[0], best = o.sub && hasBoard(o.sub) ? { v: o.sub.board, at: ms(o.sub.boardAt || o.sub.updatedAt) } : { v: '', at: 0 }, d = r[1] && r[1].exists ? r[1].data() : null;
+      if (d && ms(d.at) > best.at) best = { v: d.board, at: ms(d.at) };
+      if (!o.readOnly) try { var l = JSON.parse(localStorage.getItem(KEY) || 'null'); if (l && l.at > best.at) best = l; } catch (e) { /* storage blocked */ }
+      latest = best.v || ''; if (!dead) paint(T); return T;
+    }).catch(function (e) { host.innerHTML = '<div class="cr-note">' + esc(e.message || e) + '</div>'; });
+    function paint(T) {
+      var on = T.started(T.readWork(latest)), box = host.querySelector('.wt-bd'), n = t.pages.length; if (!box) return;
+      box.innerHTML = '<div class="row"><span>' + (o.readOnly ? 'Your board, as you handed it in' : on ? 'Your board is saved. Carry on whenever you like.' : 'Do this work on your iBoard') + '<small>' + n + ' page' + (n === 1 ? '' : 's') + (t.marks ? ' · ' + t.marks + ' mark' + (t.marks === 1 ? '' : 's') : '') + (o.readOnly ? '' : t.check ? ' · you can check your work before you hand it in' : '') + '</small></span><button type="button" class="cr-btn primary" data-b="open"><i class="fas fa-chalkboard"></i> ' + (o.readOnly ? 'Look at it' : on ? 'Carry on' : 'Open my iBoard') + '</button></div>';
+      var c = T.picture(t, latest, 0, 1000); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'The first page of the board'); box.insertBefore(c, box.firstChild);
+      c.onclick = box.querySelector('[data-b="open"]').onclick = function () { open(T); };
+    }
+    function hold(v) { latest = v; try { localStorage.setItem(KEY, JSON.stringify({ v: v, at: Date.now() })); } catch (e) { /* storage full: the server copy still saves */ } }
+    function save(v) { return ref.set({ studentId: o.uid, itemId: o.item.id, cid: o.cid || '', kind: o.kind || '', board: v, at: FV().serverTimestamp() }); }
+    function open(T) {
+      var set = { title: (o.item && o.item.title) || 'iBoard', subjectId: o.item && o.item.subjectId, task: t, board: latest };
+      if (o.readOnly) { view = T.look(set); return; }
+      view = T.work(Object.assign(set, { hold: hold, save: save, closed: function (v) { view = null; if (v) latest = v; if (!dead) paint(T); }, hand: function (v) { latest = v; if (o.onHand) o.onHand(); } }));
+    }
+    return {
+      ready: ready,
+      payload: function () { return ready.then(function (T) { return T && T.started(T.readWork(latest)) ? latest : null; }); },
+      clearDraft: function () { try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } return ref ? ref.delete().catch(function () { }) : Promise.resolve(); },
+      destroy: function () { dead = true; if (view) { var v = view; view = null; v.close(true); } }
+    };
+  }
+  /* Staff: the student's board with every answer checked against the key. */
+  function openBoardView(o) {
+    var t = boardOf(o.item) || (o.item && o.item.tools && o.item.tools.board) || { pages: [] };
+    return Promise.all([ensureBoard(), boardKey(t)]).then(function (r) {
+      return r[0].look({ title: (o.item && o.item.title) || 'iBoard', who: o.studentName || '', subjectId: o.item && o.item.subjectId, task: t, board: o.sub.board, key: r[1], onMark: o.onMark });
+    }).catch(function (e) { console.error('board view:', e); global.PaisleyUI ? global.PaisleyUI.toast('This board could not be opened. ' + (e.message || ''), 'error') : alert(e.message || e); });
+  }
+  /* The board as a PDF for the ink grader: a page for each board page, then a sheet of what was checked. It goes back
+     to the student with the marks on it, so it never shows the right answers. */
+  async function boardPdf(sub, item, who) {
+    var t = (item && item.tools && item.tools.board) || { pages: [] }, r = await Promise.all([ensureBoard(), ensurePdfLib(), boardKey(t)]), T = r[0], L = r[1], task = T.open(t), work = T.readWork(sub.board), res = global.IBoardCheck.mark(task, work.pages, work.say, r[2]), no = T.numbers(task);
+    try { await document.fonts.load('700 20px Quicksand'); } catch (e) { /* the default font */ }
+    var doc = await L.PDFDocument.create(), sans = await doc.embedFont(L.StandardFonts.Helvetica), bold = await doc.embedFont(L.StandardFonts.HelveticaBold), W = 960, H = 540, n = Math.max(task.pages.length, work.pages.length, 1);
+    for (var i = 0; i < n; i++) { var img = await doc.embedJpg(T.picture(t, sub.board, i, 1600, res).toDataURL('image/jpeg', 0.9)); doc.addPage([W, H]).drawImage(img, { x: 0, y: 0, width: W, height: H }); }
+    var ink = L.rgb(0.15, 0.2, 0.19), deep = L.rgb(0.14, 0.37, 0.35), grey = L.rgb(0.42, 0.47, 0.46), tone = { right: L.rgb(0.11, 0.55, 0.34), near: L.rgb(0.6, 0.38, 0), part: L.rgb(0.6, 0.38, 0), wrong: L.rgb(0.72, 0.21, 0.16) }, WORD = { right: 'Right', near: 'Right, check the spelling or units', part: 'Part right', wrong: 'Not right', empty: 'Not done', yours: 'For your tutor to mark' }, page, y;
+    function add(text, size, font, colour, x) {
+      var width = W - 48 - x, line = ''; function put(l) { if (y < 40) { page = doc.addPage([W, H]); y = H - 44; } page.drawText(l, { x: x, y: y, size: size, font: font, color: colour }); y -= size * 1.45; }
+      winAnsi(text).split('\n').forEach(function (para) { line = ''; para.split(/\s+/).forEach(function (w) { var k = line ? line + ' ' + w : w; if (font.widthOfTextAtSize(k, size) > width && line) { put(line); line = w; } else line = k; }); put(line); });
+    }
+    page = doc.addPage([W, H]); y = H - 48;
+    add((item && item.title) || 'iBoard', 18, bold, deep, 48); add([who, 'What was checked'].filter(Boolean).join('  |  '), 11, sans, grey, 48); y -= 6;
+    var asks = {}; task.pages.forEach(function (p) { p.asks.forEach(function (q) { asks[q.id] = q; }); });
+    res.asks.forEach(function (k) {
+      var q = asks[k.id]; add(no[k.id] + '.  ' + (q.t === 'label' ? 'Label: ' + (k.said || '-') : T.said(q)), 11.5, bold, ink, 48);
+      if (q.t !== 'label' && k.said) add(k.said, 11.5, sans, ink, 72);
+      k.list.forEach(function (l) { add((l.ok ? '+  ' : '-  ') + l.text, 10.5, sans, l.ok ? tone.right : grey, 72); });
+      add(WORD[k.state] + (k.state === 'yours' ? ' (' + k.marks + ')' : '  ' + k.got + '/' + k.marks), 10.5, bold, tone[k.state] || grey, 72); y -= 3;
+    });
+    if (String(sub.textAnswer || '').trim()) { add('Typed answer', 11.5, bold, deep, 48); add(sub.textAnswer, 11.5, sans, ink, 48); }
+    if (okUrl(sub.fileUrl)) add('They also handed in a file: ' + (sub.fileName || 'upload') + '. Open it from the list of students.', 10.5, sans, grey, 48);
+    if (hasCode(sub)) { var c = await L.PDFDocument.load(await codePdf({ title: (item && item.title) || 'Code', who: who, files: sub.codeFiles })); (await doc.copyPages(c, c.getPageIndices())).forEach(function (p) { doc.addPage(p); }); }
+    return { bytes: await doc.save(), type: 'application/pdf', name: 'iboard.pdf', suggest: { got: res.got, of: res.of, all: !res.yours } };
+  }
+  /* Only the part of the page that was drawn on, with a little space around it. */
+  function trimmed(c) {
+    var w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, a = w, b = h, e = 0, f = 0, x, y, i;
+    for (y = 0; y < h; y += 2) for (x = 0; x < w; x += 2) { i = (y * w + x) * 4; if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; } }
+    if (e <= a) return c; a = Math.max(0, a - 30); b = Math.max(0, b - 30); e = Math.min(w, e + 30); f = Math.min(h, f + 30);
+    var o = document.createElement('canvas'), g; o.width = e - a; o.height = f - b; g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, -a, -b); return o;
+  }
+  /* A drawing made on the iBoard, for a quiz question or an exam paper: a File, or null when nothing was drawn. */
+  function drawFile(o) {
+    return ensureBoard().then(function (T) { return T.figure({ title: o.title, sub: o.sub, subjectId: o.subjectId, use: o.pdf ? 'Make the paper' : 'Use this picture' }); }).then(async function (pages) {
+      if (!pages) return null; var shots = pages.map(function (p) { return global.IBoardPage.picture(p.ink, p.paper, 1600); });
+      if (!o.pdf) return new Promise(function (ok) { trimmed(shots[0]).toBlob(function (b) { ok(new File([b], 'iboard-drawing.png', { type: 'image/png' })); }, 'image/png'); });
+      var L = await ensurePdfLib(), doc = await L.PDFDocument.create();
+      for (var i = 0; i < shots.length; i++) { var img = await doc.embedPng(shots[i].toDataURL('image/png')); doc.addPage([960, 540]).drawImage(img, { x: 0, y: 0, width: 960, height: 540 }); }
+      return new File([await doc.save()], (String(o.title || '').replace(/[^\w -]+/g, '').trim() || 'iBoard paper') + '.pdf', { type: 'application/pdf' });
+    });
   }
   function checkCodeSize(p) {
     if (codeBytes(p && p.codeFiles) > MAX_CODE_BYTES) throw new Error('Your code is larger than 700 KB. Split big files or remove pasted pictures and try again.');
@@ -349,6 +482,7 @@
   }
   /* For the ink grader: code with no uploaded file is marked as a PDF of the code. */
   function inkSource(sub, item, studentName) {
+    if (hasBoard(sub)) return boardPdf(sub, item, studentName || (sub && sub.studentName) || '');
     if (!hasCode(sub) || okUrl(sub && sub.fileUrl)) return Promise.resolve(null);
     return codePdf({
       title: (item && item.title) || 'Code', who: studentName || (sub && sub.studentName) || '',
@@ -415,7 +549,7 @@
         (it.subjectName ? '<span><i class="fas fa-layer-group"></i> ' + esc(it.subjectName) + '</span>' : '') +
         (it.topicTitle ? '<span><i class="fas fa-folder"></i> ' + esc(it.topicTitle) + '</span>' : '') +
         (due ? '<span><i class="fas fa-calendar-day"></i> ' + (kind === 'exam' ? 'Submissions by ' : 'Due ') + esc(fmtDateTime(due)) + '</span>' : '<span><i class="fas fa-calendar"></i> No deadline</span>') +
-        (tool ? '<span><i class="fas fa-code"></i> Paisley VS Code</span>' : '') +
+        (tool ? '<span><i class="fas fa-code"></i> Paisley VS Code</span>' : '') + (boardOf(it) ? '<span><i class="fas fa-chalkboard"></i> Paisley iBoard</span>' : '') +
       '</div>' +
       '<h3 style="margin:.2rem 0 .3rem;color:var(--brand-deep,#245F5A)">' + esc(it.title || typeLabel) + '</h3>' +
       '<div class="wt-h">' + (kind === 'lesson' ? 'Lesson notes' : 'Instructions') + '</div>' + (instr || '<div class="cr-note">No instructions were written for this ' + typeLabel.toLowerCase() + '.</div>') +
@@ -434,7 +568,8 @@
         (tool.codeFiles && tool.codeFiles.some(function (f) { return String(f.content || '').trim(); })
           ? '<div class="wt-ide" id="wtPrevIde"><div class="cr-empty"><i class="fas fa-spinner fa-spin"></i> Opening Paisley VS Code…</div></div>'
           : '<div class="cr-note">Students start from an empty page and write their own code.</div>') : '') +
-      '<div class="wt-h">What students hand in</div><div class="wt-hand">' +
+      (boardOf(it) ? '<div class="wt-h">Paisley iBoard</div><div class="wt-bd" id="wtPrevBoard"><div class="cr-empty"><i class="fas fa-spinner fa-spin"></i> Opening the board…</div></div>' : '') +
+      '<div class="wt-h">What students hand in</div><div class="wt-hand">' + (boardOf(it) ? '<span><i class="fas fa-chalkboard"></i> Their iBoard</span>' : '') +
         (tool ? '<span><i class="fas fa-code"></i> Their code</span>' : '') +
         '<span><i class="fas fa-keyboard"></i> A typed answer</span><span><i class="fas fa-file-arrow-up"></i> A PDF or photo</span>' +
       '</div>';
@@ -455,6 +590,13 @@
       box.hidden = false;
       b.innerHTML = '<i class="fas fa-eye-slash"></i> Hide';
     });
+    var bdHost = m.body.querySelector('#wtPrevBoard');
+    if (bdHost) ensureBoard().then(function (T) {
+      if (!bdHost.isConnected) return; var t = boardOf(it), n = t.pages.length;
+      bdHost.innerHTML = '<div class="row"><span>Work through it as a student would<small>' + n + ' page' + (n === 1 ? '' : 's') + (t.marks ? ' · ' + t.marks + ' marks' : '') + ' · nothing you do is saved</small></span><button type="button" class="cr-btn primary"><i class="fas fa-user-graduate"></i> Try it</button></div>';
+      bdHost.insertBefore(T.picture(t, '', 0, 1000), bdHost.firstChild);
+      bdHost.querySelector('button').onclick = bdHost.firstChild.onclick = function () { T.work({ title: it.title, subjectId: it.subjectId, task: t, preview: true }); };
+    }).catch(function (e) { bdHost.innerHTML = '<div class="cr-empty">' + esc(e.message || e) + '</div>'; });
     var ideHost = m.body.querySelector('#wtPrevIde');
     if (ideHost) ensureCodeLab().then(function (CL) {
       if (!ideHost.isConnected) return;
@@ -464,7 +606,8 @@
   }
 
   global.WorkTools = {
-    isIct: isIct, ideOf: ideOf, hasCode: hasCode,
+    isIct: isIct, ideOf: ideOf, hasCode: hasCode, boardOf: boardOf, hasBoard: hasBoard, toolName: toolName, ensureBoard: ensureBoard,
+    mountStudentBoard: mountStudentBoard, openBoardView: openBoardView, boardPdf: boardPdf, drawFile: drawFile,
     toolsField: toolsField, mountStudentIde: mountStudentIde, checkCodeSize: checkCodeSize,
     openCodeView: openCodeView, inkSource: inkSource, codePdf: codePdf,
     previewItem: previewItem, ensureCodeLab: ensureCodeLab

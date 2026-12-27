@@ -240,8 +240,8 @@ service cloud.firestore {
     function studentWorkEdit() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(
           ['fileUrl', 'fileName', 'fileType', 'storagePath', 'note', 'textAnswer', 'updatedAt', 'inkData', 'inkUpdatedAt',
-           'status', 'submittedAt', 'codeFiles', 'codeFolders', 'codeActive', 'codeAt']) &&
-        studentCodeOk() &&
+           'status', 'submittedAt', 'codeFiles', 'codeFolders', 'codeActive', 'codeAt', 'board', 'boardAt']) &&
+        studentCodeOk() && studentInkOk() &&
         (!('inkData' in request.resource.data.diff(resource.data).affectedKeys()) ||
           request.resource.data.inkData == null) &&
         // status may only move Corrections -> Submitted (re-hand-in); a student can never grade or release.
@@ -256,8 +256,12 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(
           ['studentId', 'studentName', 'studentEmail', 'fileUrl', 'fileName', 'fileType', 'storagePath',
            'note', 'textAnswer', 'status', 'released', 'createdAt', 'updatedAt', 'submittedAt',
-           'codeFiles', 'codeFolders', 'codeActive', 'codeAt']) &&
-        studentCodeOk();
+           'codeFiles', 'codeFolders', 'codeActive', 'codeAt', 'board', 'boardAt']) &&
+        studentCodeOk() && studentInkOk();
+    }
+    // An iBoard handed in (js/iboard/iboard-task.js): one text of at most 600 KB.
+    function studentInkOk() {
+      return !('board' in request.resource.data) || (request.resource.data.board is string && request.resource.data.board.size() <= 600000);
     }
     // Code handed in from Paisley VS Code (js/classroom/work-tools.js): at most 60 files.
     function studentCodeOk() {
@@ -1902,6 +1906,23 @@ service cloud.firestore {
         draftId == request.auth.uid + '_' + request.resource.data.itemId &&
         request.resource.data.keys().hasOnly(['studentId', 'itemId', 'cid', 'kind', 'codeFiles', 'codeFolders', 'codeActive', 'codeAt']) &&
         request.resource.data.codeFiles is list && request.resource.data.codeFiles.size() <= 60;
+    }
+    // An iBoard task a student is part way through (js/classroom/work-tools.js). Only the student reads or writes it.
+    match /boardDrafts/{draftId} {
+      allow read: if isSignedIn() && draftId.matches(request.auth.uid + '_.*');
+      allow delete: if isSignedIn() && resource.data.studentId == request.auth.uid;
+      allow create, update: if isStudentDoc() &&
+        request.resource.data.studentId == request.auth.uid &&
+        draftId == request.auth.uid + '_' + request.resource.data.itemId &&
+        request.resource.data.keys().hasOnly(['studentId', 'itemId', 'cid', 'kind', 'board', 'at']) &&
+        request.resource.data.board is string && request.resource.data.board.size() <= 600000;
+    }
+    // The right answers of an iBoard task. The Studio Desk writes them, tutors read them, students never do.
+    match /boardKeys/{kid} {
+      allow read: if isAdmin() || isTutor();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['key', 'createdBy', 'createdAt']) &&
+        request.resource.data.key is map && request.resource.data.createdBy == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     // =====================================================

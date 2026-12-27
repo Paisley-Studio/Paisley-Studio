@@ -1,3 +1,13 @@
+# iBoard work: students label, build and draw, and it is checked (2026-12-27)
+
+- Homework and lesson forms have a new tool, **Paisley iBoard**. The Studio Desk makes the board: diagrams to label, circuits to build, shapes to draw to size, answers to type, working to show. Six ready-made ones to start from, and **Try it as a student**.
+- Students do it on their own board: circuit parts to drag and join with wire, the smart pen (it also reads hand-drawn cells, lamps, meters and more), and lamps that light when the circuit works. It saves by itself, on every device they use.
+- **Check my work** tells them what is right before they hand in. The desk can switch it off for a test; then the right answers never reach the student's browser.
+- Tutors and the desk press **iBoard** beside a hand-in to see the work already checked, with the right answers, then **Mark it** to use the red pen. The automatic score is a suggestion: whoever marks decides. Working is always marked by a person.
+- Exams: **Make one on the iBoard** turns board pages into a PDF paper. Quizzes: **Draw it on the iBoard** makes the picture for a question.
+- The teaching iBoard also has the circuit parts, under **Circuit**.
+- Files: `js/iboard/iboard-check.js`, `iboard-task.js` (new), `iboard-page.js`, `iboard-draw.js`, `iboard-science.js` (all iBoard scripts `?v=6`); `js/classroom/work-tools.js`, `work-helpers.js`, `publish-helpers.js`, `classroom-helpers.js`, `ink-grader.js` (`?v=board1`); `activity/builder.html`; `firestore.rules` (`board` on hand-ins, `boardDrafts`, `boardKeys`). Deploy: `firestore:rules` first, then hosting. Without the rules a board cannot be made or handed in.
+
 # iBoard: "Did you mean?" for shapes the smart pen cannot read (2026-12-27)
 
 - When a smart pen drawing matches nothing for certain, a small box beside it offers up to four of the closest shapes, each with a picture. Press one to use it, press the cross to keep the drawing, or just carry on drawing.

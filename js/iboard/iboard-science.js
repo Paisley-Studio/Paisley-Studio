@@ -195,7 +195,7 @@ var IBoardScience = (function () {
   function oval(x, a, b, rx, ry, fill, edge, lw, turn) { x.beginPath(); x.ellipse(a, b, rx, ry, turn || 0, 0, T); shape(x, fill, edge, lw); }
   function arrow(x, a, b, c, d, colour, w) { var t = Math.atan2(d - b, c - a), s = 9 + (w || 3) * 1.6; line(x, [a, b, c, d], colour, w || 3); x.beginPath(); x.moveTo(c + Math.cos(t) * 4, d + Math.sin(t) * 4); x.lineTo(c - s * Math.cos(t - 0.45), d - s * Math.sin(t - 0.45)); x.lineTo(c - s * Math.cos(t + 0.45), d - s * Math.sin(t + 0.45)); x.closePath(); shape(x, colour); }
   /* A name with a thin line to the part. Hidden when names are off, so a class can be asked. */
-  function names(x, f, h, list) { if (!f.l) return; list.forEach(function (n) { var left = n[1] < n[3]; line(x, [n[1] + (left ? 6 : -6), n[2], n[3], n[4]], SOFT, 1.8); oval(x, n[3], n[4], 4, 4, SOFT); h.label(x, n[0], n[1], n[2], 21, DARK, left ? 'right' : 'left'); }); }
+  function names(x, f, h, list) { if (h.names) return h.names(x, list); if (!f.l) return; list.forEach(function (n) { var left = n[1] < n[3]; line(x, [n[1] + (left ? 6 : -6), n[2], n[3], n[4]], SOFT, 1.8); oval(x, n[3], n[4], 4, 4, SOFT); h.label(x, n[0], n[1], n[2], 21, DARK, left ? 'right' : 'left'); }); }
   /* Dots moving along a wire. The gap stays the same, so more current looks faster. */
   function flow(x, path, speed, time, colour) {
     var len = [], total = 0, i; for (i = 2; i < path.length; i += 2) { var l = Math.hypot(path[i] - path[i - 2], path[i + 1] - path[i - 1]); len.push(l); total += l; }
@@ -223,7 +223,7 @@ var IBoardScience = (function () {
       if (on) { var g = x.createRadialGradient(360, 60, 10, 360, 60, 120); g.addColorStop(0, 'rgba(255,205,60,.95)'); g.addColorStop(1, 'rgba(255,205,60,0)'); oval(x, 360, 60, 120, 120, g); }
       oval(x, 360, 56, 42, 42, on ? '#fff0a8' : '#eef3f4', DARK); line(x, [346, 92, 350, 56, 356, 66, 360, 54, 364, 66, 370, 56, 374, 92], on ? '#e08a00' : SOFT, 3); rect(x, 338, 92, 44, 38, 6, '#b9c3c7', DARK, 3); line(x, [340, 104, 380, 104], DARK, 2); line(x, [340, 116, 380, 116], DARK, 2);
       x.beginPath(); x.rect(70, 200, 20, 80); shape(x, '#fff'); oval(x, 80, 200, 8, 8, '#fff', DARK); oval(x, 80, 280, 8, 8, '#fff', DARK); line(x, on ? [80, 272, 80, 208] : [80, 272, 36, 214], '#c98a1b', 7);
-      current(x, f, path, 70, time, 240); key(x, f, h, 360, 226);
+      current(x, f, path, 70, time, 240); key(x, f, h, 360, 180);
       names(x, f, h, [['Lamp', 470, 40, 398, 50], ['Switch', 130, 240, on ? 86 : 62, 246], ['Dry cell', 350, 440, 350, 398], ['Wire', 590, 300, 634, 300]]);
     },
     series: function (x, f, h, time) { board(x, f, h, time, true); },
@@ -246,9 +246,9 @@ var IBoardScience = (function () {
       if (f.l) { h.label(x, 'Object', U, m + 26, 21, RED); if (l.v !== Infinity) h.label(x, 'Image', V, l.v > 0 ? m - 22 : m + 26, 21, BLUE); }
     },
     sym: function (x, f, h) {
-      var m = 55, a = 95, t = f.o, box = function () { rect(x, a - 40, m - 16, 80, 32, 0, '#fff', DARK); }, wire = function (r) { line(x, [5, m, a - r, m]); line(x, [a + r, m, 185, m]); }, plate = function (p, big) { line(x, [p, m - (big ? 32 : 17), p, m + (big ? 32 : 17)], DARK, big ? 4 : 7); };
+      var m = 55, a = 95, t = f.o, box = function () { rect(x, a - 40, m - 16, 80, 32, 0, '#fff', DARK); }, wire = function (r) { x.fillStyle = '#fff'; x.fillRect(a - r, m - 7, 2 * r, 14); /* a wire it was put on */ line(x, [5, m, a - r, m]); line(x, [a + r, m, 185, m]); }, plate = function (p, big) { line(x, [p, m - (big ? 32 : 17), p, m + (big ? 32 : 17)], DARK, big ? 4 : 7); };
       if (t === 'Cell') { wire(9); plate(a - 9, 1); plate(a + 9); } if (t === 'Battery') { wire(34); plate(a - 34, 1); plate(a - 18); line(x, [a - 12, m, a + 12, m], DARK, 3, [4, 7]); plate(a + 18, 1); plate(a + 34); }
-      if (t === 'Lamp') { wire(28); lamp(x, a, m, 28, 0); } if (t === 'Ammeter' || t === 'Voltmeter' || t === 'Motor') { wire(28); meter(x, h, a, m, t[0]); }
+      if (t === 'Lamp') { wire(28); lamp(x, a, m, 28, f.r ? 0.9 : 0); } if (t === 'Ammeter' || t === 'Voltmeter' || t === 'Motor') { wire(28); meter(x, h, a, m, t[0]); }
       if (/^Switch/.test(t)) { wire(36); line(x, t === 'Switch (open)' ? [a - 36, m, a + 26, m - 34] : [a - 36, m, a + 36, m]); oval(x, a - 36, m, 6, 6, '#fff', DARK); oval(x, a + 36, m, 6, 6, '#fff', DARK); }
       if (/esistor|LDR|Thermistor/.test(t)) { wire(40); box(); } if (t === 'Variable resistor') arrow(x, a - 34, m + 34, a + 34, m - 34, DARK, 3.5); if (t === 'Thermistor') line(x, [a - 48, m + 32, a - 32, m + 32, a + 30, m - 32]);
       if (t === 'LDR') { oval(x, a, m, 50, 42, null, DARK, 3.5); arrow(x, a - 62, m - 52, a - 40, m - 30, DARK, 3); arrow(x, a - 42, m - 55, a - 22, m - 34, DARK, 3); } if (t === 'Fuse') { wire(40); box(); line(x, [a - 40, m, a + 40, m]); }

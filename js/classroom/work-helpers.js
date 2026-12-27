@@ -540,7 +540,8 @@
       '<div class="cr-field"><label>Exam papers (PDF)</label>' +
         '<div class="cr-note" style="margin-bottom:.4rem">An exam can have several papers (Paper 1, Paper 2, an insert...). Parents get every paper attached.</div>' +
         '<div id="xPdfNow"></div>' +
-        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button>' +
+        '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button> ' +
+        (global.WorkTools ? '<button type="button" class="cr-btn sm" data-a="ibpaper"><i class="fas fa-chalkboard"></i> Make one on the iBoard</button>' : '') +
         '<input type="file" id="xPdfIn" accept="application/pdf,.pdf" multiple style="display:none">' +
         '<div class="cr-prog" id="xProg" style="display:none"><div></div></div>' +
       '</div>' +
@@ -576,8 +577,13 @@
       });
     }
     renderPapers();
-    fileIn.onchange = async function () {
-      var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (!files.length) return;
+    var ibp = m.body.querySelector('[data-a="ibpaper"]');
+    if (ibp) ibp.onclick = function () {
+      global.WorkTools.drawFile({ title: m.body.querySelector('#xTitle').value.trim() || 'Exam paper', sub: 'Making an exam paper. Every page here is a page of the PDF.', subjectId: cls.subjectId, pdf: true })
+        .then(function (f) { if (f) takePapers([f]); }).catch(function (e) { errEl.textContent = e.message || String(e); });
+    };
+    fileIn.onchange = function () { var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (files.length) takePapers(files); };
+    async function takePapers(files) {
       for (var k = 0; k < files.length; k++) {
         var f = files[k];
         if (!/[.]pdf$/i.test(f.name) && f.type !== 'application/pdf') { errEl.textContent = f.name + ' is not a PDF file.'; return; }
@@ -1270,7 +1276,7 @@
               var isLesson = it.isClasswork === true;
               var toMark = cnt.toGrade || 0, resub = cnt.resub || 0;
               var subBits = [isLesson ? 'Classwork' : 'Homework', it.tutorName || ''].filter(Boolean).map(function (x) { return esc(x); });
-              if (global.WorkTools && global.WorkTools.ideOf(it)) subBits.push('<i class="fas fa-code"></i> Paisley VS Code');
+              if (global.WorkTools && global.WorkTools.toolName(it)) subBits.push(global.WorkTools.toolName(it));
               return X.card({
                 title: it.title, subHtml: subBits.join(' · '), state: itemPill(it), toMark: toMark, resub: resub,
                 lead: '<span class="wx-icon"><i class="fas ' + (isLesson ? 'fa-book-open' : 'fa-clipboard-check') + '"></i></span>',
@@ -1402,6 +1408,7 @@
             '<td>' + whenCell + '</td>' +
             '<td>' +
               (sub && sub.fileUrl ? '<a class="cr-btn sm" href="' + esc(sub.fileUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-file"></i> ' + esc(upLabel) + '</a>' : '') +
+              (global.WorkTools && global.WorkTools.hasBoard(sub) ? '<button type="button" class="cr-btn sm" data-a="board" data-s="' + esc(s.id) + '" title="Open their board, already checked"><i class="fas fa-chalkboard"></i> iBoard</button>' : '') +
               (global.WorkTools && global.WorkTools.hasCode(sub) ? '<button type="button" class="cr-btn sm" data-a="code" data-s="' + esc(s.id) + '" title="Open and run the code"><i class="fas fa-code"></i> Code</button>' : '') +
               (sub && sub.gradedFileUrl ? '<a class="cr-btn sm" href="' + esc(sub.gradedFileUrl) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-circle-check"></i> ' + (st.k === 'submitted' && st.resub ? 'Last marked copy' : 'Graded copy') + '</a>' : '') +
               global.PaperHandIns.rowButtons(s, sub, subjectOf(it)) +
@@ -1466,6 +1473,13 @@
         }
         Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="grade-ink"]'), function (b) {
           b.onclick = function () { gradeInk(b.dataset.s, b); };
+        });
+        Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="board"]'), function (b) {
+          b.onclick = function () {
+            var sid = b.dataset.s, sub = subs[sid], stu = aud.filter(function (x) { return x.id === sid; })[0] || {};
+            var canMark = !!(sub && sub.status !== 'In progress' && !global.PaperHandIns.isPaperSub(sub) && kind !== 'exam' && global.InkGrader);
+            global.WorkTools.openBoardView({ sub: sub, item: it, studentName: stu.name || sub.studentName, onMark: canMark ? function () { gradeInk(sid); } : null });
+          };
         });
         Array.prototype.forEach.call(m.body.querySelectorAll('[data-a="code"]'), function (b) {
           b.onclick = function () {
@@ -2235,8 +2249,8 @@
     if (kind !== 'exam') ref = ref.collection('topics').doc(tid).collection(collName(kind)).doc(id);
     else ref = ref.collection('exams').doc(id);
 
-    var ide = null;   /* Paisley VS Code, when the work uses it (WorkTools) */
-    var m = U.openModal({ title: 'My work', wide: true, onClose: function () { if (ide) ide.destroy(); } });
+    var ide = null, bd = null;   /* Paisley VS Code and the iBoard, when the work uses them (WorkTools) */
+    var m = U.openModal({ title: 'My work', wide: true, onClose: function () { if (ide) ide.destroy(); if (bd) bd.destroy(); } });
     m.body.innerHTML = '<div class="cr-empty">Loading\u2026</div>';
     var me = firebase.auth().currentUser;
 
@@ -2259,6 +2273,7 @@
       var tool = WT && kind !== 'exam' ? WT.ideOf(it) : null;
       var codeIn = tool && canUpload;                       /* code in the IDE and hand it in */
       var codeShow = WT && !codeIn && WT.hasCode(sub);      /* read-only: what they handed in */
+      var board = WT && kind !== 'exam' ? WT.boardOf(it) : null, boardIn = board && canUpload, boardShow = board && !boardIn && WT.hasBoard(sub);
 
       var head ='<div class="cr-panel"><h3>' + esc(it.title) + '</h3>' +
         '<div class="cr-note">' + (it.description || it.requirements || 'No instructions provided.') + '</div>' +
@@ -2276,19 +2291,25 @@
       zones = paperNote + zones;
       if (codeShow) zones += '<div class="wk-sec mine"><h4><i class="fas fa-code"></i> Your code (as handed in)</h4><div id="subIdeView"></div></div>';
 
+      if (boardShow) zones += '<div class="wk-sec mine"><h4><i class="fas fa-chalkboard"></i> Your iBoard</h4><div id="subBoardView"></div></div>';
+
       var form = '';
       if (canUpload) {
-        form = '<div class="cr-panel"><h4 style="margin:0 0 .5rem">' + (isRenew ? 'Hand in the next part' : (isCorr ? (codeIn ? 'Fix your code and hand it in again' : 'Upload your corrected work') : (sub ? (codeIn ? 'Change my work' : 'Replace my upload') : 'Hand in my work'))) + '</h4>' +
+        form = '<div class="cr-panel"><h4 style="margin:0 0 .5rem">' + (isRenew ? 'Hand in the next part' : (isCorr ? (boardIn ? 'Fix your board and hand it in again' : codeIn ? 'Fix your code and hand it in again' : 'Upload your corrected work') : (sub ? (codeIn || boardIn ? 'Change my work' : 'Replace my upload') : 'Hand in my work'))) + '</h4>' +
+          (boardIn ? '<div class="cr-field"><div id="subBoard"></div></div>' : '') +
           (codeIn ? '<div class="cr-field"><label><i class="fas fa-code"></i> Your code in Paisley VS Code</label>' +
             '<div class="wt-ide-note"><i class="fas fa-circle-info"></i><span>Your code saves as you type, so you can close this and carry on later. Press <b>Run</b> to try it, then <b>Submit</b> to hand it in.</span></div>' +
             '<div id="subIde"></div></div>' : '') +
-          '<div class="cr-field"><label>' + (codeIn ? 'Anything to explain? (optional)' : 'Your Answer (Optional)') + '</label><textarea id="subText" rows="4" style="width:100%" placeholder="Type your answer here...">' + esc(sub && sub.textAnswer || '') + '</textarea></div>' +
-          '<div class="cr-field"><label>' + (codeIn ? 'Upload a file too (optional)' : 'Upload your work (any document or photo)') + '</label><div class="wk-drop" id="subDrop"><b>Click to upload</b> or drag and drop<br><small>PDF, photo, Word, Excel, PowerPoint or text file (max 25MB)</small></div><input type="file" id="subFile" accept="' + HANDIN_ACCEPT + '" style="display:none"></div>' +
+          '<div class="cr-field"><label>' + (codeIn || boardIn ? 'Anything to explain? (optional)' : 'Your Answer (Optional)') + '</label><textarea id="subText" rows="' + (boardIn ? 2 : 4) + '" style="width:100%" placeholder="Type your answer here...">' + esc(sub && sub.textAnswer || '') + '</textarea></div>' +
+          '<div class="cr-field"><label>' + (codeIn || boardIn ? 'Upload a file too (optional)' : 'Upload your work (any document or photo)') + '</label><div class="wk-drop" id="subDrop"><b>Click to upload</b> or drag and drop<br><small>PDF, photo, Word, Excel, PowerPoint or text file (max 25MB)</small></div><input type="file" id="subFile" accept="' + HANDIN_ACCEPT + '" style="display:none"></div>' +
           '<div class="cr-prog" id="subProg" style="display:none;height:4px;background:var(--line);margin-top:1rem;border-radius:2px"><div style="height:100%;background:var(--brand);width:0%;transition:width .2s"></div></div></div>';
       }
       m.body.innerHTML = head + zones + form;
       if (codeIn) ide = WT.mountStudentIde(m.body.querySelector('#subIde'), { item: it, sub: sub, uid: me.uid, cid: cid, kind: kind });
       else if (codeShow) ide = WT.mountStudentIde(m.body.querySelector('#subIdeView'), { item: it, sub: sub, uid: me.uid, cid: cid, kind: kind, readOnly: true });
+
+      if (boardIn) bd = WT.mountStudentBoard(m.body.querySelector('#subBoard'), { item: it, sub: sub, uid: me.uid, cid: cid, kind: kind, onHand: function () { m.foot.querySelector('[data-a="submit"]').click(); } });
+      else if (boardShow) bd = WT.mountStudentBoard(m.body.querySelector('#subBoardView'), { item: it, sub: sub, uid: me.uid, cid: cid, kind: kind, readOnly: true });
 
       if (!canUpload) {
         m.foot.innerHTML = '<button class="cr-btn" data-a="cancel">Close</button>';
@@ -2317,7 +2338,9 @@
           try { code = await ide.payload(); } catch (ce) { code = null; }
           if (code && !WT.hasCode(code)) code = null;
         }
-        if (!text && !file && !code) { err.textContent = codeIn ? 'Write some code first (or type an answer or upload a file).' : 'Please type an answer or upload a file.'; btn.disabled = false; return; }
+        var drawn = null;
+        if (boardIn && bd) { try { drawn = await bd.payload(); } catch (be) { drawn = null; } }
+        if (!text && !file && !code && !drawn) { err.textContent = boardIn ? 'Open your iBoard and do some of the work first (or type an answer or upload a file).' : codeIn ? 'Write some code first (or type an answer or upload a file).' : 'Please type an answer or upload a file.'; btn.disabled = false; return; }
         try {
           if (code) WT.checkCodeSize(code);
           var fileData = {};
@@ -2346,6 +2369,7 @@
           var prev = await subRef.get().catch(function () { return null; });
           var FVs = firebase.firestore.FieldValue;
           if (code) fileData = Object.assign({ codeFiles: code.codeFiles, codeFolders: code.codeFolders || [], codeActive: code.codeActive || '', codeAt: FVs.serverTimestamp() }, fileData);
+          if (drawn) fileData = Object.assign({ board: drawn, boardAt: FVs.serverTimestamp() }, fileData);
           if (prev && prev.exists) {
             if (prev.data().status === 'Graded') throw new Error('This work has already been graded and can no longer be changed.');
             var upd = Object.assign({ textAnswer: text, updatedAt: FVs.serverTimestamp() }, fileData);
@@ -2369,6 +2393,7 @@
             }, fileData)); } catch (we2) { throw wrapWriteErr(we2, 'create', subRef, ''); }
           }
           if (code && ide) ide.clearDraft();
+          if (drawn && bd) bd.clearDraft();
           m.close();
           try { global.__wkStudentCache = {}; } catch (e4) { /* ignore */ }
           try { global.dispatchEvent(new CustomEvent('wk:submitted', { detail: { cid: cid, id: id, kind: kind } })); } catch (e5) { /* ignore */ }
@@ -2623,7 +2648,7 @@
     var k = isExam ? 'exam' : 'assignment';
     return '<div class="cr-lesson"><span class="wk-ic"><i class="fas ' + (isExam ? 'fa-file-pen' : 'fa-clipboard-check') + '"></i></span>' +
       '<span class="tt">' + esc(it.title || (isExam ? 'Exam' : 'Homework')) + '<small>' + (isExam ? 'Exam' : 'Homework') +
-      (due ? ' \u00b7 Due: ' + esc(U.fmtDateTime(due)) : '') + (!isExam && global.WorkTools && global.WorkTools.ideOf(it) ? ' \u00b7 <i class="fas fa-code"></i> Paisley VS Code' : '') + '</small></span>' +
+      (due ? ' \u00b7 Due: ' + esc(U.fmtDateTime(due)) : '') + (!isExam && global.WorkTools && global.WorkTools.toolName(it) ? ' \u00b7 ' + global.WorkTools.toolName(it) : '') + '</small></span>' +
       '<span class="cr-badge ' + st.cls + '">' + esc(st.text) + '</span>' +
       rowActionHtml(it, 'data-a="work-open" data-k="' + k + '" data-t="' + esc(it.tid || '') + '" data-id="' + esc(it.id) + '"') + '</div>';
   }
