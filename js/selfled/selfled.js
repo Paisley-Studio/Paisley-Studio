@@ -27,8 +27,8 @@
 .sl-btn.soft{background:#E5F2EF;color:#245F5A}.sl-btn.soft:hover{background:#d3e9e4}.sl-btn.sm{height:31px;padding:0 .75rem;font-size:.77rem}
 .sl-hi{position:relative;overflow:hidden;background:#245F5A;color:#fff;border-radius:16px;padding:1.7rem 1.8rem;margin-bottom:1.1rem;min-height:196px;display:flex;align-items:center}
 .sl-hi:before{content:"";position:absolute;width:380px;height:380px;border-radius:50%;background:#2f7a73;right:-50px;top:-90px}
-.sl-hi:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;border:18px solid rgba(245,200,66,.9);right:300px;bottom:-84px}
-.sl-hi img{position:absolute;right:52px;bottom:0;height:188px;z-index:1}.sl-hi .t{position:relative;z-index:2;max-width:min(620px,62%)}
+.sl-hi:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;border:18px solid rgba(245,200,66,.9);right:330px;bottom:-84px}
+.sl-hi img{position:absolute;right:28px;bottom:0;width:auto;height:188px;z-index:1}.sl-hi .t{position:relative;z-index:2;max-width:min(620px,62%)}
 .sl-hi small{font-size:.76rem;font-weight:700;color:#a9dcd5}.sl-hi h2{font-size:1.65rem;font-weight:800;line-height:1.2;margin:.2rem 0 .4rem;color:#fff}.sl-hi p{font-size:.92rem;line-height:1.55;color:#d9efeb}
 .sl-hi .b{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
 .sl-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9rem;margin-bottom:1.1rem}
@@ -75,8 +75,9 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
 .sl-pill{margin-left:auto;flex:none;font-size:.75rem;font-weight:800;padding:.2rem .55rem;border-radius:5px;background:#FFF3D6;color:#7a5600}.sl-pill.ok{background:#DDF5E8;color:#17693f}.sl-pill.no{background:#FBE3E0;color:#a02c20}
 .sl-msg{font-size:.84rem;margin-top:.6rem;color:#b8362a;min-height:1em}.sl-empty{padding:.8rem 0;color:#5A6E6A;font-size:.88rem;line-height:1.5}
 @media(max-width:1180px){.sl-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.sl-hi img{height:140px;right:18px}.sl-hi:after{display:none}}
 @media(max-width:900px){.sl-two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.sl-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.sl-stat{padding:.85rem .9rem}.sl-stat:first-child{grid-column:1/-1}.sl-hi{padding:1.2rem 1.2rem 0;display:block}.sl-hi .t{max-width:none}.sl-hi h2{font-size:1.35rem}.sl-hi img{position:relative;right:auto;display:block;margin:.8rem 0 0 auto;height:130px}.sl-hi:before{width:240px;height:240px;top:auto;bottom:-110px;right:-60px}.sl-hi:after{right:190px}.sl-box{padding:1rem}.sl-next{flex-wrap:wrap}.sl-next .sl-btn{width:100%}.sl-links{gap:.7rem}.sl-link{padding:.8rem;gap:.6rem}.sl-chart,.sl-days{gap:3px}.sl-days span:nth-child(odd){visibility:hidden}}
+@media(max-width:640px){.sl-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.sl-stat{padding:.85rem .9rem}.sl-stat:first-child{grid-column:1/-1}.sl-hi{padding:1.2rem 1.2rem 0;display:block}.sl-hi .t{max-width:none}.sl-hi h2{font-size:1.35rem}.sl-hi img{position:relative;right:auto;display:block;margin:.8rem 0 0 auto;height:130px}.sl-hi:before{width:240px;height:240px;top:auto;bottom:-110px;right:-60px}.sl-hi:after{display:block;right:225px}.sl-box{padding:1rem}.sl-next{flex-wrap:wrap}.sl-next .sl-btn{width:100%}.sl-links{gap:.7rem}.sl-link{padding:.8rem;gap:.6rem}.sl-chart,.sl-days{gap:3px}.sl-days span:nth-child(odd){visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.sl *{transition:none!important;animation:none!important}}
 `;
   function style() {
@@ -215,7 +216,7 @@ button.sl-row{cursor:pointer}button.sl-row:hover{background:#F1F9F7}button.sl-ro
       (failed.length ? 'Some of your work could not be loaded. Check your connection and refresh the page.' : !total ? (rows.length ? 'Your first lessons will appear here as soon as the Studio Desk sends them.' : 'Welcome to Paisley Studio. The Studio Desk is setting up your subjects.')
         : todo.length ? 'You have ' + plural(todo.length, 'thing') + ' to do' + (late ? ', and ' + late + (late === 1 ? ' is' : ' are') + ' late' : '') + '. Go at your own pace, one at a time.' : 'Everything sent to you is done. Well done.') +
       '</p><div class="b">' + (todo.length ? '<button type="button" class="sl-btn gold"' + ref(todo[0]) + '><i class="fas fa-play" aria-hidden="true"></i> Start next</button>' : '') +
-      '<button type="button" class="sl-btn line" data-v="tutor"><i class="fas fa-user-plus" aria-hidden="true"></i> Ask for a tutor</button></div></div><img src="/img/app/hero.webp" alt="" width="159" height="188"></section>';
+      '<button type="button" class="sl-btn line" data-v="tutor"><i class="fas fa-user-plus" aria-hidden="true"></i> Ask for a tutor</button></div></div><img src="/img/app/friends.webp" alt="" width="274" height="188"></section>';
     var stats = '<div class="sl-stats">' +
       stat(todo.length ? todo[0].view : 'classroom', 'To do', 'fa-list-check', 'tn0', todo.length, late ? late + ' late' : todo.length ? 'Nothing late' : 'All clear', !!late) +
       stat('homework', 'Due this week', 'fa-calendar-day', 'tn1', week.length, week.length ? 'First: ' + esc(when(week[0].due)) : 'Nothing due') +
