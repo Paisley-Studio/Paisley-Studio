@@ -452,7 +452,7 @@ body.no-create [data-newbuild]{display:none!important}
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../js/tech/writing-studio.js?v=tech13"></script>
 <script src="../js/tech/code-lab.js?v=tech23"></script>
 <script src="../js/tech/advanced-ide/ide-entry.js?v=1"></script>
@@ -528,8 +528,8 @@ auth.onAuthStateChanged(async user=>{
     const [coach,links]=await Promise.all([
       db.collection('techCoaches').doc(user.uid).get().catch(()=>null),
       db.collection('techGuardianLinks').where('parentUid','==',user.uid).limit(1).get().catch(()=>null)]);
-    if(coach&&coach.exists){ location.href='/tech/coach/dashboard.html'; return; }
-    if(links&&!links.empty){ location.href='/tech/parent/dashboard.html'; return; }
+    if(coach&&coach.exists){ PaisleyPortal.go('/tech/coach/dashboard',{move:true}); return; }
+    if(links&&!links.empty){ PaisleyPortal.go('/tech/parent/dashboard',{move:true}); return; }
     location.href='/tech/index.html?tab=signup'; return;   // signed in but not in Tech Studio yet: apply with this account
   }
   const p=snap.data(); S.p=Object.assign({id:snap.id},p); syncCreate();
@@ -1337,7 +1337,7 @@ document.addEventListener('click',async e=>{
 })();
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/ui/tech-entry.js?v=selfled1"></script>
+<script src="/js/ui/tech-entry.js?v=portals1"></script>
 <script src="/js/ui/site-status.js?v=3" defer></script>
 </body>
 </html>

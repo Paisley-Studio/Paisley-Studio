@@ -194,7 +194,7 @@
       <button class="nav-item" data-v="coach" type="button"><i class="fas fa-comments"></i> Coach</button>
       <button class="nav-item" data-v="desk" type="button"><i class="fas fa-envelope"></i> Messages <span class="nav-dot" id="bDesk" hidden>0</span></button>
       <button class="nav-item" data-v="account" type="button"><i class="fas fa-user"></i> Account</button>
-      <a class="nav-item" id="otherPortal" href="/parent/dashboard" hidden><i class="fas fa-user-group"></i> Main Parent Portal</a>
+      <a class="nav-item" id="otherPortal" data-portal-go="copy" href="/parent/dashboard" hidden><i class="fas fa-user-group"></i> Main Parent Portal</a>
     </nav>
     <button class="signout" id="signOut" type="button"><i class="fas fa-arrow-right-from-bracket"></i> Sign out</button>
   </div>
@@ -222,7 +222,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="/firebase-config.js"></script>
+<script src="/firebase-config.js?v=portals1"></script>
 <script src="/js/tech/writing-studio.js?v=tech13"></script>
 <script src="/js/tech/code-lab.js?v=tech23"></script>
 <script src="/js/tech/upload-pad.js?v=tech7"></script>
@@ -271,7 +271,7 @@ auth.onAuthStateChanged(async user=>{
   let links;
   try{ links=await db.collection('techGuardianLinks').where('parentUid','==',user.uid).get(); }
   catch(e){ return gate('Could not open the Parent Portal',esc(T.errMsg(e))); }
-  if(links.empty) return gate('No Tech Studio builder linked','This account is not linked to a Paisley Tech Studio builder yet. If your child has just joined, you will be linked when the Studio Desk approves them.','<a class="btn" href="/parent/dashboard">Open the Parent Portal</a> <button class="btn light" id="gSign" type="button">Sign out</button>');
+  if(links.empty) return gate('No Tech Studio builder linked','This account is not linked to a Paisley Tech Studio builder yet. If your child has just joined, you will be linked when the Studio Desk approves them.','<a class="btn" data-portal-go="move" href="/parent/dashboard">Open the Parent Portal</a> <button class="btn light" id="gSign" type="button">Sign out</button>');
   boot();
 });
 

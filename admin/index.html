@@ -62,7 +62,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../firestore-helpers.js"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
@@ -1186,7 +1186,7 @@ auth.onAuthStateChanged(function(user){
       }
     })
     .catch(() => {
-      PaisleyUI.alert('Access denied.', {type:'error', title:'Access problem'}).then(()=>auth.signOut().then(() => location.reload()));
+      PaisleyUI.alert('We could not check your access. Check your internet connection, then press OK to try again.', {type:'error', title:'Connection problem'}).then(()=>location.reload());
     });
 });
 

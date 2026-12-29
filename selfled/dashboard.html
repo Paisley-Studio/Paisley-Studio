@@ -231,7 +231,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/classroom/classroom-helpers.js?v=board1"></script>
 <script src="../js/classroom/work-helpers.js?v=board1"></script>
@@ -246,6 +246,10 @@ let currentUser = null, profile = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* A slow or dropped connection must not sign the student out: they stay signed in and try again. */
+function cannotLoad(){
+  PaisleyUI.alert('We could not load your portal. Check your internet connection, then press OK to try again.', { type:'error', title:'Connection problem' }).then(() => location.reload());
+}
 function leave(reason){
   auth.signOut().finally(() => { window.location.href = '/selfled/' + (reason ? '?r=' + reason : ''); });
 }
@@ -295,7 +299,7 @@ auth.onAuthStateChanged(async user => {
     const s = doc.data();
     if(s.studentType !== 'selfled') {
       // Every other student has their own portal; the student portal sends the rest on.
-      window.location.href = s.studentType === 'tuition' ? '/tuition/dashboard.html' : '/student/dashboard.html';
+      PaisleyPortal.go(s.studentType === 'tuition' ? '/tuition/dashboard' : '/student/dashboard', { move: true });
       return;
     }
     if(s.status !== 'Active') return leave('inactive');
@@ -303,7 +307,7 @@ auth.onAuthStateChanged(async user => {
     $('app').style.display = ''; $('gate').remove();
     renderProfile(); startFeatures(); loadTickets(); mountPlan();
     const v = location.hash.slice(1); if(TITLES[v] && v !== 'plan') show(v);
-  }catch(e){ console.error(e); leave('error'); }
+  }catch(e){ console.error(e); cannotLoad(); }
 });
 
 const TITLES = {
@@ -461,7 +465,7 @@ $('tkSend').addEventListener('click', async () => {
 });
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/ui/tech-entry.js?v=selfled1"></script>
+<script src="/js/ui/tech-entry.js?v=portals1"></script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script>
 /* My exam results (exams only), in the Exams tab. */

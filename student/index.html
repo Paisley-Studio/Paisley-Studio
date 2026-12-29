@@ -209,7 +209,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script>
 const auth = firebase.auth();
@@ -242,10 +242,14 @@ function setLoading(btn, on){
 }
 
 // Redirect signed-in users straight to the dashboard
+// (only accounts with a student record, or the dashboard would send them back here for ever)
+const NOT_STUDENT = 'That login is not a student account. Please use the portal you were given, or contact the Studio Desk.';
+if(new URLSearchParams(location.search).get('r') === 'role') showErr(NOT_STUDENT);
 auth.onAuthStateChanged(user=>{
-  if(user && !window._justSignedUp){
-    window.location.href = '/student/dashboard.html';
-  }
+  if(!user || window._justSignedUp) return;
+  getStudentProfile(user.uid).then(doc=>{
+    if(doc.exists && !window._justSignedUp) window.location.href = '/student/dashboard';
+  }).catch(()=>{});
 });
 
 // ---- LOGIN ----
@@ -256,10 +260,16 @@ document.getElementById('loginBtn').addEventListener('click', ()=>{
   const btn = document.getElementById('loginBtn');
   setLoading(btn, true);
   auth.signInWithEmailAndPassword(email, pass)
-    .then(()=>{ window.location.href = '/student/dashboard.html'; })
+    .then(cred=>getStudentProfile(cred.user.uid))
+    .then(doc=>{
+      if(!doc.exists) return auth.signOut().then(()=>{ throw { code:'paisley/not-student' }; });
+      window.location.href = '/student/dashboard';
+    })
     .catch(err=>{
       setLoading(btn, false);
       let m = 'Incorrect email or password.';
+      if(err.code === 'paisley/not-student') m = NOT_STUDENT;
+      else if(err.code === 'auth/network-request-failed' || err.code === 'unavailable') m = 'Network error. Check your internet connection and try again.';
       if(err.code === 'auth/too-many-requests') m = 'Too many attempts. Please wait a few minutes.';
       showErr(m);
     });

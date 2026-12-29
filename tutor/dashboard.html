@@ -359,7 +359,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
 <script src="../js/classroom/classroom-helpers.js?v=board1"></script>
@@ -510,7 +510,7 @@ auth.onAuthStateChanged(user=>{
     startIboard(user.uid);
   }).catch(err=>{
     console.error(err);
-    PaisleyUI.alert('Could not load your tutor profile.', {type:'error', title:'Access problem'}).then(()=>auth.signOut().then(()=>window.location.href='login.html'));
+    PaisleyUI.alert('We could not load your tutor profile. Check your internet connection, then press OK to try again.', {type:'error', title:'Connection problem'}).then(()=>location.reload());
   });
 });
 

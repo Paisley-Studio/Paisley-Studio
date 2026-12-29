@@ -58,8 +58,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="/firebase-config.js"></script>
-<script src="/js/ui/account-roles.js?v=selfled1"></script>
+<script src="/firebase-config.js?v=portals1"></script>
+<script src="/js/ui/account-roles.js?v=portals1"></script>
 <script>
 (function(){
 'use strict';
@@ -75,7 +75,7 @@ async function check(user){
   $('go').disabled = false;
   if (parent && parent.exists) {
     show('errMsg', 'No Tech Studio builder is linked to this account yet. Your other children are in the Parent Portal.');
-    $('errMsg').insertAdjacentHTML('beforeend', ' <a href="/parent/dashboard">Open the Parent Portal</a>');
+    $('errMsg').insertAdjacentHTML('beforeend', ' <a data-portal-go="move" href="/parent/dashboard">Open the Parent Portal</a>');
     return;
   }
   const roles = await PaisleyRoles.find(user);

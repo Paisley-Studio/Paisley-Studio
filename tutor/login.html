@@ -117,8 +117,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="../firebase-config.js"></script>
-<script src="/js/ui/account-roles.js?v=selfled1"></script>
+<script src="../firebase-config.js?v=portals1"></script>
+<script src="/js/ui/account-roles.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script>
 const auth = firebase.auth();
@@ -182,7 +182,7 @@ auth.onAuthStateChanged(user=>{
   if(!user) return;
   getTutorAccount(user.uid).then(doc=>{
     if(doc.exists && doc.data().status !== 'Suspended'){
-      window.location.href = 'index.html';
+      window.location.href = '/tutor/dashboard';
     }
   }).catch(()=>{});
 });
@@ -216,7 +216,7 @@ document.getElementById('loginBtn').addEventListener('click', ()=>{
       if(slug && tutorDoc && doc.id !== tutorDoc.id){
         return auth.signOut().then(()=>{ throw new Error('Those details do not match this tutor link. Use your own login URL.'); });
       }
-      window.location.href = 'index.html';
+      window.location.href = '/tutor/dashboard';
     })
     .catch(err=>{
       setLoading(btn, false);
@@ -276,7 +276,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showOk("Password set successfully! Taking you to your dashboard...");
       
       setTimeout(() => {
-        window.location.href = '/tutor/index.html';
+        window.location.href = '/tutor/dashboard';
       }, 1200);
 
     } catch (err) {

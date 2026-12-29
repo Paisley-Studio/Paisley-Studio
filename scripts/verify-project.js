@@ -45,7 +45,7 @@ const rd = read("remote/dashboard.html");
 ["My Classroom", "My Homework", "Support Tickets", "My Profile"].forEach((l) => ok("Remote dashboard area: " + l, rd.indexOf(l) !== -1));
 ok("Remote dashboard enforces studentType + Active", /studentType !== 'remote'/.test(rd) && /status !== 'Active'/.test(rd));
 ok("Remote login has no self-registration", !/createUserWithEmailAndPassword/.test(read("remote/index.html")));
-ok("Normal student portal forwards remote students", /studentType === 'remote'\)\{ window\.location\.replace\('\/remote\/dashboard\.html'\)/.test(read("student/dashboard.html")));
+ok("Normal student portal forwards remote students", /studentType === 'remote'\)\{ PaisleyPortal\.go\('\/remote\/dashboard'/.test(read("student/dashboard.html")));
 
 // 25: homepage
 const idx = read("index.html"), why = read("why-paisley.html");

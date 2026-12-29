@@ -129,8 +129,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="../firebase-config.js"></script>
-<script src="/js/ui/account-roles.js?v=selfled1"></script>
+<script src="../firebase-config.js?v=portals1"></script>
+<script src="/js/ui/account-roles.js?v=portals1"></script>
 <script>
 /* Paisley Tech Studio sign in / apply.
    Tech Studio is its own programme: an application is a techStudents/{uid} doc.
@@ -273,8 +273,8 @@ document.addEventListener('DOMContentLoaded', () => {
       db.collection('students').doc(user.uid).get().catch(() => null)
     ]);
     if (ts.exists) { location.href = '/tech/dashboard.html'; return; }
-    if (!cameToJoin && coach && coach.exists) { location.href = '/tech/coach/dashboard.html'; return; }
-    if (!cameToJoin && links && !links.empty) { location.href = '/tech/parent/dashboard.html'; return; }
+    if (!cameToJoin && coach && coach.exists) { PaisleyPortal.go('/tech/coach/dashboard', { move: true }); return; }
+    if (!cameToJoin && links && !links.empty) { PaisleyPortal.go('/tech/parent/dashboard', { move: true }); return; }
     const sp = stu && stu.exists ? stu.data() : null;
     if (sp && sp.studentType === 'tech') {
       busy($('loginBtn'), false);

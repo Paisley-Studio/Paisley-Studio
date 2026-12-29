@@ -32,7 +32,7 @@
     }
     var a = document.createElement('a');
     a.className = inTech ? 'nav' : 'nav-item';
-    a.href = href; a.setAttribute('data-tech-entry', '');
+    a.href = href; a.setAttribute('data-tech-entry', ''); a.setAttribute('data-portal-go', 'copy');
     a.style.textDecoration = 'none';
     a.innerHTML = '<i class="fas ' + icon + '" aria-hidden="true"></i> ' + label;
     nav.appendChild(a);

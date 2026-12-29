@@ -647,7 +647,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/classroom/classroom-helpers.js?v=board1"></script>
 <script src="../js/classroom/work-helpers.js?v=board1"></script>
@@ -908,12 +908,13 @@ auth.onAuthStateChanged(user=>{
   currentUser = user;
 
   getStudentProfile(user.uid).then(doc=>{
-    if(!doc.exists){ window.location.href = 'index.html'; return; }
+    // Not a student: let go of the sign-in first, or the login page would send them straight back here.
+    if(!doc.exists){ auth.signOut().finally(()=>{ window.location.href = '/student?r=role'; }); return; }
     const data = doc.data();
     profile = data;
 
-    if(profile.studentType === 'selfled'){ window.location.replace('/selfled/dashboard.html'); return; }
-    if(profile.studentType === 'remote'){ window.location.replace('/remote/dashboard.html'); return; }
+    if(profile.studentType === 'selfled'){ PaisleyPortal.go('/selfled/dashboard', { move: true, replace: true }); return; }
+    if(profile.studentType === 'remote'){ PaisleyPortal.go('/remote/dashboard', { move: true, replace: true }); return; }
     if(profile.status !== 'Active'){
       document.body.classList.add('pending');
       document.body.classList.add('ready');
@@ -941,7 +942,9 @@ auth.onAuthStateChanged(user=>{
 
   }).catch(err=>{
     console.error('profile load failed:', err);
-    window.location.href = 'index.html';
+    // Usually a weak connection. Never go back to the login page: they are signed in, so it would loop.
+    document.body.classList.add('ready');
+    PaisleyUI.alert('We could not load your portal. Check your internet connection, then press OK to try again.', {type:'error', title:'Connection problem'}).then(()=>location.reload());
   });
 });
 
@@ -1970,7 +1973,7 @@ async function downloadIdCardPng(){
 }
 </script>
 <script src="/js/ui/emoji-picker.js?v=1"></script>
-<script src="/js/ui/tech-entry.js?v=selfled1"></script>
+<script src="/js/ui/tech-entry.js?v=portals1"></script>
 <script src="/js/timetable/exam-timetable.js?v=selfled1"></script>
 <script>
 /* Exam timetables sent to this person (js/timetable/exam-timetable.js). */

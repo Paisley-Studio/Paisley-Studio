@@ -35,7 +35,7 @@
       var out = [];
       function add(key, label, about, icon, href) { out.push({ key: key, label: label, about: about, icon: icon, href: href }); }
       if (has(r[0])) add('admin', 'Admin', 'The Studio Desk dashboard', 'fa-gauge-high', '/admin');
-      if (has(r[1]) && r[1].data().status !== 'Suspended') add('tutor', 'Tutor', 'Your classes, students and marking', 'fa-chalkboard-user', '/tutor/index.html');
+      if (has(r[1]) && r[1].data().status !== 'Suspended') add('tutor', 'Tutor', 'Your classes, students and marking', 'fa-chalkboard-user', '/tutor/dashboard');
       if (has(r[2]) && r[2].data().status === 'Active') add('coach', 'Tech Studio coach', 'Your builders, reviews and missions', 'fa-wand-magic-sparkles', '/tech/coach/dashboard.html');
       if (has(r[3])) add('builder', 'Tech Studio builder', 'Your missions and projects', 'fa-hammer', '/tech/dashboard.html');
       if (has(r[4]) && r[4].data().studentType !== 'tech') {
@@ -49,7 +49,7 @@
   }
 
   function linksHtml(roles) {
-    return (roles || []).map(function (r) { return '<a href="' + esc(r.href) + '" style="font-weight:800;text-decoration:underline">' + esc(r.label) + '</a>'; }).join(' · ');
+    return (roles || []).map(function (r) { return '<a data-portal-go="move" href="' + esc(r.href) + '" style="font-weight:800;text-decoration:underline">' + esc(r.label) + '</a>'; }).join(' · ');
   }
 
   var styled = false;
@@ -74,11 +74,11 @@
   function showPicker(el, roles, o) {
     o = o || {}; style();
     var keys = roles.map(function (r) { return r.key; }), more = [];
-    if (keys.indexOf('coach') === -1 && keys.indexOf('builder') === -1) more.push('<a href="/tech/coach?apply=1">Apply to be a Tech Studio coach</a>');
+    if (keys.indexOf('coach') === -1 && keys.indexOf('builder') === -1) more.push('<a data-portal-go="move" href="/tech/coach?apply=1">Apply to be a Tech Studio coach</a>');
     if (keys.indexOf('builder') === -1 && keys.indexOf('coach') === -1) more.push('<a href="/tech/login?tab=signup">Join Tech Studio as a builder</a>');
     el.innerHTML = '<div class="ar-box"><h2>Which account?</h2><p>' + esc(o.email || 'This login') + ' has more than one Paisley account. Choose where to go.</p>' +
       roles.map(function (r) {
-        return '<a class="ar-item" href="' + esc(r.href) + '"><span class="ar-ico"><i class="fas ' + esc(r.icon) + '" aria-hidden="true"></i></span><span class="ar-t"><b>' + esc(r.label) + '</b><small>' + esc(r.about) + '</small></span><i class="fas fa-chevron-right ar-go" aria-hidden="true"></i></a>';
+        return '<a class="ar-item" data-portal-go="move" href="' + esc(r.href) + '"><span class="ar-ico"><i class="fas ' + esc(r.icon) + '" aria-hidden="true"></i></span><span class="ar-t"><b>' + esc(r.label) + '</b><small>' + esc(r.about) + '</small></span><i class="fas fa-chevron-right ar-go" aria-hidden="true"></i></a>';
       }).join('') +
       '<div class="ar-more">' + (more.length ? more.join('<br>') + '<br>' : '') + '<button type="button" data-ar-out>Sign out</button></div></div>';
     el.querySelector('[data-ar-out]').addEventListener('click', function () { firebase.auth().signOut().then(function () { location.reload(); }); });

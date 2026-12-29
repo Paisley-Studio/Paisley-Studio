@@ -248,7 +248,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=portals1"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
 <script>
@@ -288,7 +288,7 @@ auth.onAuthStateChanged(user=>{
   if(!homeworkId){ showError('No homework selected', 'Go back to your dashboard and click Open on a homework card.'); return; }
 
   getStudentProfile(user.uid).then(doc=>{
-    if(!doc.exists){ window.location.href = 'index.html'; return; }
+    if(!doc.exists){ auth.signOut().finally(()=>{ window.location.href = '/student?r=role'; }); return; }
     profile = doc.data();
     if(profile.status !== 'Active'){
       showError('Account not active', 'Your account needs to be activated before you can submit homework.');
