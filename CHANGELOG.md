@@ -1,3 +1,8 @@
+# Resources: a smaller, neater first page (2026-12-30)
+
+- The two cards are now compact, with ordinary text sizes. Under them is a short list of the latest files and conversations, each one press away.
+- Files: `js/classroom/resources-folder.js` (`?v=bank5`). Deploy: hosting only.
+
 # Resources: two cards, stricter PDF reading, and Preview (2026-12-30)
 
 - **Resources** opens on two cards: **Learning Resources** (the question bank) and **Resource Labs** (the subject folders and tutor conversations, unchanged inside).
