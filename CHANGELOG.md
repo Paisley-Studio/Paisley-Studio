@@ -1,3 +1,14 @@
+# iBoard: questions written in words, and formula sheets (2026-12-30)
+
+- The question box on the iBoard now reads whole sentences, such as "Find the coordinates of the points of intersection between the curve y = x² + 3x - 4 and the line y = 2x + 2". The board gets the graph or the figure, and every step.
+- Maths in words: where curves and lines meet, solving, gradient, tangent and normal, turning points, differentiating, integrating, areas, equations of lines, shapes and volumes (forwards and backwards), Pythagoras, percentages, interest, ratio, averages, HCF and LCM, sequences.
+- Physics in words: motion, force, weight, energy, power, efficiency, electricity, heat, density, pressure, waves, moments and more. Units are changed first (km to m, minutes to s), and it can join two formulas together.
+- It does not guess. If a question can be read two ways, or has something it does not know, it says so.
+- Several numbered questions can be pasted at once. Each gets its own page.
+- New **Formulas** button: 151 maths and 115 physics formulas by topic, with a search. Each can be put on the board, and many open a calculator with **Work it out**. 25 new calculators.
+- Fixed: the x and y table no longer covers the equation under a graph.
+- Files: `js/iboard/iboard-words.js`, `iboard-sheet.js` (new), `iboard-maths.js`, `iboard-formulas.js`, `iboard-page.js` (all iBoard scripts `?v=7`); `js/classroom/work-tools.js` (`?v=board2`); `functions/test/iboard-words.test.js`. Deploy: hosting only.
+
 # iBoard work: students label, build and draw, and it is checked (2026-12-27)
 
 - Homework and lesson forms have a new tool, **Paisley iBoard**. The Studio Desk makes the board: diagrams to label, circuits to build, shapes to draw to size, answers to type, working to show. Six ready-made ones to start from, and **Try it as a student**.

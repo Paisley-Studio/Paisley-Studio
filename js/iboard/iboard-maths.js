@@ -259,18 +259,52 @@ var IBoardMaths = (function () {
     var sx = step(X[1] - X[0], 8), sy = step(Y[1] - Y[0], 8);
     return [Math.floor(X[0] / sx) * sx, Math.ceil(X[1] / sx) * sx, Math.floor(Y[0] / sy) * sy, Math.ceil(Y[1] / sy) * sy].map(tidyNum);
   }
+  /* Letters as Word and PDF files write them in sums, turned back into plain ones. */
+  function letters(t) { return String(t || '').replace(/[\u{1D400}-\u{1D7FF}\u210e]/gu, function (c) { return c.normalize('NFKC'); }).replace(/[\u00a0\u2000-\u200a\u202f\u205f]/g, ' ').replace(/[\u200b-\u200d\u2061-\u2064\ufeff]/g, ''); }
+  function equation(t) { t = t.replace(/[.,;:?]+\s*$/, '').trim(); if (t.split('=').length !== 2 || !/[xy]/i.test(t)) return null; try { parse(t, false); return t; } catch (e) { return null; } }
+  /* The equations inside a sentence: "the curve y = x² + 3x - 4 and the line y = 2x + 2". A value ("when x = 2") is not one of them. */
+  function inside(text) {
+    var out = [], run = [], before = '', last = '';
+    function maths(w) { return /[\dxy=+\-*\/^()\u00b2\u00b3\u221a\u03c0\u00d7\u00b7\u00f7\u2212\u2013]/i.test(w) && !w.toLowerCase().replace(/f\(x\)|sqrt|sin|cos|tan|abs|ln|log|pi|e\^/g, '').replace(/[\d.xy()+\-*\/^=\u00b2\u00b3\u221a\u03c0\u00d7\u00b7\u00f7\u2212\u2013]/g, '') || /^(sin|cos|tan|ln|log|sqrt|pi)$/i.test(w); }
+    function end(next) {
+      var r = run; run = []; if (!r.length || r.join('').indexOf('=') < 0) return;
+      /* two equations side by side, with nothing but a space between them */
+      r.join(' ').replace(/([\dxy)\u00b2\u00b3])\s+(?=(?:y|f\(x\))\s*=)/gi, '$1\n').split('\n').forEach(function (t, i, all) {
+        t = t.trim(); if (/^[xy]\s*=\s*[-\u2212]?[\d.]+[.,]?$/i.test(t) && (/^(at|when|where|if|for|given|that|point|from|to)$/.test(before) || (/^x/i.test(t) && (before === 'between' || (before === 'and' && /^(at|when|where|from|between)$/.test(last)))))) return;
+        if (/[-+*\/^=(\u2212\u2013\u00d7]$/.test(t) && next && i === all.length - 1) return; /* "y = 2x + c": more than x and y, so not one of ours */
+        for (var w = t.split(' '), n = w.length; n > 2; n--) { var e = equation(w.slice(0, n).join(' ')); if (e) { out.push(e); return; } }
+        if (equation(t)) out.push(equation(t));
+      });
+    }
+    letters(text).replace(/\[\s*\d+[^\]]*\]|\(\s*\d+\s*marks?\s*\)|\s\(\d{1,2}\)(?=\s*(;|$))/gi, ' ; ').replace(/([,;:?])/g, ' $1 ').split(/\s+/).forEach(function (w) {
+      var stop = /[.]$/.test(w), core = w.replace(/[.]$/, ''); if (!w) return;
+      if (core && maths(core)) { run.push(core); if (stop) end(''); return; }
+      end(/^[a-z]/i.test(w) && !/^(and|or|is|at|when|where|if|for|meets?|intersects?|crosses|cuts|touch(es)?|has|on|to|from|by|the|in|with|which|that|then)$/i.test(w) && w.length < 4 ? w : ''); if (/[a-z]/i.test(w)) { last = before; before = w.toLowerCase(); }
+    });
+    end(''); return out;
+  }
   /* Whole questions, pasted from a worksheet: [{ n: number, text, eqs: [...] }]. Words are kept as text, equations are found. */
-  function questions(text) {
+  function split(text) {
     var out = [], q = null;
-    function eq(t) { t = t.replace(/[.,]\s*$/, '').trim(); if (t.split('=').length !== 2 || !/[xy]/i.test(t)) return null; try { parse(t, false); return t; } catch (e) { return null; } }
-    String(text || '').split(/[;\n\r]+/).forEach(function (l) {
+    letters(text).split(/[;\n\r]+/).forEach(function (l) {
       l = l.trim(); var m = l.match(/^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[.):](?!\d)\s*(.*)$/i); if (!l) return;
       if (m || !q) { q = { n: m ? Number(m[1]) : 0, words: [], eqs: [] }; out.push(q); if (m) l = m[2]; }
-      var bare = l.replace(/^(solve|draw|plot|sketch|graph|find)\b(?=\s+[-(\dxy])/i, ''), tail = l.slice(l.lastIndexOf(':') + 1), got = eq(bare) ? [eq(bare)] : null;
-      [bare, tail].some(function (t) { if (got) return true; var parts = t.split(/\s+and\s+|,\s+/i).map(eq); if (parts.length && parts.every(Boolean)) got = parts; return !!got; });
-      if (l) q.words.push(l); if (got) q.eqs = q.eqs.concat(got);
+      var bare = l.replace(/^(solve|draw|plot|sketch|graph|find)\b(?=\s+[-(\dxy])/i, ''), tail = l.slice(l.lastIndexOf(':') + 1), got = equation(bare) ? [equation(bare)] : null;
+      [bare, tail].some(function (t) { if (got) return true; var parts = t.split(/\s+and\s+|,\s+/i).map(equation); if (parts.length && parts.every(Boolean)) got = parts; return !!got; });
+      if (l) q.words.push(l); q.eqs = q.eqs.concat(got || inside(l));
     });
-    return out.filter(function (k) { return k.eqs.length; }).map(function (k) { return { n: k.n, text: k.words.join('\n'), eqs: k.eqs.slice(0, 4) }; });
+    return out.map(function (k) {
+      /* a sentence broken over two lines may have an equation broken with it */
+      var all = k.words.length > 1 ? inside(k.words.join(' ')) : []; if (all.length > k.eqs.length || (all.length === k.eqs.length && all.join('').length > k.eqs.join('').length)) k.eqs = all;
+      return { n: k.n, text: k.words.join('\n'), eqs: k.eqs.slice(0, 4) };
+    });
+  }
+  function questions(text) { return split(text).filter(function (k) { return k.eqs.length; }); }
+  /* The same window, stretched so that these x values are in it. */
+  function include(q, v, xs) {
+    v = v.slice(); var e = curves(q)[0]; if (!e.f) return v;
+    xs.forEach(function (x) { var y = e.f(x), sx = step(v[1] - v[0], 8), sy = step(v[3] - v[2], 8); if (!isFinite(y)) return; if (x <= v[0]) v[0] = Math.floor(x / sx - 0.5) * sx; if (x >= v[1]) v[1] = Math.ceil(x / sx + 0.5) * sx; sy = step(Math.max(v[3], y) - Math.min(v[2], y), 8); if (y <= v[2]) v[2] = Math.floor(y / sy - 0.5) * sy; if (y >= v[3]) v[3] = Math.ceil(y / sy + 0.5) * sy; });
+    return v.map(tidyNum);
   }
   function step(range, want) { var r = range / want, m = Math.pow(10, Math.floor(Math.log10(r))), n = r / m; return tidyNum((n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * m); }
   /* A window that shows everything that matters: roots, turning point and the y axis when it is near. */
@@ -877,7 +911,7 @@ var IBoardMaths = (function () {
     return false;
   }
 
-  return { fmt: fmt, parse: parse, polyText: polyText, key: key, working: working, view: view, step: step, values: values, through: through, write: write, sizes: sizes, command: command, resize: resize, outline: outline, sizeText: sizeText, facts: facts, isRight: isRight,
-    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, suggest: suggest, joined: joined, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, dot: dot, sheetFor: sheetFor, sheets: sheets, grid: grid, lay: lay, name: name, valid: valid };
+  return { fmt: fmt, parse: parse, polyText: polyText, key: key, working: working, view: view, include: include, step: step, values: values, through: through, write: write, sizes: sizes, command: command, resize: resize, outline: outline, sizeText: sizeText, facts: facts, isRight: isRight,
+    boxParts: boxParts, bounds: bounds, cell: cell, hits: hits, move: move, scale: scale, place: place, read: read, suggest: suggest, joined: joined, sort: sort, whole: whole, curves: curves, solve: solve, round: round, questions: questions, split: split, letters: letters, roots: roots, factors: factors, at: at, trim: trim, eqs: eqs, dot: dot, sheetFor: sheetFor, sheets: sheets, grid: grid, lay: lay, name: name, valid: valid };
 })();
 if (typeof module !== 'undefined') module.exports = IBoardMaths;

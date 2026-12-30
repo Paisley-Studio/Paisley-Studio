@@ -17,7 +17,7 @@ var IBoardFormulas = (function () {
   function many(t) { return (String(t).replace(/\u2212/g, '-').match(/-?\d*\.?\d+/g) || []).map(Number); }
 
   /* ---------- formulas of the kind A = k × B × C². Any one letter can be worked out. ----------
-     id | subject | name | letter=k*letter^power*... | letter: label, unit; ... | other names */
+     id | subject | name | letter=k*letter^power*... (a power below 0 divides) | letter: label, unit; ... | other names */
   var RULES = [
     'ohm|Physics|Ohm\u2019s law|V=I*R|V:Voltage,V;I:Current,A;R:Resistance,\u03a9|ohms law',
     'power|Physics|Electrical power|P=V*I|P:Power,W;V:Voltage,V;I:Current,A|',
@@ -43,6 +43,22 @@ var IBoardFormulas = (function () {
     'heat|Physics|Heat energy|Q=m*c*\u0394T|Q:Energy,J;m:Mass,kg;c:Specific heat capacity,J/kg \u00b0C,4200;\u0394T:Temperature change,\u00b0C|specific heat capacity',
     'latent|Physics|Latent heat|Q=m*L|Q:Energy,J;m:Mass,kg;L:Specific latent heat,J/kg|',
     'einstein|Physics|Mass and energy|E=m*c^2|E:Energy,J;m:Mass,kg;c:Speed of light,m/s,3e8|',
+    'vit|Physics|Electrical energy|E=V*I*t|E:Energy,J;V:Voltage,V;I:Current,A;t:Time,s|',
+    'pv2|Physics|Power from voltage|P=V^2*R^-1|P:Power,W;V:Voltage,V;R:Resistance,\u03a9|',
+    'resist|Physics|Resistance of a wire|R=\u03c1*L*A^-1|R:Resistance,\u03a9;\u03c1:Resistivity,\u03a9 m;L:Length,m;A:Area,m\u00b2|resistivity',
+    'pfv|Physics|Power of something moving|P=F*v|P:Power,W;F:Force,N;v:Speed,m/s|',
+    'eff|Physics|Efficiency, energy|U=0.01*e*T|U:Useful energy,J;e:Efficiency,%;T:Total energy,J|efficiency',
+    'effp|Physics|Efficiency, power|U=0.01*e*T|U:Useful power,W;e:Efficiency,%;T:Total power,W|',
+    'impulse|Physics|Impulse|J=F*t|J:Impulse,N s;F:Force,N;t:Time,s|',
+    'centri|Physics|Centripetal force|F=m*v^2*r^-1|F:Force,N;m:Mass,kg;v:Speed,m/s;r:Radius,m|',
+    'freq|Physics|Frequency and period|f=T^-1|f:Frequency,Hz;T:Period,s|',
+    'wire|Physics|Force on a wire in a magnetic field|F=B*I*L|F:Force,N;B:Field,T;I:Current,A;L:Length,m|',
+    'transf|Physics|Transformer|Vs=Vp*Ns*Np^-1|Vs:Secondary voltage,V;Vp:Primary voltage,V;Ns:Secondary turns,turns;Np:Primary turns,turns|transformer',
+    'boyle|Physics|Boyle\u2019s law|p2=p1*V1*V2^-1|p2:New pressure,kPa;p1:First pressure,kPa;V1:First volume,cm\u00b3;V2:New volume,cm\u00b3|boyles law',
+    'charles|Physics|Charles\u2019s law|V2=V1*T2*T1^-1|V2:New volume,cm\u00b3;V1:First volume,cm\u00b3;T2:New temperature,K;T1:First temperature,K|charless law,charles law',
+    'gaylus|Physics|Pressure law|p2=p1*T2*T1^-1|p2:New pressure,kPa;p1:First pressure,kPa;T2:New temperature,K;T1:First temperature,K|',
+    'gravforce|Physics|Law of gravitation|F=6.67e-11*M*m*r^-2|F:Force,N;M:First mass,kg;m:Second mass,kg;r:Distance apart,m|',
+    'photon|Physics|Energy of a photon|E=6.63e-34*f|E:Energy,J;f:Frequency,Hz|',
     'gasv|Chemistry|Volume of a gas|V=24*n|V:Volume,dm\u00b3;n:Amount,mol|gas volume,molar volume',
     'conc|Chemistry|Concentration|n=0.001*c*V|n:Amount,mol;c:Concentration,mol/dm\u00b3;V:Volume,cm\u00b3|',
     'concg|Chemistry|Concentration in g/dm\u00b3|m=0.001*c*V|m:Mass,g;c:Concentration,g/dm\u00b3;V:Volume,cm\u00b3|',
@@ -62,34 +78,46 @@ var IBoardFormulas = (function () {
     'cylv|Maths|Volume of a cylinder|V=\u03c0*r^2*h|V:Volume,cm\u00b3;r:Radius,cm;h:Height,cm|',
     'conev|Maths|Volume of a cone|V=(1/3)*\u03c0*r^2*h|V:Volume,cm\u00b3;r:Radius,cm;h:Height,cm|',
     'sphv|Maths|Volume of a sphere|V=(4/3)*\u03c0*r^3|V:Volume,cm\u00b3;r:Radius,cm|',
+    'trir|Maths|Area of a triangle|A=0.5*b*h|A:Area,cm\u00b2;b:Base,cm;h:Height,cm|',
+    'para|Maths|Area of a parallelogram|A=b*h|A:Area,cm\u00b2;b:Base,cm;h:Height,cm|',
+    'arc|Maths|Arc length|L=(1/360)*\u03b8*2*\u03c0*r|L:Arc length,cm;\u03b8:Angle,\u00b0;r:Radius,cm|',
+    'sector|Maths|Area of a sector|A=(1/360)*\u03b8*\u03c0*r^2|A:Area,cm\u00b2;\u03b8:Angle,\u00b0;r:Radius,cm|',
+    'cylc|Maths|Curved surface of a cylinder|A=2*\u03c0*r*h|A:Area,cm\u00b2;r:Radius,cm;h:Height,cm|',
+    'conec|Maths|Curved surface of a cone|A=\u03c0*r*l|A:Area,cm\u00b2;r:Radius,cm;l:Slant height,cm|',
+    'spha|Maths|Surface area of a sphere|A=4*\u03c0*r^2|A:Area,cm\u00b2;r:Radius,cm|',
+    'prism|Maths|Volume of a prism|V=A*L|V:Volume,cm\u00b3;A:Area of the end,cm\u00b2;L:Length,cm|',
+    'pyramid|Maths|Volume of a pyramid|V=(1/3)*A*h|V:Volume,cm\u00b3;A:Area of the base,cm\u00b2;h:Height,cm|',
     'simple|Maths|Simple interest|I=0.01*P*r*t|I:Interest,;P:Amount saved,;r:Rate,%;t:Time,years|'
   ].map(function (row) {
     var a = row.split('|'), side = a[3].split('='), k = [], v = [], w = {};
     side[1].split('*').forEach(function (p) { var m = p.split('^'); if (/^(\d|\(|\u03c0)/.test(p)) k.push(p); else v.push([m[0], Number(m[1] || 1)]); });
     a[4].split(';').forEach(function (p) { var i = p.indexOf(':'), r = p.slice(i + 1).split(','); w[p.slice(0, i)] = { label: r[0], unit: r[1] || '', start: r[2] || '' }; });
-    var c = k.reduce(function (t, p) { return t * (p === '\u03c0' ? Math.PI : p === '(1/3)' ? 1 / 3 : p === '(4/3)' ? 4 / 3 : Number(p)); }, 1);
+    var c = k.reduce(function (t, p) { return t * (p === '\u03c0' ? Math.PI : p === '(1/360)' ? 1 / 360 : p === '(1/3)' ? 1 / 3 : p === '(4/3)' ? 4 / 3 : Number(p)); }, 1);
     return { id: a[0], tab: a[1], name: a[2], top: side[0], v: v, k: k, c: c, w: w, say: a[5].split(',').filter(Boolean) };
   });
   function pow(l, n) { return l + (n > 1 ? up(n) : ''); }
-  var SHOW = { '0.001': '', '0.01': '', '6.02e23': '6.02' + X + '10' + up(23), '0.5': '\u00bd' };
-  function tail(r) { return r.k.indexOf('0.001') >= 0 ? D + '1000' : r.k.indexOf('0.01') >= 0 ? D + '100' : ''; }
+  var SHOW = { '0.001': '', '0.01': '', '(1/360)': '', '6.02e23': '6.02' + X + '10' + up(23), '6.67e-11': '6.67' + X + '10' + up(-11), '6.63e-34': '6.63' + X + '10' + up(-34), '0.5': '\u00bd' };
+  function tail(r) { return r.k.indexOf('0.001') >= 0 ? D + '1000' : r.k.indexOf('0.01') >= 0 ? D + '100' : r.k.indexOf('(1/360)') >= 0 ? D + '360' : ''; }
   function front(r) { return r.k.map(function (k) { return SHOW[k] !== undefined ? SHOW[k] : k; }).filter(Boolean); }
-  function law(r) { return r.top + ' = ' + front(r).concat(r.v.map(function (v) { return pow(v[0], v[1]); })).join(X) + tail(r); }
+  function above(v) { return v[1] > 0; } function below(v) { return v[1] < 0; }
+  function over(n, t, d) { return (n.join(X) || '1') + t + (d.length ? D + (d.length > 1 || (d[0].indexOf(X) > 0 && d[0][0] !== '(') ? '(' + d.join(X) + ')' : d[0]) : ''); }
+  function letter(v) { return pow(v[0], Math.abs(v[1])); }
+  function law(r) { return r.top + ' = ' + over(front(r).concat(r.v.filter(above).map(letter)), tail(r), r.v.filter(below).map(letter)); }
   /* val: letter -> number, with exactly one letter missing. */
   function solve(r, val) {
     var L = [r.top].concat(r.v.map(function (v) { return v[0]; })), gone = L.filter(function (l) { return val[l] === undefined; });
     if (gone.length !== 1) throw new Error(gone.length ? 'Fill in every box but one. The empty one is worked out.' : 'Leave one box empty. That is the one to work out.');
     var g = gone[0], known = L.filter(function (l) { return l !== g; }).map(function (l) { return r.w[l].label + ' ' + l + ' = ' + num(val[l]) + (r.w[l].unit ? ' ' + r.w[l].unit : ''); }), out = [r.name, known.join(',  '), law(r)], a;
-    function put(v) { var n = val[v[0]]; return v[1] > 1 ? (n < 0 || num(n).indexOf(X) > 0 ? '(' + num(n) + ')' : num(n)) + up(v[1]) : num(n); }
-    if (g === r.top) { a = r.c * r.v.reduce(function (t, v) { return t * Math.pow(val[v[0]], v[1]); }, 1); out.push(g + ' = ' + front(r).concat(r.v.map(put)).join(X) + tail(r)); }
+    var rest = r.v.filter(function (v) { return v[0] !== g; }), hi = rest.filter(above), lo = rest.filter(below), k = r.c * rest.reduce(function (t, v) { return t * Math.pow(val[v[0]], v[1]); }, 1), ZERO = 'That would mean dividing by zero. Check the numbers.'; if (!isFinite(k)) throw new Error(ZERO);
+    function put(v) { var n = val[v[0]], e = Math.abs(v[1]); return e > 1 ? (n < 0 || num(n).indexOf(X) > 0 ? '(' + num(n) + ')' : num(n)) + up(e) : num(n); }
+    if (g === r.top) { a = k; out.push(g + ' = ' + over(front(r).concat(hi.map(put)), tail(r), lo.map(put))); }
     else {
-      var me = r.v.filter(function (v) { return v[0] === g; })[0], rest = r.v.filter(function (v) { return v !== me; }), under = r.c * rest.reduce(function (t, v) { return t * Math.pow(val[v[0]], v[1]); }, 1); if (!under) throw new Error('That would mean dividing by zero. Check the numbers.');
-      var up1 = tail(r) ? X + tail(r).slice(3) : '', low1 = front(r).concat(rest.map(function (v) { return pow(v[0], v[1]); })), low2 = front(r).concat(rest.map(put)), root = me[1] === 2 ? '\u221a' : me[1] === 3 ? '\u221b' : '';
-      function frac(t, l) { var b = l.length > 1 ? '(' + l.join(X) + ')' : l[0]; return root ? root + '(' + t + (l.length ? D + b : '') + ')' : t + (l.length ? D + b : ''); }
-      a = val[r.top] / under; if (me[1] === 2 && a < 0) throw new Error('There is no real answer. Check the numbers.'); a = me[1] === 1 ? a : me[1] === 2 ? Math.sqrt(a) : Math.cbrt(a);
-      out.push('So ' + g + ' = ' + frac(r.top + up1, low1), g + ' = ' + frac(num(val[r.top]) + up1, low2));
+      var me = r.v.filter(function (v) { return v[0] === g; })[0], e = Math.abs(me[1]), top = [r.top, 1], way = me[1] > 0, root = e === 2 ? '\u221a' : e === 3 ? '\u221b' : ''; if (!(way ? k : val[r.top])) throw new Error(ZERO);
+      var say = function (f) { var t = way ? over([f(top)].concat(lo.map(f)), tail(r) ? X + tail(r).slice(3) : '', front(r).concat(hi.map(f))) : over(front(r).concat(hi.map(f)), '', [f(top)].concat(lo.map(f))); return root ? root + '(' + t + ')' : t; };
+      a = way ? val[r.top] / k : k / val[r.top]; if (e === 2 && a < 0) throw new Error('There is no real answer. Check the numbers.'); a = e === 1 ? a : e === 2 ? Math.sqrt(a) : Math.cbrt(a);
+      out.push('So ' + g + ' = ' + say(letter), g + ' = ' + say(put));
     }
-    out.push(g + ' ' + eq(a) + (r.w[g].unit ? ' ' + r.w[g].unit : '')); return out;
+    out.push(g + ' ' + eq(a) + (r.w[g].unit ? ' ' + r.w[g].unit : '')); out.value = a; return out;
   }
 
   /* ---------- chemistry with formulae ---------- */
@@ -134,7 +162,7 @@ var IBoardFormulas = (function () {
     var W = [['v', 'uat', 'v = u + a' + X + 't', function () { return [o.u + o.a * o.t, P(o.u) + ' + ' + P(o.a) + X + P(o.t)]; }], ['u', 'vat', 'u = v \u2212 a' + X + 't', function () { return [o.v - o.a * o.t, P(o.v) + ' \u2212 ' + P(o.a) + X + P(o.t)]; }], ['a', 'uvt', 'a = (v \u2212 u)' + D + 't', function () { return [(o.v - o.u) / o.t, '(' + P(o.v) + ' \u2212 ' + P(o.u) + ')' + D + P(o.t)]; }], ['s', 'uvt', 's = \u00bd(u + v)' + X + 't', function () { return [(o.u + o.v) / 2 * o.t, '\u00bd(' + P(o.u) + ' + ' + P(o.v) + ')' + X + P(o.t)]; }], ['t', 'suv', 't = 2s' + D + '(u + v)', function () { return [2 * o.s / (o.u + o.v), '2' + X + P(o.s) + D + '(' + P(o.u) + ' + ' + P(o.v) + ')']; }], ['v', 'sut', 'v = 2s' + D + 't \u2212 u', function () { return [2 * o.s / o.t - o.u, '2' + X + P(o.s) + D + P(o.t) + ' \u2212 ' + P(o.u)]; }], ['u', 'svt', 'u = 2s' + D + 't \u2212 v', function () { return [2 * o.s / o.t - o.v, '2' + X + P(o.s) + D + P(o.t) + ' \u2212 ' + P(o.v)]; }],
       ['v', 'sua', 'v\u00b2 = u\u00b2 + 2as', function () { var q = o.u * o.u + 2 * o.a * o.s; if (q < 0) throw new Error('It stops before it goes that far. Check the numbers.'); return [Math.sqrt(q), '\u221a(' + P(o.u) + '\u00b2 + 2' + X + P(o.a) + X + P(o.s) + ')']; }], ['u', 'sva', 'u\u00b2 = v\u00b2 \u2212 2as', function () { var q = o.v * o.v - 2 * o.a * o.s; if (q < 0) throw new Error('That is not possible. Check the numbers.'); return [Math.sqrt(q), '\u221a(' + P(o.v) + '\u00b2 \u2212 2' + X + P(o.a) + X + P(o.s) + ')']; }], ['u', 'sat', 'u = s' + D + 't \u2212 \u00bdat', function () { return [o.s / o.t - o.a * o.t / 2, P(o.s) + D + P(o.t) + ' \u2212 \u00bd' + X + P(o.a) + X + P(o.t)]; }], ['t', 'uva', 't = (v \u2212 u)' + D + 'a', function () { return [(o.v - o.u) / o.a, '(' + P(o.v) + ' \u2212 ' + P(o.u) + ')' + D + P(o.a)]; }]];
     for (i = 0; i < 3 && L.some(function (l) { return o[l] === undefined; }); i++) W.some(function (w) { if (o[w[0]] !== undefined || !has(w[1])) return false; var r = w[3](); if (!isFinite(r[0])) return false; o[w[0]] = r[0]; out.push(w[2], w[0] + ' = ' + r[1] + ' ' + eq(r[0]) + ' ' + U[w[0]]); return true; });
-    if (L.some(function (l) { return o[l] === undefined; })) throw new Error('These numbers do not give one answer. Check them.'); if (o.t < 0) throw new Error('The time comes out negative. Check the signs.'); return out;
+    if (L.some(function (l) { return o[l] === undefined; })) throw new Error('These numbers do not give one answer. Check them.'); if (o.t < 0) throw new Error('The time comes out negative. Check the signs.'); out.value = o; return out;
   }
 
   /* ---------- maths ---------- */
@@ -208,6 +236,6 @@ var IBoardFormulas = (function () {
   S.add([K.item('Physics', 'triangle', 'Formula triangle', 760, 440, { o: 'Ohm\u2019s law', hint: 'Such as density or wave speed', check: function (t) { return tri(t).name; }, title: function (f) { return f.o; }, more: function (f) { var r = tri(f.o), a = r.v[0][0], b = r.v[1][0]; return [law(r), a + ' = ' + r.top + D + b, b + ' = ' + r.top + D + a].concat([r.top, a, b].map(function (l) { return l + ': ' + r.w[l].label.toLowerCase() + (r.w[l].unit ? ', in ' + r.w[l].unit : ''); })); } })], {
     triangle: function (x, f, h) { var r = tri(f.o), a = r.v[0][0], b = r.v[1][0], c = [[r.top, '#ffe3a8', 'M 220 30 L 317 200 L 123 200 Z', 220, 144], [a, '#cfe3f7', 'M 123 200 L 220 200 L 220 380 L 20 380 Z', 144, 296], [b, '#c9f0c4', 'M 220 200 L 317 200 L 420 380 L 220 380 Z', 296, 296]]; c.forEach(function (p) { K.trace(x, p[2], p[1], K.DARK, 6); h.label(x, p[0], p[3], p[4], 62, K.DARK); }); h.label(x, law(r), 590, 110, 32, K.DARK); h.label(x, a + ' = ' + r.top + D + b, 590, 190, 32, K.DARK); h.label(x, b + ' = ' + r.top + D + a, 590, 270, 32, K.DARK); h.label(x, r.name, 220, 416, 24, K.SOFT); }
   });
-  return { LIST: LIST, command: command, num: num, by: by };
+  return { LIST: LIST, command: command, num: num, eq: eq, by: by };
 })();
 if (typeof module !== 'undefined') module.exports = IBoardFormulas;
