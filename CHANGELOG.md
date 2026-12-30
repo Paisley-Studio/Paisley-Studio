@@ -1,3 +1,10 @@
+# Learning Resources Bank: filters and a tidier first screen (2026-12-30)
+
+- Filters for curriculum (British or CBC), key stage or level, year or grade, and exam board, with a search for a subject or topic. They carry into the subject.
+- The first screen shows only subjects that have something, with their topics, questions and papers. The rest are folded away for the Studio Desk.
+- CBC subjects now use grades and levels, with no exam board.
+- Files: `js/classroom/resource-bank.js` (`?v=bank2`), `js/admin/studio-docs.js` (`?v=28`). Deploy: hosting only.
+
 # Server code and notes no longer served by the website (2026-12-30)
 
 - `.vercelignore` keeps `functions/`, `tests/`, `scripts/`, `paisley-realtime-worker/`, the database and storage rules, the config files and the notes off the website. No page uses them. Firebase deploys are not affected.

@@ -154,6 +154,7 @@
     { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources Bank', lead: 'Exam questions, past papers and marking schemes, inside Resources.',
       body: function () {
         return table(['Part', 'What it does'], [
+          ['Filters', 'Choose the curriculum (British or CBC), key stage, year or grade and exam board, or search for a subject or topic. Subjects with nothing in them are folded away at the bottom.'],
           ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
           ['Exam questions', 'By subject, year, exam board and topic. Make a branded PDF of the questions or the marking scheme. Add, edit or delete questions.'],
           ['Past papers', 'Paisley Studio practice papers, and past papers from the exam boards. Board papers keep their own name and look. Link to them, or upload a file only if we are allowed to share it.'],
