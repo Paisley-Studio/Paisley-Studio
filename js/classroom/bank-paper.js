@@ -176,7 +176,7 @@ var BankPaper = (function () {
           var many = q.arows && q.arows.length, L = q.apics || [], RM = PH - 62 - FOOT - 60;
           if (many) { q.arows.forEach(function (r, i) {
             function size(P, w) { return P.reduce(function (a, p) { return a + tall(p, w, RM / 2) + 3; }, 0); } var h = Math.max(20, size(r.a, AW - 4), size(r.p, GW - 2)) + 10; if (y - h < FOOT + 8) { next(); head(); } var t0 = y;
-            put(String(qi + 1) + r.l, (V[0] + V[1]) / 2, y - 16, 9.6, 'B', C.deep, 'middle'); if (r.m) put(String(r.m), (V[2] + V[3]) / 2, y - 16, 9.6, 'B', C.deep, 'middle');
+            if (!r.more) put(String(qi + 1) + r.l, (V[0] + V[1]) / 2, y - 16, 9.6, 'B', C.deep, 'middle'); if (r.k || r.m) put(String(r.k || r.m), (V[2] + V[3]) / 2, y - 16, 9.6, 'B', C.deep, 'middle');
             y = t0 - 5; r.a.forEach(function (p) { shot(p, A, AW - 4, RM / 2); y -= 3; }); y = t0 - 5; r.p.forEach(function (p) { shot(p, G, GW - 2, RM / 2); y -= 3; }); y = t0; grid(h); y = t0 - h;
           }); return; }
           (L.length ? L : [null]).forEach(function (p, i) {

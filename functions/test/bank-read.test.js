@@ -56,8 +56,27 @@ test("a marking scheme is read from its Question, Answer, Marks, Partial Marks t
   const head = [55, 65, "Question", 220, "Answer", 375, "Marks", 520, "Partial Marks"], v = [50, 125, 360, 420, 790];
   const scheme = [page([[50, 60, "Generic Marking Principles"], [50, 90, "1", 75, "Marks are whole marks."], [50, 110, "2", 75, "Marks are given positively."]]),
     { ...page([head, [80, 95, "1", 130, "9/20", 388, "2", 425, "B1 for 45/100"], [72, 125, "2(a)", 130, "13", 388, "2", 425, "M1 for 25 + 144"], [72, 165, "2(b)", 130, "22.6", 388, "3"], [50, 500, "1", 75, "A note under the table"]]), w: 842, rules: { h: [60, 86, 116, 156, 196], v } },
-    { ...page([[66, 70, "3(a)(i)", 130, "Ruled line", 388, "1"], [66, 100, "3(a)(ii)", 130, "2", 388, "1"], [72, 130, "3(b)", 130, "It is steeper", 388, "4", 425, "B2 for a reason"], [425, 146, "or B1 for a try"]]), w: 842, rules: { h: [60, 90, 120, 170], v } }];
+    { ...page([[66, 70, "3(a)(i)", 130, "Ruled line", 388, "1"], [66, 100, "3(a)(ii)", 130, "2", 388, "1"], [72, 130, "3(b)", 130, "It is steeper", 388, "4", 425, "B2 for a reason"], [425, 146, "or B1 for a try"]]), w: 842, rules: { h: [60, 90, 120, 170], v, same: true } }];
   const t = R.table(scheme); assert.deepEqual(t.map((q) => [q.n, q.marks, q.rows.map((r) => r.l + ":" + r.m).join(" ")]), [[1, 2, ":2"], [2, 5, "(a):2 (b):3"], [3, 6, "(a)(i):1 (a)(ii):1 (b):4"]]);
   assert.match(t[0].rows[0].t, /9\/20[\s\S]*B1 for 45\/100/); assert.match(t[2].rows[2].t, /B2 for a reason[\s\S]*or B1/); assert.doesNotMatch(t.map((q) => q.text).join(" "), /Principles|positively|note under/);
   assert.equal(R.header(scheme[0]), null); assert.deepEqual([t[1].rows[1].a.length, t[1].rows[1].p.length], [1, 0]);
+});
+
+/* ---------- the layout of a real scheme: split words, no visible lines, M1 and A1 rows, a question over two pages ---------- */
+const HEAD = [56, 69, "Q", 62, "uestion", 166, "Answer", 269, "M", 275, "arks", 395, "Partial Marks"];
+const real = [page([[56, 40, "Generic Marking Principles"], [56, 70, "1", 80, "Marks are whole marks."]]),
+  page([HEAD, [74, 93, "1", 112, "9", 126, "5", 297, "1"], [68, 118, "3(a)", 112, "83", 297, "1"], [67, 142, "3", 73, "(b)", 112, "Acute", 297, "1"], [115, 168, "4"], [74, 172, "4", 129, "or 0.8", 297, "2", 313, "M1 for 360 - 138"], [115, 184, "5"], [313, 200, "or for 138 - 49"], [68, 230, "5(a)", 112, "Eliminates", 291, "M1"], [280, 805, "Page 4 of 6"]]),
+  page([HEAD, [112, 95, "x = 3", 291, "A1"], [112, 120, "y = 4", 291, "A1", 313, "SC1 for two values"], [62, 150, "5(b)(i)", 112, "15", 297, "3"], [68, 180, "(ii)", 112, "16", 297, "1"], [280, 805, "Page 5 of 6"]])];
+test("a real scheme: the numbers and letters lead, whatever the lines look like", () => {
+  const t = R.table(real); assert.deepEqual(t.map((q) => [q.n, q.marks, q.rows.map((r) => r.l + r.k + (r.more ? "+" : "")).join(" ")]), [[1, 1, "1"], [3, 2, "(a)1 (b)1"], [4, 2, "2"], [5, 7, "(a)M1 (a)A1+ (a)A1+ (b)(i)3 (b)(ii)1"]]);
+  assert.match(t[2].rows[0].t, /or for 138/); assert.doesNotMatch(t.map((q) => q.text).join(" "), /Page|Principles/);
+});
+test("labels are read however they are written", () => {
+  const L = (s) => { const k = R.label(s); return k && [k.n, k.p.join("")]; };
+  assert.deepEqual([L("10(b)"), L("3 (a) (ii)"), L("7aii"), L("(b)"), L("Q12"), L("9/20"), L("Acute")], [[10, "(b)"], [3, "(a)(ii)"], [7, "(a)(ii)"], [null, "(b)"], [12, ""], null, null]);
+});
+test("part (c) is not mistaken for a copyright sign, and a scheme that does not fit is reported", () => {
+  const P = [page([[50, 60, "1", 75, "Look."], [75, 90, "(a)", 97, "One. [1]"], [75, 130, "(b)", 97, "Two. [2]"], [75, 170, "(c)", 97, "Three. [1]"], [50, 220, "2", 75, "Next. [1]"], [50, 805, "(c) UCLES 2024"]])], q = R.find(P).qs[0], parts = R.split(P, q);
+  assert.deepEqual(parts.map((b) => b.l + b.m), ["0", "(a)1", "(b)2", "(c)1"]); const rows = (L) => ({ rows: L.map(([l, m]) => ({ l, m })) });
+  assert.equal(R.agree(parts, rows([["(a)", 1], ["(b)", 2], ["(c)", 1]])), ""); assert.equal(R.agree(parts, rows([["(a)", 1], ["(b)", 2]])), "No answer for (c)"); assert.equal(R.agree(parts, rows([["(a)", 1], ["(b)", 1], ["(c)", 1]])), "Marks differ for (b)");
 });

@@ -34,7 +34,7 @@ var BankRead = (function () {
     return L.sort(function (a, b) { return a.y - b.y; });
   }
   /* What exam papers print around the questions */
-  var NOISE = /^(\u00a9|\(c\)\s|copyright)|all rights reserved|\[?turn over\b|^blank page$|do not write (in|on|outside)|^\*[\s\d]+\*$|^question \d+ (is|starts|begins|continues) |^\(?total (for|marks for) question|^permission to reproduce|every reasonable effort has been made|to avoid the issue of disclosure|copyright (holders|acknowledgements|material)|^(additional|extra) page|^continue (your answer|on)|^end of (questions?|paper|examination)/i;
+  var NOISE = /^(\u00a9|\(c\)\s*(copyright|[a-z&. ]{2,40}\d{4}|\d{4})\b|copyright\b)|all rights reserved|\[?turn over\b|^blank page$|do not write (in|on|outside)|^\*[\s\d]+\*$|^questions? \d+( and \d+)? (is|are|starts?|begins?|continues?) |^\(?total (for|marks for) question|^permission to reproduce|every reasonable effort has been made|to avoid the issue of disclosure|copyright (holders|acknowledgements|material)|^(additional|extra) page|^continue (your answer|on)|^end of (questions?|paper|examination)/i;
   /* The same words at the top or bottom of many pages, page numbers and copyright lines are not part of a question. */
   function furniture(all, pages) {
     var seen = {}; function key(l) { return l.s.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' '); } function edge(l) { var h = pages[l.page].h; return l.y < 0.12 * h || l.end > 0.9 * h; }
@@ -92,33 +92,63 @@ var BankRead = (function () {
     return out.filter(function (o) { return o.parts.length; }).map(function (o) { o.text = textIn(pages, o.parts); o.m = marksOf(o.text); return o; });
   }
 
-  /* ---------- a marking scheme table ---------- */
+  /* ---------- a marking scheme table ----------
+     The numbers lead: 1, 2, 3(a), 3(b) in the Question column start the rows, and a mark such as M1 or A1 on its own
+     starts another row of the same question. Ruled lines, when they can be seen, only make the edges exact. */
+  /* A PDF may store one word in pieces ("Q" and "uestion"). Pieces that nearly touch are one cell. */
+  function cellsOf(l) {
+    var out = [], c = null; l.it.forEach(function (i) { var gap = c ? i.x - c.x1 : 0; if (!c || gap > 0.9 * i.h) { c = { s: '', x0: i.x, x1: i.x }; out.push(c); } else if (gap > 0.18 * i.h) c.s += ' '; c.s += i.s; c.x1 = Math.max(c.x1, i.x + i.w); });
+    out.forEach(function (k) { k.s = k.s.replace(/\s+/g, ' ').trim(); }); return out.filter(function (k) { return k.s; });
+  }
   function header(page) {
     return lines(page, 0).map(function (l) {
-      function word(rx) { var k = l.it.filter(function (i) { return rx.test(i.s.trim()); })[0]; return k ? k.x + k.w / 2 : null; }
-      var q = word(/^(question|qu?\.?|question number|no\.?)$/i), a = word(/^(answers?|expected answers?|scheme|working)$/i), m = word(/^marks?$/i), p = word(/^(partial( marks?)?|guidance|notes|comments?|additional guidance)$/i);
-      if (q === null) { var at = l.s.match(/^question\s+answers?\s+marks?(\s+(partial marks?|guidance|notes|comments?))?$/i); if (!at) return null; }
-      return q !== null && a !== null && m !== null && q < a && a < m ? { y: l.y, end: l.end, mid: l.mid, q: q, a: a, m: m, p: p !== null && p > m ? p : null } : null;
+      var C = cellsOf(l); function cell(rx) { return C.filter(function (k) { return rx.test(k.s); })[0]; }
+      var q = cell(/^(question( number)?|qu?\.?|q\.? ?no\.?|no\.?|number)$/i), a = cell(/^((expected |correct )?answers?|scheme|working|acceptable answers?)$/i), m = cell(/^(max(imum)? )?marks?$/i), p = cell(/^(partial marks?|(additional )?guidance|notes|comments?|part marks?)$/i);
+      if (!q || !a || !m || q.x0 > a.x0 || a.x0 > m.x0) return null; if (p && p.x0 < m.x0) p = null; function mid(k) { return (k.x0 + k.x1) / 2; }
+      return { y: l.y, end: l.end, mid: l.mid, q: mid(q), a: mid(a), m: mid(m), p: p ? mid(p) : null, qx: q.x1, mx: [m.x0, m.x1] };
     }).filter(Boolean)[0] || null;
+  }
+  var ROMAN = /^\((i|ii|iii|iv|v|vi|vii|viii|ix|x)\)$/;
+  /* "3(a)(ii)", "3aii", "(b)" -> { n, p: ['a', 'ii'] } */
+  function label(t) {
+    t = String(t || '').replace(/\s+/g, '').replace(/[.:]+$/, ''); var m = t.match(/^(?:question|q)?(\d{1,3})?((?:\((?:[a-h]|[ivx]+)\))*|[a-h](?:\(?[ivx]+\)?)?)$/i); if (!m || !m[1] && !m[2]) return null;
+    var parts = (m[2] || '').toLowerCase().replace(/^([a-h])\(?([ivx]*)\)?$/, function (z, a, b) { return '(' + a + ')' + (b ? '(' + b + ')' : ''); }); return { n: m[1] ? +m[1] : null, p: parts.match(/\([a-z]+\)/g) || [] };
   }
   function table(pages) {
     var qs = [], cur = null, row = null, last = null;
     pages.forEach(function (page, pi) {
-      var R = page.rules, H = header(page) || (R && last ? { q: last.q, a: last.a, m: last.m, p: last.p, mid: 0 } : null); if (!H || !R || R.v.length < 4) return; last = H; var v = R.v.slice().sort(function (a, b) { return a - b; }), h = R.h.slice().sort(function (a, b) { return a - b; }).filter(function (y) { return y > H.mid; }), L = lines(page, pi);
-      function cell(x) { for (var i = 0; i + 1 < v.length; i++) if (x > v[i] && x < v[i + 1]) return [v[i], v[i + 1]]; return null; }
-      var Q = cell(H.q), A = cell(H.a), M = cell(H.m), P = H.p === null ? null : cell(H.p); if (!Q || !A || !M || h.length < 2) return;
-      function words(c, y0, y1) { return page.items.filter(function (i) { var x = i.x + i.w / 2, y = i.y + i.h / 2; return i.s.trim() && x > c[0] && x < c[1] && y > y0 && y < y1; }); }
+      var own = header(page), R = page.rules, H = own || (last && R && R.same ? Object.assign({}, last, { mid: 0, end: R.h[0] || 0, y: 0 }) : null); if (!H) return; last = H;
+      var foot = 0.93 * page.h, L = lines(page, pi); L.forEach(function (l) { if (l.y > 0.8 * page.h && (NOISE.test(l.s) || /^page \d+|\bpage \d+ of \d+/i.test(l.s))) foot = Math.min(foot, l.y - 2); });
+      var it = page.items.filter(function (i) { return i.s && i.s.trim() && i.y + i.h / 2 > H.end && i.y + i.h / 2 < foot; }), v = R && R.v || [];
+      /* columns: the ruled lines around each heading, or the gaps in the text */
+      function around(x, lo, hi) { var a = v.filter(function (k) { return k < x; }).pop(), b = v.filter(function (k) { return k > x; })[0]; return [a === undefined ? lo : a, b === undefined ? hi : b]; }
+      var names = it.filter(function (i) { return i.x + i.w < H.a && i.x + i.w / 2 < (H.q + H.a) / 2 && Math.abs(i.x + i.w / 2 - H.q) < 34; }), edge = names.filter(function (i) { return /^[\d()a-hivx. ]+$/i.test(i.s) && Math.abs(i.x + i.w / 2 - H.q) < 14; }).reduce(function (a, i) { return Math.max(a, i.x + i.w); }, H.qx);
+      var Q = around(H.q, Math.max(0, H.q - 45), edge + 3), M = around(H.m, H.mx[0] - 5, H.mx[1] + 6), A = [Q[1], M[0]], P = H.p === null ? null : [M[1], around(H.p, M[1], page.w * 0.95)[1]]; if (!(Q[1] < H.a && M[0] > H.a)) return;
+      function words(c, y0, y1) { return it.filter(function (i) { var x = i.x + i.w / 2, y = i.y + i.h / 2; return x > c[0] && x < c[1] && y >= y0 && y < y1; }); }
       function say(c, y0, y1) { return lines({ items: words(c, y0, y1) }, pi).map(function (l) { return l.s; }).join('\n').trim(); }
-      for (var i = 0; i + 1 < h.length; i++) {
-        var y0 = h[i], y1 = h[i + 1]; if (y1 - y0 < 7) continue; var label = say(Q, y0, y1).replace(/\s+/g, ''), k = label.match(/^(\d{1,3})?((?:\([a-z]+\)|[a-h](?![a-z]))*)/i), n = k && k[1] ? +k[1] : null, part = k && k[2] ? k[2].replace(/^([a-h])/i, '($1)') : '';
-        if (/^question$/i.test(label)) continue; var a = say(A, y0, y1), m = (say(M, y0, y1).match(/\d{1,2}/) || [''])[0], p = P ? say(P, y0, y1) : ''; if (!label && !a && !p) continue;
-        function cut(c) { return { page: pi, x0: c[0], x1: c[1], y0: y0, y1: y1 }; }
-        if (n !== null && (!cur || cur.n !== n)) { cur = { n: n, rows: [] }; qs.push(cur); row = null; }
-        if (!cur) continue; if (label || !row) { row = { l: part, m: m ? +m : 0, t: '', a: [], p: [] }; cur.rows.push(row); } else if (m) row.m += +m;
-        if (a || label) row.a.push(cut(A)); if (p) row.p.push(cut(P)); row.t = [row.t, a, p].filter(Boolean).join('\n');
-      }
+      /* where rows start */
+      var at = []; lines({ items: words(Q, 0, foot) }, pi).forEach(function (l) { var k = label(l.s); if (k) at.push({ y: l.y, k: k }); });
+      lines({ items: words(M, 0, foot) }, pi).forEach(function (l) { var t = l.s.replace(/\s+/g, ''); if (!/^([MABCSE]{0,2}\d{1,2})(dep|ft|cao)?$/i.test(t)) return; var o = at.filter(function (z) { return Math.abs(z.y - l.y) < 9; })[0]; if (o) o.m = t; else at.push({ y: l.y, m: t }); });
+      at.sort(function (a, b) { return a.y - b.y; }); if (!at.length) return;
+      var hl = (R && R.h || []).filter(function (y) { return y > H.mid; }); at.forEach(function (z, i) { var near = hl.filter(function (y) { return y <= z.y + 4 && y > z.y - 26 && (!i || y > at[i - 1].y + 6); }).pop(); z.y0 = near === undefined ? z.y - 5 : near; z.ruled = near !== undefined; });
+      var bottom = it.reduce(function (a, i) { return Math.max(a, i.x + i.w / 2 > Q[0] ? i.y + i.h : 0); }, 0) + 4, end = hl.filter(function (y) { return y > at[at.length - 1].y0 + 8; }).pop(); if (end === undefined) end = Math.min(foot, bottom);
+      at.forEach(function (z, i) {
+        var y0 = z.y0, y1 = i + 1 < at.length ? at[i + 1].y0 : end, k = z.k; if (y1 - y0 < 7) return; function cut(c) { return { page: pi, x0: c[0], x1: c[1], y0: y0, y1: y1 }; }
+        if (k) {
+          if (k.n !== null) { if (cur && (k.n < cur.n || k.n > cur.n + 4)) return; if (!cur || cur.n !== k.n) { cur = { n: k.n, rows: [] }; qs.push(cur); row = null; } }
+          /* "(b)" or "(ii)" alone goes on from the row above */
+          else if (cur && k.p.length === 1 && ROMAN.test(k.p[0]) && row && row.l && !(k.p[0] === '(i)' && /\(h\)$/.test(row.l))) k.p = [row.l.match(/^\([a-z]\)/) ? row.l.match(/^\([a-z]\)/)[0] : '', k.p[0]].filter(Boolean);
+        }
+        if (!cur) return; var a = say(A, y0, y1), p = P ? say(P, y0, y1) : '', m = z.m ? +z.m.match(/\d{1,2}/)[0] : 0, more = !k; row = { l: k ? k.p.join('') : row ? row.l : '', m: m, k: z.m || '', more: more, t: [a, p].filter(Boolean).join('\n'), a: [cut(A)], p: P && p ? [cut(P)] : [] }; cur.rows.push(row);
+      });
     });
-    return qs.map(function (q) { q.marks = q.rows.reduce(function (s, r) { return s + r.m; }, 0); q.text = q.rows.map(function (r) { return [r.l, r.t].filter(Boolean).join(' '); }).join('\n'); return q; });
+    return qs.map(function (q) { q.marks = q.rows.reduce(function (s, r) { return s + r.m; }, 0); q.text = q.rows.map(function (r) { return [r.more ? '' : r.l, r.t].filter(Boolean).join(' '); }).join('\n'); return q; });
+  }
+  /* Does the scheme answer the same letters, for the same marks, as the question asks? '' when it does. */
+  function agree(parts, q) {
+    var ask = parts.filter(function (b) { return b.l; }), have = {}; q.rows.forEach(function (r) { var l = (r.l.match(/^\([a-h]\)/) || [''])[0]; have[l] = (have[l] || 0) + r.m; });
+    var no = ask.filter(function (b) { return have[b.l] === undefined; }).map(function (b) { return b.l; }), extra = Object.keys(have).filter(function (l) { return l && !ask.some(function (b) { return b.l === l; }); }), off = ask.filter(function (b) { return b.m && have[b.l] && b.m !== have[b.l]; }).map(function (b) { return b.l; });
+    if (no.length && have[''] === undefined) return 'No answer for ' + no.join(', '); if (extra.length) return 'The scheme has ' + extra.join(', ') + ' but the question does not'; if (off.length) return 'Marks differ for ' + off.join(', '); return '';
   }
   /* The words inside part of a page, after a cut by hand. */
   function textIn(pages, parts) { return [].concat.apply([], parts.map(function (p) { return inPart(pages, p).map(function (l) { return l.s; }); })).join('\n').replace(/[._\u2026]{4,}/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
@@ -168,7 +198,7 @@ var BankRead = (function () {
     biology: { 'Cells': 'cell membrane nucleus cytoplasm mitochondria chloroplast ribosome vacuole organelle microscope magnification', 'Movement into and out of cells': 'diffusion osmosis active transport water potential concentration gradient plasmolysed turgid', 'Enzymes': 'enzyme substrate active site amylase protease lipase denature optimum', 'Plant nutrition': 'photosynthesis chlorophyll stomata palisade mesophyll guard leaf glucose starch', 'Human nutrition and digestion': 'digestion digestive stomach intestine villi pancreas liver bile teeth diet vitamin oesophagus saliva', 'Transport in plants': 'xylem phloem transpiration potometer translocation root hair', 'Circulation and blood': 'heart blood artery arteries vein capillary ventricle atrium valve plasma platelets haemoglobin coronary circulatory pulse', 'Breathing and respiration': 'lungs lung alveoli trachea bronchi diaphragm ribs breathing respiration aerobic anaerobic lactic ventilation', 'Excretion': 'kidney urine urea ureter bladder nephron glomerulus excretion dialysis', 'Coordination and response': 'neurone nerve reflex synapse brain spinal eye retina iris hormone adrenaline insulin auxin tropism receptor', 'Homeostasis': 'homeostasis sweat vasodilation vasoconstriction glucagon temperature skin', 'Reproduction': 'reproduction pollen ovule ovary uterus sperm fertilisation placenta menstrual testosterone oestrogen embryo flower pollination', 'Inheritance': 'gene allele dominant recessive genotype phenotype heterozygous homozygous chromosome mitosis meiosis dna punnett', 'Evolution and variation': 'variation mutation natural selection evolution adaptation species', 'Disease and immunity': 'pathogen antibody vaccine immunity bacteria virus infection lymphocyte phagocyte antibiotic', 'Ecology': 'ecosystem food chain web producer consumer decomposer habitat population biomass trophic nitrogen carbon deforestation pollution', 'Skeleton and muscles': 'skeleton bone muscle joint tendon ligament biceps triceps cartilage', 'Classification': 'classification kingdom vertebrate arthropod dichotomous binomial mammal fungi' },
     chemistry: { 'States of matter': 'solid liquid gas melting boiling evaporation condensation sublimation particles kinetic', 'Atomic structure': 'proton neutron electron isotope nucleon shell atomic electronic', 'Bonding': 'ionic covalent metallic bond lattice giant molecule dot-and-cross graphite diamond', 'Moles and equations': 'mole moles relative formula mass empirical balanced concentration yield stoichiometry', 'Electrolysis': 'electrolysis electrode anode cathode electrolyte electroplating', 'Energy changes': 'exothermic endothermic enthalpy activation bond energy', 'Rates of reaction': 'rate catalyst collision surface area reaction faster', 'Reversible reactions': 'equilibrium reversible haber contact process', 'Acids, bases and salts': 'acid alkali base salt neutralisation ph indicator titration hydroxide', 'Periodic Table': 'periodic group period halogen alkali noble transition', 'Metals': 'metal reactivity extraction rust alloy blast furnace displacement aluminium iron zinc', 'Air and water': 'atmosphere pollutant greenhouse nitrogen oxides chlorination', 'Organic chemistry': 'alkane alkene hydrocarbon polymer ethanol carboxylic ester cracking fractional petroleum homologous', 'Separation and analysis': 'chromatography filtration distillation crystallisation flame test precipitate cation anion' },
     physics: { 'Motion': 'speed velocity acceleration distance time graph', 'Forces': 'force weight friction resultant newton moment pivot spring extension', 'Momentum': 'momentum impulse collision', 'Energy and power': 'energy work power efficiency kinetic potential joules renewable', 'Pressure and density': 'pressure density pascal depth volume mass', 'Thermal physics': 'heat temperature conduction convection radiation thermal evaporation specific capacity latent', 'Waves': 'wave wavelength frequency amplitude reflection refraction diffraction', 'Light': 'light lens mirror ray critical angle spectrum prism optical', 'Sound': 'sound echo ultrasound loudness pitch', 'Electricity': 'current voltage resistance circuit ammeter voltmeter ohm charge fuse diode potential', 'Magnetism': 'magnet magnetic electromagnet motor generator transformer coil induced', 'Nuclear physics': 'radioactive alpha beta gamma half-life nucleus decay isotope fission fusion', 'Space physics': 'orbit planet star galaxy solar moon universe redshift' },
-    mathematics: { 'Number': 'prime factor multiple hcf lcm standard form fraction percentage ratio rounding bounds interest', 'Algebra': 'solve factorise expand simplify equation inequality sequence nth formula quadratic simultaneous function', 'Coordinate geometry': 'gradient midpoint coordinates perpendicular parallel y-intercept', 'Geometry': 'angle polygon circle tangent similar congruent bearing symmetry', 'Mensuration': 'area perimeter volume cylinder cone sphere surface prism sector arc', 'Trigonometry': 'sin cos tan trigonometry sine cosine pythagoras elevation', 'Transformations and vectors': 'vector translation rotation reflection enlargement transformation', 'Probability': 'probability random venn tree bag dice', 'Statistics': 'mean median mode histogram frequency scatter cumulative quartile', 'Calculus': 'differentiate integrate derivative dy/dx integral stationary' },
+    mathematics: { 'Number': 'prime factor multiple hcf lcm fraction reciprocal rounding symbols calculator power root surd decimal integer', 'Percentages and money': 'percentage percent profit loss interest invests savings account discount price sells buys cost exchange', 'Ratio and proportion': 'ratio proportion proportional share scale map', 'Time and units': 'time hours minutes months years older younger kilometres metres litres grams convert change', 'Accuracy and standard form': 'nearest bounds bound correct significant estimate standard form', 'Sets': 'venn set union intersection universal subset', 'Algebra': 'solve factorise expand simplify equation equations inequality formula subject quadratic simultaneous function', 'Sequences': 'sequence term nth rule', 'Coordinate geometry': 'gradient midpoint coordinates y-intercept line graph perpendicular', 'Geometry': 'angle angles polygon tangent similar congruent symmetry quadrilateral triangle interior exterior parallel bearing', 'Mensuration': 'area perimeter volume cylinder cone sphere surface prism sector arc circumference diameter radius trapezium cuboid', 'Trigonometry': 'sin cos tan trigonometry sine cosine pythagoras elevation', 'Transformations and vectors': 'vector translation rotation reflection enlargement enlarged transformation centre', 'Probability': 'probability random tree bag dice spinner outcome', 'Statistics': 'mean median mode range histogram frequency scatter cumulative quartile stem-and-leaf pie chart', 'Calculus': 'differentiate integrate derivative dy/dx integral stationary' },
     geography: { 'Rivers': 'river waterfall meander delta floodplain discharge erosion', 'Coasts': 'coast longshore spit beach cliff wave-cut coral', 'Earthquakes and volcanoes': 'earthquake volcano plate tectonic magma epicentre', 'Weather and climate': 'climate weather rainfall temperature tropical rainforest desert', 'Population': 'population birth death migration density pyramid', 'Settlement': 'settlement urban city rural slum megacity', 'Industry and energy': 'industry factory energy renewable tourism', 'Farming and food': 'farming agriculture crop irrigation food' },
     'computer-science': { 'Data representation': 'binary hexadecimal denary ascii bit byte compression pixel', 'Hardware': 'cpu ram rom register processor storage sensor embedded', 'Networks': 'network router ip mac packet internet protocol', 'Security': 'malware phishing encryption firewall password', 'Algorithms': 'algorithm flowchart pseudocode trace sort search loop', 'Programming': 'variable array procedure function iteration selection string', 'Databases': 'database sql record field primary', 'Logic': 'logic gate truth nand nor xor' },
     economics: { 'Demand and supply': 'demand supply price equilibrium elasticity market', 'Money and banking': 'money bank interest central', 'Government policy': 'tax fiscal monetary budget government subsidy', 'Trade': 'trade export import tariff exchange', 'Growth and employment': 'gdp inflation unemployment growth' },
@@ -196,6 +226,6 @@ var BankRead = (function () {
     var t = norm(text), W = terms(q); if (!W.length) return 1; var phrase = W[0], words = W.slice(1).filter(function (w) { return w[0] !== '~'; }), near = W.filter(function (w) { return w[0] === '~'; });
     if (count(t, phrase)) return 100 + count(t, phrase); if (words.length && words.every(function (w) { return count(t, w); })) return 50; var n = near.filter(function (w) { return count(t, w.slice(1)); }).length; return n ? 10 + n : 0;
   }
-  return { find: find, split: split, header: header, table: table, lines: lines, textIn: textIn, marksOf: marksOf, topic: topic, topicsOf: function (id) { return Object.keys(TOPICS[id] || {}); }, terms: terms, match: match };
+  return { find: find, split: split, header: header, table: table, label: label, agree: agree, lines: lines, textIn: textIn, marksOf: marksOf, topic: topic, topicsOf: function (id) { return Object.keys(TOPICS[id] || {}); }, terms: terms, match: match };
 })();
 if (typeof module !== 'undefined') module.exports = BankRead;

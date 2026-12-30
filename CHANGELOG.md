@@ -1,3 +1,12 @@
+# Marking schemes read strictly by number and letter, and much faster PDF reading (2026-12-30)
+
+- Checked against a real IGCSE Mathematics paper and its scheme: 24 questions, every part, 56 marks in both.
+- The question numbers and letters lead: 1, 2, 3(a), 3(b) start the rows, and a mark such as M1 or A1 alone is another row of the same question, also over a page break. Ruled lines only make the edges exact. Headings stored in pieces ("Q" + "uestion") are understood; before, such a table was missed completely.
+- The upload screen says whether every number, letter and mark agrees, and labels the questions that do not.
+- Fixed: part (c) was taken for a copyright sign and erased. Thin strokes at the edge of an answer, such as the last "=", were trimmed off. A sliver of the bar code showed above the first question of a page.
+- Faster: files are read as soon as they are added, pictures are prepared while the questions are looked over, uploads go several at once, and scans use up to four readers side by side.
+- Files: `js/classroom/bank-read.js`, `bank-import.js`, `bank-paper.js`, `resource-bank.js` (`?v=bank7`); `js/admin/studio-docs.js` (`?v=32`). `arows` rows gain `k` (the mark as printed, M1) and `more`. Tests: `functions/test/bank-read.test.js`. Deploy: hosting only.
+
 # Question picker for homework and exams, full control of the bank, and folders only for tutors (2026-12-30)
 
 - **Draw from Resource Bank**, now in the exam form too: papers on the left with a count of what was taken from each, questions in the middle, the finished paper or its marking scheme on the right. Press a question to add it, from any number of papers. Filters for topic, marks, answers, level, year and board; Add all; Full screen.
