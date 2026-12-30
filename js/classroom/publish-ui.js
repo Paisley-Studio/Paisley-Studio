@@ -545,9 +545,12 @@
      and posts through publishClassroomContent with those targets.
      ex: { path, title }
   --------------------------------------------------------- */
+  function sendWork(cls, user, ex, onChange) { return sendExam(cls, user, ex, onChange); }
+  /* ex: { kind: 'homework' (else an exam), id, path, title }. The marking scheme of a paper drawn from the Resource Bank can go to tutors with it. */
   function sendExam(cls, user, ex, onChange) {
+    var hw = ex.kind === 'homework', noun = hw ? 'homework' : 'exam', schemes = [], giveScheme = hw;
     injectStyle(); CU.injectStyle();
-    var m = CU.openModal({ title: 'Who gets this exam? — ' + CU.displayName(cls) + ' Year ' + cls.year, wide: true });
+    var m = CU.openModal({ title: 'Who gets this ' + noun + '? — ' + CU.displayName(cls) + ' Year ' + cls.year, wide: true });
     m.body.classList.add('pb-review');
     m.body.innerHTML = '<div class="cr-empty">Loading students and tutors…</div>';
     m.foot.innerHTML = '<button type="button" class="cr-btn" data-a="x">Close</button>';
@@ -557,11 +560,11 @@
     var fz = null, X = {};   /* X: the exam as it is now (who already has it) */
     function has(s) {
       var a = X.audiences || {};
-      return (Array.isArray(X.releasedTo) && X.releasedTo.indexOf(s.id) !== -1) || (X.status === 'Published' && a[audOf(s)] === true && !isGcse(s));
+      return (Array.isArray(X.releasedTo) && X.releasedTo.indexOf(s.id) !== -1) || ((hw || X.status === 'Published') && a[audOf(s)] === true && (!Array.isArray(X.recipients) || !X.recipients.length || X.recipients.indexOf(s.id) !== -1) && !isGcse(s));
     }
     /* GCSE students sit no school exams: "All enrolled" leaves them out; picking them by name gives it to them. */
-    function isGcse(s) { return typeof lmzIsGcse === 'function' && lmzIsGcse(s); }
-    function tutorsHave() { return X.status === 'Published' && (X.audiences || {}).tutors === true; }
+    function isGcse(s) { return !hw && typeof lmzIsGcse === 'function' && lmzIsGcse(s); }
+    function tutorsHave() { return (hw || X.status === 'Published') && (X.audiences || {}).tutors === true; }
 
     function listHtml(kind) {
       var all = kind === 's' ? W.studentList : W.tutorList, q = (kind === 's' ? W.q : W.qt).toLowerCase(), pick = kind === 's' ? W.pickS : W.pickT;
@@ -577,7 +580,7 @@
       var nHave = W.studentList.filter(has).length, nGcse = W.studentList.filter(function (s) { return isGcse(s) && !has(s); }).length;
       var nNew = W.studentList.length - nHave - nGcse;
       var allowNames = fz ? (fz.allow || []).map(function (a) { return a.name || a.email || 'Test account'; }) : [];
-      var h = '<div class="box"><h4>Exam</h4><b>' + esc(ex.title || 'Exam') + '</b><div class="cr-note">' + esc(CU.displayName(cls)) + ' · Year ' + esc(cls.year) + '</div></div>';
+      var h = '<div class="box"><h4>' + (hw ? 'Homework' : 'Exam') + '</h4><b>' + esc(ex.title || (hw ? 'Homework' : 'Exam')) + '</b><div class="cr-note">' + esc(CU.displayName(cls)) + ' · Year ' + esc(cls.year) + '</div></div>';
       if (fz) h += '<div class="pb-freeze"><i class="fas fa-snowflake"></i><div><b>Developer mode freeze is on.</b> ' +
         ((fz.audiences || {}).students ? 'Students get this only if they are one of your test accounts' + (allowNames.length ? ' (' + esc(allowNames.slice(0, 6).join(', ')) + (allowNames.length > 6 ? '…' : '') + ')' : ': you have none, so no student gets it') + '. ' : '') +
         ((fz.audiences || {}).tutors ? 'Only tutor test accounts are told. ' : '') + 'Alerts and emails to frozen people are held.</div></div>';
@@ -588,17 +591,19 @@
         '<label class="pb-opt"><input type="radio" name="pxS" value="none"' + (W.students === 'none' ? ' checked' : '') + '> No students</label></div>' +
         (W.students === 'pick' ? listHtml('s') + '<div class="cr-note" style="margin-top:.4rem">Only the ticked students and their parents get it.</div>'
           : (W.students === 'all' ? '<div class="cr-note">Every student enrolled in this subject and Year, and their parents.' + (nGcse ? ' <b>' + nGcse + ' GCSE student' + (nGcse === 1 ? ' is' : 's are') + ' left out</b>: the school sets GCSE students no exams. To give one this exam, choose Only students I pick and tick them.' : '') + '</div>' : '')) + '</div>';
-      if (tutorsHave()) h += '<div class="pb-who"><h4><i class="fas fa-chalkboard-user"></i> Tutors</h4><div class="cr-note">The tutors already have this exam. They are told which students you add, and see every hand-in.</div></div>';
+      if (tutorsHave()) h += '<div class="pb-who"><h4><i class="fas fa-chalkboard-user"></i> Tutors</h4><div class="cr-note">The tutors already have this ' + noun + '. They are told which students you add, and see every hand-in.</div></div>';
       else h += '<div class="pb-who"><h4><i class="fas fa-chalkboard-user"></i> Tutors</h4><div class="pb-opts">' +
         '<label class="pb-opt"><input type="radio" name="pxT" value="all"' + (W.tutors === 'all' ? ' checked' : '') + '> All tutors who teach it (' + W.tutorList.length + ')</label>' +
         '<label class="pb-opt"><input type="radio" name="pxT" value="pick"' + (W.tutors === 'pick' ? ' checked' : '') + '> Only tutors I pick</label>' +
         '<label class="pb-opt"><input type="radio" name="pxT" value="none"' + (W.tutors === 'none' ? ' checked' : '') + '> No tutors</label></div>' +
-        (W.tutors === 'pick' ? listHtml('t') : '') + '<div class="cr-note" style="margin-top:.4rem">Tutors who teach it always see the exam and its hand-ins so they can mark. This chooses who is told (get ready to mark, with the opening and closing dates); never the paper.</div></div>';
+        (W.tutors === 'pick' ? listHtml('t') : '') + '<div class="cr-note" style="margin-top:.4rem">' + (hw ? 'Tutors who get it can mark it, and can give it to more of their own students.' : 'Tutors who teach it always see the exam and its hand-ins so they can mark. This chooses who is told (get ready to mark, with the opening and closing dates); never the paper.') + '</div></div>';
+      if (schemes.length) h += '<div class="pb-who"><h4><i class="fas fa-key"></i> Marking scheme</h4><label class="pb-opt"><input type="checkbox" name="pxK"' + (giveScheme ? ' checked' : '') + '> Put the marking scheme in the tutors\u2019 Resources now</label><div class="cr-note">' + (hw ? 'Tutors of this subject see it in their folder. Students never do.' : 'Best left until the exam is over.') + ' You can also release it later in Learning Resources, under Marking schemes.</div></div>';
       h += '<div class="cr-note">Students and parents are emailed as soon as you send it.</div>';
       m.body.innerHTML = h;
     }
     m.body.addEventListener('change', function (e) {
       var t = e.target;
+      if (t.name === 'pxK') { giveScheme = t.checked; return; }
       if (t.name === 'pxS') { W.students = t.value; paint(); }
       else if (t.name === 'pxT') { W.tutors = t.value; paint(); }
       else if (t.dataset.wp) { var mp = t.dataset.wp === 's' ? W.pickS : W.pickT; if (t.checked) mp[t.value] = 1; else delete mp[t.value]; var c = t.closest('.pb-pick').querySelector('.cnt'); if (c) c.textContent = Object.keys(mp).length + ' ticked'; }
@@ -628,8 +633,9 @@
     }
 
     (async function () {
-      fz = await freezeState(['flatExam']);
+      fz = await freezeState([hw ? 'assignment' : 'flatExam']);
       try { var xd = await db.doc(ex.path).get(); X = xd.exists ? xd.data() : {}; } catch (e) { X = {}; }
+      if (ex.id && global.ResourceBank) { try { schemes = (await global.ResourceBank.schemesOf(ex.id, (hw ? (X.attachments || []).map(function (a) { return a.storagePath; }) : (X.papers || []).map(function (p) { return p.path; })))).filter(function (k) { return !k.released; }); } catch (e) { console.warn('marking schemes:', e); } }
       try {
         W.studentList = (await WH.loadEnrolled(cls)).filter(function (s) { return String(s.status || '').toLowerCase() !== 'suspended' && (audOf(s) === 'online' || audOf(s) === 'remote'); })
           .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
@@ -643,7 +649,7 @@
       } catch (e) { W.tutorList = []; }
       paint();
       m.foot.innerHTML = '<span class="cr-err" id="pxErr"></span><button type="button" class="cr-btn" data-a="x">Not now (keep as draft)</button>' +
-        '<button type="button" class="cr-btn primary" data-a="go"><i class="fas fa-paper-plane"></i> Send exam</button>';
+        '<button type="button" class="cr-btn primary" data-a="go"><i class="fas fa-paper-plane"></i> Send ' + noun + '</button>';
       m.foot.querySelector('[data-a="x"]').onclick = function () { m.close(true); if (onChange) onChange(); };
       var go = m.foot.querySelector('[data-a="go"]'), err = m.foot.querySelector('#pxErr');
       go.onclick = async function () {
@@ -651,17 +657,19 @@
         go.disabled = true; err.textContent = ''; go.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
         try {
           var res = await firebase.functions().httpsCallable('publishClassroomContent')({ audience: rq.audience, paths: [ex.path], requestId: requestId, targets: rq.targets });
-          var d = res.data || {}, r = (d.results || [])[0] || {};
+          var d = res.data || {}, r = (d.results || [])[0] || {}, gave = 0;
+          if (schemes.length && giveScheme && (r.status === 'published' || r.status === 'already')) { try { for (var si = 0; si < schemes.length; si++) { await global.ResourceBank.release(schemes[si], { uid: user && user.uid, name: user && user.name }); gave++; } } catch (se) { console.error('marking scheme:', se); gave = -1; } }
           m.body.innerHTML = '<div class="cr-panel" style="margin:0"><h4 style="margin:0 0 .4rem;color:var(--brand-deep)"><i class="fas fa-circle-check" style="color:#1d8b57"></i> ' +
-            (r.status === 'published' ? 'Exam sent' : r.status === 'already' ? 'Already sent to them' : 'Not sent') + '</h4>' +
+            (r.status === 'published' ? (hw ? 'Homework sent' : 'Exam sent') : r.status === 'already' ? 'Already sent to them' : 'Not sent') + '</h4>' +
             (r.reason ? '<div class="cr-note">' + esc(r.reason) + '</div>' : '') +
+            (gave > 0 ? '<div class="cr-note">The marking scheme is in the tutors\u2019 Resources.</div>' : gave < 0 ? '<div class="cr-note" style="color:#b8362a">The marking scheme was not released. Release it in Learning Resources, under Marking schemes.</div>' : '') +
             (d.frozen ? '<div class="pb-freeze" style="margin:.6rem 0 0"><i class="fas fa-snowflake"></i><div>The developer mode freeze was on: only your test accounts got it.</div></div>' : '') + '</div>';
           m.foot.innerHTML = '<button type="button" class="cr-btn primary" data-a="x">Close</button>';
           m.foot.querySelector('[data-a="x"]').onclick = function () { m.close(true); if (onChange) onChange(); };
         } catch (e) {
           console.error('send exam:', e);
-          err.textContent = (e && e.message) || 'Could not send. The exam is saved; try again.';
-          go.disabled = false; go.innerHTML = '<i class="fas fa-paper-plane"></i> Send exam';
+          err.textContent = (e && e.message) || 'Could not send. The ' + noun + ' is saved as a draft; try again.';
+          go.disabled = false; go.innerHTML = '<i class="fas fa-paper-plane"></i> Send ' + noun;
         }
       };
     })();
@@ -676,5 +684,5 @@
     m.foot.querySelector('[data-a="x"]').onclick = function () { m.close(true); if (onChange) onChange(); };
   }
 
-  global.PublishUI = { mount: mount, openForClassroom: openForClassroom, sendExam: sendExam, CHOICES: ALL_CHOICES, _internal: { effAud: effAud, legacyAud: legacyAud } };
+  global.PublishUI = { mount: mount, openForClassroom: openForClassroom, sendExam: sendExam, sendWork: sendWork, CHOICES: ALL_CHOICES, _internal: { effAud: effAud, legacyAud: legacyAud } };
 })(window);

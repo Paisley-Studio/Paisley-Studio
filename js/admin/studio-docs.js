@@ -159,15 +159,16 @@
           ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer.'],
           ['What is read', 'Questions are found by their number, 1, 2, 3, then split into (a), (b) and (c), and diagrams stay with them. The cover, instructions, page numbers, margins, blank pages and copyright notes are left out. A marking scheme is read only from its table: Question, Answer, Marks and Partial Marks.'],
           ['Preview', 'Before saving an upload, in Draw from Resource Bank, and on the homework form. It shows the finished homework or its marking scheme. Nothing is saved or sent by looking.'],
+          ['Managing questions', 'In Questions, tick questions or Select all, then delete them, change their topic, change their year or board, or preview them. In Uploads, rename or delete whole papers. Homework and exams already made never change.'],
           ['Who wrote them', 'Say if the questions are ours or someone else\u2019s. For someone else\u2019s, their licence must allow us to store them and give them to students, and their name is printed under each question.'],
           ['Searching', 'Search with a word or an idea. Human body also finds questions about the heart, lungs and kidneys.'],
           ['Exam questions', 'By subject, year, exam board and topic. Make a branded PDF of the questions or the marking scheme. Add, edit or delete questions.'],
           ['Past papers', 'Paisley Studio practice papers, and past papers from the exam boards. Board papers keep their own name and look. Link to them, or upload a file only if we are allowed to share it.'],
           ['Links', 'Each topic can link to pages on other sites, such as Save My Exams. People open them with their own login. Do not copy their questions into the bank or put our name on them.'],
-          ['Show to tutors', 'Tutors see a topic or paper of their own subjects only after this is pressed. Students never see the bank.'],
-          ['Draw from Resource Bank', 'In a homework form, under Attachments. Search, press Add on each question, and watch the homework build beside them. Move or take out questions there, and press Marking scheme to see the answers. Or type the marks you want and press Choose. The paper is attached to the homework.'],
-          ['Releasing the marking scheme', 'As soon as the homework is saved, or later from the subject page under Drawn for homework. Tutors find it in Resources.'],
-          ['Save draft', 'Keeps a homework in the classroom without sending it to anyone. Post it when you are ready.']
+          ['Who sees it', 'Only the Studio Desk sees the question bank. Tutors see their folders, the marking schemes you release and their conversations. Students see none of it.'],
+          ['Draw from Resource Bank', 'In a homework or exam form. Papers are on the left with how many questions you took from each, and you can take from as many papers as you like. Press a question to add it. Filter by topic, marks, answers, year or board, or search. Full screen gives you the whole display. The paper and its marking scheme build themselves on the right.'],
+          ['Releasing the marking scheme', 'After Save and choose who gets it, tick the marking scheme to put it in the tutors\u2019 Resources. For an exam it starts unticked, so answers stay back until you release them. You can also release it later in the subject, under Marking schemes.'],
+          ['Save draft', 'Keeps a homework or exam without sending it to anyone. Save and choose who gets it saves it, then asks which students and tutors. Nobody is told before you press Send.']
         ]);
       } },
     { id: 'iboard', icon: 'fa-chalkboard-user', title: 'Paisley iBoard', lead: 'Teaching boards by subject and class, saved page by page.',

@@ -1,3 +1,12 @@
+# Question picker for homework and exams, full control of the bank, and folders only for tutors (2026-12-30)
+
+- **Draw from Resource Bank**, now in the exam form too: papers on the left with a count of what was taken from each, questions in the middle, the finished paper or its marking scheme on the right. Press a question to add it, from any number of papers. Filters for topic, marks, answers, level, year and board; Add all; Full screen.
+- **Homework**: **Save draft**, or **Save and choose who gets it**, which asks for students, tutors and whether the marking scheme goes with it, and only then tells people. Before, new homework saved for students was not announced to them.
+- **Exams**: the marking scheme is kept when the exam is saved and starts unreleased. Preview button added.
+- **Learning Resources**: select questions, or all, to delete, change topic, change year or board, or preview. Rename or delete uploads. Marking schemes tab for later release.
+- **Tutors** see only their folders, the marking schemes released to them and their conversations. The database rules close the question bank to them, including what was once shared.
+- Files: `js/classroom/resource-bank.js`, `publish-helpers.js`, `publish-ui.js`, `resources-folder.js` (`?v=bank6`); `js/admin/studio-docs.js` (`?v=31`); `tutor/dashboard.html`; `firestore.rules`. Tests: `tests/rules/resource-bank.rules.test.js`. Deploy: hosting, then `firestore:rules`.
+
 # Resources: a smaller, neater first page (2026-12-30)
 
 - The two cards are now compact, with ordinary text sizes. Under them is a short list of the latest files and conversations, each one press away.

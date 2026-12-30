@@ -36,28 +36,28 @@ test("students and visitors never read the bank", async () => {
   await assertFails(as("stu1").collection("resourceBank").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
   await assertFails(as("stu1").doc("resourceBankSets/s1").get());
 });
-test("a tutor reads their own subject once it is switched on, and changes nothing", async () => {
-  await assertSucceeds(as("maths").doc("resourceBank/open").get());
-  await assertSucceeds(as("maths").collection("resourceBank").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
-  await assertFails(as("maths").doc("resourceBank/hidden").get());
-  await assertFails(as("english").doc("resourceBank/open").get());
-  await assertFails(as("maths").doc("resourceBank/open").update({ tutors: false }));
+test("tutors read none of it either, even what was once shared with them", async () => {
+  for (const c of ["resourceBank", "bankQuestions"]) {
+    for (const id of ["hidden", "open"]) await assertFails(as("maths").doc(c + "/" + id).get());
+    await assertFails(as("maths").collection(c).where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
+    await assertFails(as("maths").doc(c + "/open").update({ tutors: false }));
+    await assertFails(as("stu1").doc(c + "/open").get());
+  }
   await assertFails(as("maths").doc("resourceBankSets/s1").get());
 });
-test("questions cut from a PDF have the same readers", async () => {
-  for (const id of ["hidden", "open"]) await assertFails(as("stu1").doc("bankQuestions/" + id).get());
-  await assertFails(as("stu1").collection("bankQuestions").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
-  await assertSucceeds(as("maths").collection("bankQuestions").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
-  await assertFails(as("maths").doc("bankQuestions/hidden").get());
-  await assertFails(as("english").doc("bankQuestions/open").get());
-  await assertFails(as("maths").doc("bankQuestions/open").update({ marks: 1 }));
-  await assertSucceeds(as("admin1").doc("bankQuestions/n").set({ importId: "i1", subjectId: "mathematics", tutors: false }));
-  await assertSucceeds(as("admin1").doc("resourceBank/i1").set(topic({ kind: "import", title: "Paper" })));
+test("a released marking scheme reaches the tutors of that subject, and never students", async () => {
+  await assertSucceeds(as("admin1").doc("classroomResources/rb_s1").set({ title: "Set", category: "Marking scheme", subjectId: "mathematics", files: [] }));
+  await assertSucceeds(as("maths").doc("classroomResources/rb_s1").get());
+  await assertFails(as("english").doc("classroomResources/rb_s1").get());
+  await assertFails(as("stu1").doc("classroomResources/rb_s1").get());
 });
 test("the Studio Desk runs the bank", async () => {
   await assertSucceeds(as("admin1").collection("resourceBank").get());
   await assertSucceeds(as("admin1").doc("resourceBank/new").set(topic()));
   await assertFails(as("admin1").doc("resourceBank/bad").set(topic({ kind: "other" })));
   await assertSucceeds(as("admin1").doc("resourceBank/new").delete());
+  await assertSucceeds(as("admin1").doc("bankQuestions/n").set({ importId: "i1", subjectId: "mathematics", tutors: false }));
+  await assertSucceeds(as("admin1").doc("bankQuestions/n").delete());
+  await assertSucceeds(as("admin1").doc("resourceBank/i1").set(topic({ kind: "import", title: "Paper" })));
   await assertSucceeds(as("admin1").doc("resourceBankSets/s2").set({ title: "Two", subjectId: "mathematics" }));
 });

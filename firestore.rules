@@ -927,19 +927,19 @@ service cloud.firestore {
     // Admin posts; tutors of that subject read + discuss with the Studio Desk.
     // =====================================================
     // =====================================================
-    // LEARNING RESOURCES BANK (js/classroom/resource-bank.js)
-    // Questions carry their answers, so students and parents never read any of this. Tutors see a
-    // topic or paper of their own subjects once the Studio Desk switches it on (tutors == true).
+    // LEARNING RESOURCES (js/classroom/resource-bank.js)
+    // The question bank is the Studio Desk's own: the questions carry their answers. Tutors, students and
+    // parents read none of it. A marking scheme reaches tutors as a file in classroomResources when released.
     // =====================================================
     match /resourceBank/{id} {
-      allow read: if isAdmin() || (resource.data.tutors == true && classTutorSubject(resource.data.subjectId));
+      allow read: if isAdmin();
       allow create, update: if isAdmin() && request.resource.data.subjectId is string &&
         request.resource.data.kind in ['topic', 'paper', 'link', 'import'] && request.resource.data.tutors is bool;
       allow delete: if isAdmin();
     }
-    // Questions cut from uploaded PDFs, with their answers (js/classroom/bank-import.js). Same readers as above.
+    // Questions cut from uploaded PDFs, with their answers (js/classroom/bank-import.js). Studio Desk only.
     match /bankQuestions/{id} {
-      allow read: if isAdmin() || (resource.data.tutors == true && classTutorSubject(resource.data.subjectId));
+      allow read: if isAdmin();
       allow create, update: if isAdmin() && request.resource.data.subjectId is string &&
         request.resource.data.importId is string && request.resource.data.tutors is bool;
       allow delete: if isAdmin();

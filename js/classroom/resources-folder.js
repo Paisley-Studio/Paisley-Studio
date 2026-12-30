@@ -226,25 +226,32 @@
       return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     }
 
-    function render() { S.subject ? renderInside() : S.labs || !global.ResourceBank ? renderFolders() : renderHome(); }
+    function render() { S.subject ? renderInside() : S.labs || !isAdmin || !global.ResourceBank ? renderFolders() : renderHome(); }
     /* The way in: the question bank, or the folders with their conversations. */
-    function renderHome() {
+    /* The newest files and conversations. */
+    function isNew(r) { return isAdmin ? r.unreadAdmin : r.unreadTutor; }
+    function latestHtml() {
       function stamp(r) { return toDate(r.lastMsgAt) || toDate(r.createdAt) || new Date(0); }
-      var isNew = function (r) { return isAdmin ? r.unreadAdmin : r.unreadTutor; }, wait = S.resources.filter(isNew).length, L = S.resources.slice().sort(function (a, b) { return stamp(b) - stamp(a); }).slice(0, 6);
+      var L = S.resources.slice().sort(function (a, b) { return stamp(b) - stamp(a); }).slice(0, 6);
+      return (L.length ? '<div class="rs-latest"><h3>' + (isAdmin ? 'Latest in Resource Labs' : 'Latest') + '</h3>' + L.map(function (r) {
+          var talk = !!r.lastMsgAt; return '<button type="button" data-a="' + (talk ? 'thread' : 'open') + '" data-r="' + esc(r.id) + '" data-s="' + esc(r.subjectId) + '"><i class="fas ' + (talk ? 'fa-comment' : /mark/i.test(r.category || '') ? 'fa-key' : 'fa-file-lines') + '" aria-hidden="true"></i><span><b>' + esc(r.title) + '</b><small>' + esc(subjName(r)) + (r.year ? ', Year ' + esc(r.year) : '') + (talk ? '. ' + esc(r.lastMsgByName || 'Tutor') + ': ' + esc(r.lastMsgText || '') : '') + '</small></span>' + (isNew(r) ? '<em>New</em>' : '') + '<time>' + esc(fmtDT(r.lastMsgAt || r.createdAt)) + '</time></button>';
+        }).join('') + '</div>' : '');
+    }
+    function renderHome() {
+      var wait = S.resources.filter(isNew).length;
       function card(a, icon, name, text, note) { return '<button type="button" class="rs-door" data-a="' + a + '"><i class="fas ' + icon + '" aria-hidden="true"></i><span><b>' + name + '</b><small>' + text + '</small></span>' + (note ? '<em>' + note + '</em>' : '') + '<i class="fas fa-chevron-right" aria-hidden="true"></i></button>'; }
       host.innerHTML = '<div class="rs-doors">' + card('bank', 'fa-layer-group', 'Learning Resources', 'Questions, papers and marking schemes', '') + card('labs', 'fa-folder-open', 'Resource Labs', 'Subject folders and conversations', wait ? wait + ' new' : '') + '</div>' +
-        (L.length ? '<div class="rs-latest"><h3>Latest in Resource Labs</h3>' + L.map(function (r) {
-          var talk = !!r.lastMsgAt; return '<button type="button" data-a="' + (talk ? 'thread' : 'open') + '" data-r="' + esc(r.id) + '" data-s="' + esc(r.subjectId) + '"><i class="fas ' + (talk ? 'fa-comment' : /mark/i.test(r.category || '') ? 'fa-key' : 'fa-file-lines') + '" aria-hidden="true"></i><span><b>' + esc(r.title) + '</b><small>' + esc(subjName(r)) + (r.year ? ', Year ' + esc(r.year) : '') + (talk ? '. ' + esc(r.lastMsgByName || 'Tutor') + ': ' + esc(r.lastMsgText || '') : '') + '</small></span>' + (isNew(r) ? '<em>New</em>' : '') + '<time>' + esc(fmtDT(r.lastMsgAt || r.createdAt)) + '</time></button>';
-        }).join('') + '</div>' : ''); wire();
+        latestHtml(); wire();
     }
 
     function renderFolders() {
       var subs = subjects();
       var unreadFor = function (sid) { return S.resources.filter(function (r) { return r.subjectId === sid && (isAdmin ? r.unreadAdmin : r.unreadTutor); }).length; };
-      var html = '<div class="rs-top">' + (global.ResourceBank ? '<button class="rs-crumb" data-a="home"><i class="fas fa-arrow-left"></i> Back</button>' : '') + '<h2><i class="fas fa-folder-open" style="color:#EDB000"></i> Resource Labs</h2>' +
+      var html = '<div class="rs-top">' + (isAdmin && global.ResourceBank ? '<button class="rs-crumb" data-a="home"><i class="fas fa-arrow-left"></i> Back</button>' : '') + '<h2><i class="fas fa-folder-open" style="color:#EDB000"></i> ' + (isAdmin ? 'Resource Labs' : 'Your folders') + '</h2>' +
         (isAdmin ? '<button class="rs-btn primary" data-a="upload"><i class="fas fa-cloud-arrow-up"></i> Upload marking schemes / further resources</button>' : '') + '</div>';
       if (isAdmin) html += inboxHtml();
       if (!subs.length) html += '<div class="rs-empty">No subjects yet.</div>';
+      if (!isAdmin && S.resources.length) html += '<div style="margin:-.4rem 0 1.6rem">' + latestHtml().replace('rs-latest"', 'rs-latest" style="margin-top:0"') + '</div>';
       html += '<div class="rs-folders">' + subs.map(function (s) {
         var n = S.resources.filter(function (r) { return r.subjectId === s.id; }).length, u = unreadFor(s.id);
         return '<button class="rs-folder" data-a="open" data-s="' + esc(s.id) + '"><div class="rs-fi">' + FOLDER_SVG +
@@ -303,7 +310,7 @@
         '<div class="rs-chips"><span class="rs-chip"><i class="fas fa-folder"></i> ' + esc(r.topicTitle || 'Whole subject') + '</span>' +
         '<span class="rs-chip cat' + (r.workType === 'classwork' ? ' cw' : r.workType === 'homework' ? ' hw' : '') + '">' + esc(r.category || 'Resource') + '</span>' +
         (r.withdrawn === true ? '<span class="rs-chip" style="background:#FFF8E6;color:#9A6200;border-color:#D98A00"><i class="fas fa-eye-slash"></i> Withdrawn \u2013 hidden from tutors</span>' : '') +
-        (r.sourceTitle ? '<span class="rs-chip src"><i class="fas fa-link"></i> ' + (r.workType === 'homework' ? 'Assignment' : 'Lesson') + ': ' + esc(r.sourceTitle) + '</span>' : '') +
+        (r.sourceTitle ? '<span class="rs-chip src"><i class="fas fa-link"></i> ' + (r.workType === 'homework' ? 'Assignment' : r.workType === 'exam' ? 'Exam' : 'Lesson') + ': ' + esc(r.sourceTitle) + '</span>' : '') +
         '<span class="rs-chip">' + esc(r.year ? 'Year ' + r.year : '') + (r.board ? ' · ' + esc(String(r.board).toUpperCase()) : '') + '</span></div>' +
         (r.note ? '<div class="rs-note">' + esc(r.note) + '</div>' : '') +
         (r.files || []).map(function (f, i) {

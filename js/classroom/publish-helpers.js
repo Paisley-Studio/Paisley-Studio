@@ -281,6 +281,9 @@
     /* Self-led work is marked by the Studio Desk, so it goes to tutors only if they already had it. */
     if (o.scope === 'selfled') currentAud = ex && ex.audiences ? Object.assign({}, ex.audiences, { selfled: true }) : { online: false, remote: false, tuition: false, selfled: true, tutors: false };
 
+    /* On the Studio Desk, work nobody has yet is saved first. Who gets it is chosen in the next step, and only then is anyone told. */
+    var posted = !!(ex && (((ex.audiences || {}).online || (ex.audiences || {}).remote || (ex.audiences || {}).selfled || (ex.audiences || {}).tuition || (ex.audiences || {}).tutors) || (ex.releasedTo || []).length || !ex.audiences));
+    var asks = canDraw() && !posted && !o.scope && !!(global.PublishUI && global.PublishUI.sendWork);
     m.body.innerHTML =
       '<div class="cr-row2"><div class="cr-field"><label>Title</label><input type="text" id="wkTitle" maxlength="200" value="' + esc(ex ? ex.title : (o.lessonTitle ? 'Homework: ' + o.lessonTitle : '')) + '"></div>' +
       '<div class="cr-field"><label>Topic</label><select id="wkTopic"' + (ex ? ' disabled' : '') + '>' + topics.map(function (t) {
@@ -288,7 +291,7 @@
       '<div class="cr-field"><label>Description / instructions</label><textarea id="wkDesc" rows="4" style="width:100%">' + esc(ex ? ex.description : '') + '</textarea></div>' +
       '<div class="cr-field"><label>Deadline <span class="cr-note" style="font-weight:600">(optional)</span></label><div class="cr-actions"><input type="date" id="wkDate" value="' + dp.date + '"><input type="time" id="wkTime" value="' + dp.time + '"></div></div>' +
       
-      '<div class="cr-field" style="background:var(--sage); padding:.7rem; border-radius:9px; margin-top:.5rem; margin-bottom:1rem;">' +
+      '<div class="cr-field" data-who style="background:var(--sage); padding:.7rem; border-radius:9px; margin-top:.5rem; margin-bottom:1rem;' + (asks ? 'display:none' : '') + '">' +
         '<label style="margin-bottom:.4rem;">Who is this for? (Default: Tutors)</label>' +
         '<div class="wk-radio" style="gap:1.5rem;">' +
           '<label><input type="checkbox" id="wkAudTutors" ' + (currentAud.tutors ? 'checked' : '') + '> Tutors</label>' +
@@ -306,12 +309,13 @@
       '<div class="cr-field"><label>Links <span class="cr-note" style="font-weight:600">(add as many as you need)</span></label><div id="wkLinkList"></div><button type="button" class="cr-btn sm" data-a="addlink"><i class="fas fa-plus"></i> Add link</button></div>' +
       '<div class="cr-field" id="wkTools"></div>' +
       '<div class="cr-field" id="wkTutorPad"></div>' +
-      recipientsHtml('wkR');
+      '<div' + (asks ? ' style="display:none"' : '') + '>' + recipientsHtml('wkR') + '</div>';
       
     m.foot.innerHTML = '<span class="cr-err" id="wkErr"></span><button type="button" class="cr-btn" data-a="cancel">Cancel</button>' +
       (global.ResourceBank && canDraw() ? '<button type="button" class="cr-btn" data-a="look"><i class="fas fa-eye"></i> Preview</button>' : '') +
-      (!ex && canDraw() ? '<button type="button" class="cr-btn" data-a="draft"><i class="fas fa-floppy-disk"></i> Save draft</button>' : '') +
-      '<button type="button" class="cr-btn primary" data-a="save"><i class="fas fa-paper-plane"></i> ' + (ex ? 'Save changes' : 'Save assignment') + '</button>';
+      (asks || (!ex && canDraw()) ? '<button type="button" class="cr-btn" data-a="draft"><i class="fas fa-floppy-disk"></i> Save draft</button>' : '') +
+      (asks ? '<button type="button" class="cr-btn primary" data-a="save"><i class="fas fa-paper-plane"></i> Save and choose who gets it</button>'
+        : '<button type="button" class="cr-btn primary" data-a="save"><i class="fas fa-paper-plane"></i> ' + (ex ? 'Save changes' : 'Save assignment') + '</button>');
     var errEl = m.foot.querySelector('#wkErr');
     var toolsHost = m.body.querySelector('#wkTools');
     var toolsUi = global.WorkTools ? global.WorkTools.toolsField(toolsHost, { tools: ex && ex.tools, subjectId: cls.subjectId, subjectName: U.displayName(cls), isNew: !ex, title: ex ? ex.title : '' }) : null;
@@ -393,7 +397,7 @@
       global.ResourceBank.previewWork({ title: m.body.querySelector('#wkTitle').value.trim(), text: m.body.querySelector('#wkDesc').value.trim(), className: U.displayName(cls) + ' Year ' + cls.year, topic: sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '', due: dv ? new Date(dv + 'T' + (tv || '17:00')).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '', files: atts.map(function (a) { return { name: a.name, url: a.url, type: a.type, blob: blobs[a.url] }; }), links: links.filter(function (l) { return String(l.url || '').trim(); }), drawn: drawn.filter(function (d) { return d.spec && atts.indexOf(d.att) >= 0; }) });
     };
     async function save() {
-      var btn = this, draft = btn === draftBtn && !!draftBtn; errEl.textContent = '';
+      var btn = this, draft = asks || (btn === draftBtn && !!draftBtn), send = asks && btn !== draftBtn; errEl.textContent = '';
       if (busy) { errEl.textContent = 'Please wait for the upload to finish.'; return; }
       if (tutorPad && tutorPad.busy()) { errEl.textContent = 'Please wait for the tutor resource upload to finish.'; return; }
       var title = m.body.querySelector('#wkTitle').value.trim();
@@ -467,13 +471,14 @@
         }
         for (var dk = 0; dk < drawn.length; dk++) {
           var dr = drawn[dk]; if (dr.att ? atts.indexOf(dr.att) < 0 : links.indexOf(dr.link) < 0) continue; /* taken out again */
-          try { await global.ResourceBank.keep(dr, { cls: cls, aid: aid, title: title, topicId: tid, topicTitle: topic ? topic.title : '', uid: user.uid, name: user.name }); }
+          try { await global.ResourceBank.keep(dr, { cls: cls, aid: aid, title: title, topicId: tid, topicTitle: topic ? topic.title : '', uid: user.uid, name: user.name, kind: 'homework', paper: dr.att ? dr.att.storagePath || '' : '', release: !draft }); }
           catch (ke) { console.error('marking scheme:', ke); alert('The homework is saved, but its marking scheme was not. Open the homework and draw it again.'); }
         }
         removedPaths.forEach(function (rp) { try { firebase.storage().ref(rp).delete().catch(function () {}); } catch (e) {} });
         m.close(true);
         if (o.afterSave) await o.afterSave();
-        else alert(draft ? 'Draft saved. Nobody has it until you post it.' : 'Assignment saved.');
+        if (send) global.PublishUI.sendWork(cls, user, { kind: 'homework', path: 'classrooms/' + cls.id + '/topics/' + tid + '/assignments/' + aid, id: aid, title: title }, o.afterSave);
+        else if (!o.afterSave) alert(draft ? 'Draft saved. Nobody has it until you post it.' : 'Assignment saved.');
       } catch (e) {
         console.error('post assignment:', e);
         errEl.textContent = 'Could not save: ' + (e.code === 'permission-denied' ? 'you do not have permission.' : (e.message || e));
@@ -525,6 +530,7 @@
         '<div class="cr-note" style="margin-bottom:.4rem">An exam can have several papers (Paper 1, Paper 2, an insert...). Parents get every paper attached.</div>' +
         '<div id="xPdfNow"></div>' +
         '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-plus"></i> Add paper(s)</button> ' +
+        (global.ResourceBank && canDraw() ? '<button type="button" class="cr-btn sm primary" data-a="bank"><i class="fas fa-layer-group"></i> Draw from Resource Bank</button> ' : '') +
         (global.WorkTools ? '<button type="button" class="cr-btn sm" data-a="ibpaper"><i class="fas fa-chalkboard"></i> Make one on the iBoard</button>' : '') +
         '<input type="file" id="xPdfIn" accept="application/pdf,.pdf" multiple style="display:none">' +
         '<div class="cr-prog" id="xProg" style="display:none"><div></div></div>' +
@@ -544,6 +550,7 @@
     m.foot.innerHTML =
       '<span class="cr-err" id="xErr"></span>' +
       '<button type="button" class="cr-btn" data-a="cancel">Cancel</button>' +
+      (global.ResourceBank && canDraw() ? '<button type="button" class="cr-btn" data-a="look"><i class="fas fa-eye"></i> Preview</button>' : '') +
       (posted
         ? '<button type="button" class="cr-btn primary" data-s="Published"><i class="fas fa-floppy-disk"></i> Save changes</button>'
         : '<button type="button" class="cr-btn" data-s="Draft"><i class="fas fa-floppy-disk"></i> Save draft</button>' +
@@ -574,6 +581,19 @@
         .then(function (f) { if (f) takePapers([f]); }).catch(function (e) { errEl.textContent = e.message || String(e); });
     };
     fileIn.onchange = function () { var files = Array.prototype.slice.call(fileIn.files || []); fileIn.value = ''; if (files.length) takePapers(files); };
+    /* Questions from the Resource Bank become one paper of the exam. Their marking scheme is kept when the exam is saved. */
+    var blobs = {}, drawn = [], bankBtn = m.body.querySelector('[data-a="bank"]'), lookBtn = m.foot.querySelector('[data-a="look"]');
+    if (bankBtn) bankBtn.onclick = async function () {
+      try {
+        var d = await global.ResourceBank.draw({ cls: cls, kind: 'exam' }), had = papers.length, t = m.body.querySelector('#xTitle'); if (!d) return; errEl.textContent = '';
+        if (d.official) { if (papers.length > 9) { errEl.textContent = 'An exam can have at most 10 papers.'; return; } var pp = d.official.paper; papers.push({ url: pp.url, name: pp.name || d.title + '.pdf', path: '' }); uploaded = papers[0]; renderPapers(); } else await takePapers([d.file]);
+        if (papers.length === had) return; d.at = papers[papers.length - 1]; drawn.push(d); if (!t.value.trim()) t.value = d.title;
+      } catch (e) { console.error('resource bank:', e); errEl.textContent = 'The Resource Bank could not be opened. Try again.'; }
+    };
+    if (lookBtn) lookBtn.onclick = function () {
+      if (busy) { errEl.textContent = 'Please wait for the upload to finish.'; return; } var f = readForm();
+      global.ResourceBank.previewWork({ title: f.title, text: f.req, className: U.displayName(cls) + ' Year ' + cls.year, topic: f.type + ' exam', when: f.examTs ? f.examTs.toDate().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'No exam date yet', files: papers.map(function (p) { return { name: p.name, url: p.url, type: 'application/pdf', blob: blobs[p.url] }; }), links: [], drawn: drawn.filter(function (d) { return d.spec && papers.indexOf(d.at) >= 0; }) });
+    };
     async function takePapers(files) {
       for (var k = 0; k < files.length; k++) {
         var f = files[k];
@@ -587,7 +607,7 @@
           var fl = files[j];
           var path = 'classroom-files/' + cls.subjectId + '/' + cls.id + '/exams/' + eid + '/' + Date.now().toString(36) + '_' + cleanName(fl.name);
           var res = await uploadTo(path, fl, 'application/pdf', function (p) { prog.firstChild.style.width = p + '%'; });
-          papers.push({ url: res.url, name: fl.name, path: res.path });
+          blobs[res.url] = fl; papers.push({ url: res.url, name: fl.name, path: res.path });
           uploaded = papers[0];
           renderPapers();
         }
@@ -665,13 +685,18 @@
         btn.disabled = true;
         try {
           await flatExamRef(cls.id, eid).set(data, { merge: true });
+          for (var dk = 0; dk < drawn.length; dk++) {
+            var dr = drawn[dk]; if (papers.indexOf(dr.at) < 0) continue; /* taken off again */
+            try { await global.ResourceBank.keep(dr, { cls: cls, kind: 'exam', aid: eid, title: data.title, uid: user.uid, name: user.name, paper: dr.at.path || '', release: false }); }
+            catch (ke) { console.error('marking scheme:', ke); alert('The exam is saved, but its marking scheme was not. Open the exam and draw it again.'); }
+          }
           /* Papers taken off the exam: their files go too (never one still on the exam). */
           removedPapers.filter(function (rp) { return !papers.some(function (p) { return p.path === rp; }); }).forEach(function (rp) { try { firebase.storage().ref(rp).delete().catch(function () {}); } catch (e) {} });
           m.close(true);
           if (o.afterSave) await o.afterSave();
           /* Straight to who gets it: the class's enrolled students and its tutors (exams have no topics). */
           if (btn.dataset.post && global.PublishUI && global.PublishUI.sendExam) {
-            global.PublishUI.sendExam(cls, user, { path: 'classrooms/' + cls.id + '/exams/' + eid, title: data.title || (ex && ex.title) || 'Exam' }, o.afterSave);
+            global.PublishUI.sendExam(cls, user, { id: eid, path: 'classrooms/' + cls.id + '/exams/' + eid, title: data.title || (ex && ex.title) || 'Exam' }, o.afterSave);
           }
         } catch (e) {
           console.error('save flat exam:', e);
