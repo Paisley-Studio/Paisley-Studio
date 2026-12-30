@@ -1,3 +1,14 @@
+# iBoard: a tidy toolbar (2026-12-30)
+
+- Two clean rows. The pens, eraser, undo and the question box stay on show; the rest waits in three menus:
+  - the colour dot holds colours and thickness;
+  - **Add** holds diagrams, formulas, calculators and circuit parts;
+  - the three dots hold paper, zoom, move around, clear the drawing and delete the page.
+- A selected figure shows its main buttons; its own three dots show the rest.
+- Formulas: the 16 topic buttons are now one list. Circuit parts have a cross to put them away. When zoomed in, a small button on the board brings the whole page back.
+- Same on the student's board and the homework maker, and on phones.
+- Files: `js/iboard/iboard-page.js`, `iboard-task.js`, `iboard-formulas.js` (all iBoard scripts `?v=8`), `js/classroom/work-tools.js` (`?v=board3`), `js/admin/studio-docs.js` (`?v=26`). Deploy: hosting only.
+
 # iBoard: questions written in words, and formula sheets (2026-12-30)
 
 - The question box on the iBoard now reads whole sentences, such as "Find the coordinates of the points of intersection between the curve y = x² + 3x - 4 and the line y = 2x + 2". The board gets the graph or the figure, and every step.

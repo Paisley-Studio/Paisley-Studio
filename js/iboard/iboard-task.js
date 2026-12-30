@@ -33,7 +33,7 @@ var IBoardTask = (function () {
     '.ibt-p{display:grid;grid-template-columns:1fr auto auto auto;gap:.35rem;align-items:center;font-weight:700;margin:.3rem 0}.ibt-p .ibp-b{height:30px;min-width:30px}.ibt-p span{min-width:20px;text-align:center}.ibt-2{display:grid;grid-template-columns:1fr 84px;gap:.5rem}' +
     '.ibt .sw{display:flex;gap:.6rem;align-items:flex-start;font-weight:700;margin:.6rem 0;cursor:pointer}.ibt .sw input{margin-top:.15rem;width:17px;height:17px;accent-color:var(--brand-deep);flex:none}.ibt .sw small{display:block;font-weight:600;color:var(--muted);margin-top:.1rem;line-height:1.4}' +
     '.ibt-bank{display:flex;flex-wrap:wrap;gap:.35rem}.ibt-bank .ibp-b{height:32px;font-size:.8rem}.ibt-bank .used{opacity:.45;text-decoration:line-through}.ibt-tip{display:flex;gap:.5rem;align-items:center;padding:.7rem 1rem;background:var(--brand-deep);color:#fff;font-weight:700;line-height:1.4;position:sticky;top:0;z-index:1}.ibt-tip .ibp-b{margin-left:auto;height:32px}.ibt-score{font-size:1.35rem;font-weight:800;color:var(--brand-deep)}.ibp-b.go{background:var(--brand-deep);border-color:var(--brand-deep);color:#fff}' +
-    '@media(max-width:760px){.ibt.ibp-notes{width:auto;height:40vh}.ibp:has(.ibt) .ibp-bar:first-child :is(.ibp-sep,[data-p=zout],[data-p=zfit],[data-p=zin],[data-p=hand],[data-p=full],[data-p=bare],[data-p=drop]:disabled){display:none}.ibp:has(.ibt) .ibp-bar{padding:.35rem .6rem;gap:.35rem}.ibp:has(.ibt) .ibp-t span{display:none}.ibp:has(.ibt) .ibp-bar[role=toolbar]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ibp:has(.ibt) .ibp-bar[role=toolbar]>*{flex:none}}';
+    '@media(max-width:760px){.ibt.ibp-notes{width:auto;height:40vh}}';
   function style() { if (document.getElementById('ibt-css')) return; var s = document.createElement('style'); s.id = 'ibt-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   /* ---------- the task in words, and from storage ---------- */
@@ -132,7 +132,7 @@ var IBoardTask = (function () {
         if (t === 'label') {
           var f = nameable(api.chosen()) ? [api.chosen()] : p.ink.filter(nameable), fresh = f.filter(function (k) { return k.l; });
           if (fresh.length) { var made = []; fresh.forEach(function (k) { made = made.concat(fromNames(k, p.asks.filter(function (q) { return q.t === 'label'; }).concat(made))); }); if (made.length) { p.asks = p.asks.concat(made); api.ink(p.ink.map(function (k) { return fresh.indexOf(k) === -1 ? k : Object.assign({}, k, { l: 0 }); })); paint(); PaisleyUI.toast(made.length + ' names became labels. Remove any you do not want.', 'success'); return; } }
-          if (!p.ink.length) PaisleyUI.toast('Draw something first, or press Diagrams and choose one. Then press the part to name.', 'warning');
+          if (!p.ink.length) PaisleyUI.toast('Draw something first, or press Add and choose a diagram. Then press the part to name.', 'warning');
           placing = true; paint(); api.aside.scrollTop = 0; return;
         }
         var q = { id: uid(), t: t, marks: t === 'circuit' ? 4 : t === 'shape' ? 2 : t === 'work' ? 2 : 1 };
@@ -257,7 +257,7 @@ var IBoardTask = (function () {
   function figure(o) {
     style(); return new Promise(function (resolve) { var done = false, api;
       P.open({ board: { title: o.title || 'iBoard', subjectId: o.subjectId || '' }, uid: '', onClose: function () { if (!done) resolve(null); }, task: { pages: [{ ink: [], paper: 'plain', notes: '' }], quiet: true, sub: o.sub || '', name: 'Help', shy: true, lib: true, parts: true, bar: btn('use', 'fa-check', o.use || 'Use this').replace('"ibp-b"', '"ibp-b go"'),
-        ready: function (a) { api = a; api.aside.innerHTML = '<section><p>Draw with the pens, press Diagrams for ready-made ones, or type something like <b>cone 3 x 4 cm</b>.</p></section>'; },
+        ready: function (a) { api = a; api.aside.innerHTML = '<section><p>Draw with the pens, press Add for ready-made ones, or type something like <b>cone 3 x 4 cm</b>.</p></section>'; },
         press: function () { var p = api.pages.filter(function (k) { return k.ink.length; }).map(function (k) { return { ink: k.ink, paper: k.paper }; }); if (!p.length) return PaisleyUI.toast('Draw something first.', 'warning'); done = true; api.close(true); resolve(p); } } }); });
   }
   /* One page as a picture: the desk's drawing, the student's work, the labels filled in. */
