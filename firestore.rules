@@ -934,7 +934,14 @@ service cloud.firestore {
     match /resourceBank/{id} {
       allow read: if isAdmin() || (resource.data.tutors == true && classTutorSubject(resource.data.subjectId));
       allow create, update: if isAdmin() && request.resource.data.subjectId is string &&
-        request.resource.data.kind in ['topic', 'paper', 'link'] && request.resource.data.tutors is bool;
+        request.resource.data.kind in ['topic', 'paper', 'link', 'import'] && request.resource.data.tutors is bool;
+      allow delete: if isAdmin();
+    }
+    // Questions cut from uploaded PDFs, with their answers (js/classroom/bank-import.js). Same readers as above.
+    match /bankQuestions/{id} {
+      allow read: if isAdmin() || (resource.data.tutors == true && classTutorSubject(resource.data.subjectId));
+      allow create, update: if isAdmin() && request.resource.data.subjectId is string &&
+        request.resource.data.importId is string && request.resource.data.tutors is bool;
       allow delete: if isAdmin();
     }
     // What was drawn for a homework, with its marking scheme. Tutors get the scheme in Resources when it is released.

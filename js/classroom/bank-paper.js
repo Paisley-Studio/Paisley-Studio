@@ -63,6 +63,11 @@ var BankPaper = (function () {
     var logo = null; if (kit.logo) { try { logo = await doc.embedPng(kit.logo); } catch (e) { logo = null; } }
     function col(c) { return L.rgb(c[0] / 255, c[1] / 255, c[2] / 255); }
     doc.setTitle(spec.title + (spec.scheme ? ' - Marking scheme' : '') + ' - Paisley Studio'); doc.setAuthor('Paisley Studio');
+    /* Questions cut from an uploaded PDF are pictures. Each is fetched once. */
+    var shots = {}, want = []; spec.questions.forEach(function (q) { (q.pics ? (spec.scheme ? q.apics || [] : q.pics) : []).forEach(function (p) { want.push(p); }); });
+    for (var wi = 0; wi < want.length; wi += 6) await Promise.all(want.slice(wi, wi + 6).map(async function (p) { if (shots[p.url]) return; var b = new Uint8Array(await kit.image(p.url)); shots[p.url] = b[0] === 0x89 ? await doc.embedPng(b) : await doc.embedJpg(b); }));
+    function shot(p, x, w, room) { var k = Math.min(1, w / p.w, room / p.h); page.drawImage(shots[p.url], { x: x, y: y - p.h * k, width: p.w * k, height: p.h * k }); y -= p.h * k; }
+    function tall(p, w, room) { return p.h * Math.min(1, w / p.w, room / p.h); }
     /* A line in Quicksand, with the maths symbols it lacks taken from the second font. */
     function runs(t, b) { var o = [], cur = ''; Array.from(String(t == null ? '' : t).replace(/[\u2018\u2019]/g, "'")).forEach(function (ch) { var f = own(b, ch) ? b : 'S' + b; if (!o.length || f !== cur) o.push([f, ch]); else o[o.length - 1][1] += ch; cur = f; }); return o; }
     function wide(t, z, b) { return runs(t, b || 'R').reduce(function (a, r) { return a + F[r[0]].widthOfTextAtSize(r[1], z * (r[0].length > 1 ? 0.92 : 1)); }, 0); }
@@ -116,7 +121,7 @@ var BankPaper = (function () {
       rect(MX, y - 34, CW, 34, C.paper, { borderColor: col(C.line), borderWidth: 0.8 });
       cells.forEach(function (c, i) { if (i) rule(MX + i * cw, y - 28, MX + i * cw, y - 6); put(c[0].toUpperCase(), MX + i * cw + 9, y - 13, 6.5, 'B', C.muted); put(c[1], MX + i * cw + 9, y - 26, fit(c[1], 9.5, cw - 14, 'B', 6.5), 'B', C.deep); }); y -= 34;
       if (!spec.scheme) { y -= 26; [['Name', 0, 0.62], ['Date', 0.66, 1]].forEach(function (f) { var a = MX + CW * f[1], e = put(f[0], a, y, 9.5, 'B', C.deep); rule(e + 6, y - 2, MX + CW * f[2], y - 2, C.muted, 0.7); }); }
-      y -= 14; var note = lay(spec.note || (spec.scheme ? 'M marks are for a correct method. A marks are for a correct answer and need the method. B marks stand on their own. Give full credit for any other correct method.' : 'Answer all the questions and show your working. The marks for each part are in square brackets.'), 8.8, CW, 'R'); show(note, MX, y, C.muted); y -= note.h + 12;
+      y -= 14; var note = lay(spec.note || (spec.scheme ? spec.questions.every(function (q) { return q.pics; }) ? 'Give full credit for any other correct answer.' : 'M marks are for a correct method. A marks are for a correct answer and need the method. B marks stand on their own. Give full credit for any other correct method.' : 'Answer all the questions and show your working. The marks for each part are in square brackets.'), 8.8, CW, 'R'); show(note, MX, y, C.muted); y -= note.h + 12;
     }
     function next() {
       page = doc.addPage([PW, PH]); pages.push(page); rect(0, PH - 40, PW, 40, C.deep); rect(0, PH - 43, PW, 3, C.teal);
@@ -144,7 +149,12 @@ var BankPaper = (function () {
     var IN = MX + 32, IW = CW - 32, Z = 10.8;
     function letter(q, i) { return q.parts.length > 1 ? '(' + 'abcdefgh'[i] + ')' : ''; }
     function questions() {
+      var ROOM = PH - 62 - FOOT - 24;
       spec.questions.forEach(function (q, qi) {
+        if (q.pics) {
+          q.pics.forEach(function (p, i) { need(tall(p, IW, ROOM) + (i === q.pics.length - 1 && q.source ? 14 : 0)); if (!i) chip(qi + 1); shot(p, IN, IW, ROOM); y -= 4; });
+          if (q.source) { put('From ' + q.source, IN, y - 8, 7.5, 'R', C.muted); y -= 12; } if (q.room > 24) y -= Math.max(0, Math.min(q.room, y - FOOT - 10)); y -= 8; if (qi < spec.questions.length - 1 && y > FOOT + 60) { rule(MX, y, PW - MX, y); y -= 14; } return;
+        }
         var stem = q.stem ? lay(q.stem, Z, IW, 'R') : null, P = q.parts.map(function (p, i) { var x = letter(q, i) ? 22 : 0, T = lay(p.t, Z, IW - x, 'R'), room = /^(On graph paper|Complete the table)/.test(p.t) ? 8 : /Draw a tree/.test(p.t) ? 130 : 12 + p.m * 19; return { x: x, T: T, room: room, h: T.h + room + 24 }; });
         need((stem ? stem.h : 0) + figH(q.fig) + P[0].h + 6); chip(qi + 1);
         if (stem) { show(stem, IN, y, C.ink); y -= stem.h + 3; } if (q.fig) figure(q.fig, IN); if (stem || q.fig) y -= 3;
@@ -161,6 +171,12 @@ var BankPaper = (function () {
       function head() { rect(MX, y - 20, CW, 20, C.deep); put('No.', MX + 7, y - 13.5, 8, 'B', C.white); put('Answer', A, y - 13.5, 8, 'B', C.white); put('How the marks are given', G, y - 13.5, 8, 'B', C.white); put('Marks', PW - MX - 8, y - 13.5, 8, 'B', C.white, 'end'); y -= 20; }
       head();
       spec.questions.forEach(function (q, qi) {
+        if (q.pics) {
+          var L = q.apics || [], W = PW - MX - 46 - A, RM = PH - 62 - FOOT - 60; (L.length ? L : [null]).forEach(function (p, i) {
+            var h = (p ? tall(p, W, RM) : 14) + 13; if (y - h < FOOT + 8) { next(); head(); } if (qi % 2) rect(MX, y - h, CW, h, C.paper); var t0 = y; if (!i) { put(String(qi + 1), MX + 7, y - 16.4, 10, 'B', C.deep); if (q.parts[0].m) put(String(q.parts[0].m), PW - MX - 8, y - 16.4, 10, 'B', C.deep, 'end'); }
+            y -= 6; if (p) shot(p, A, W, RM); else put('No marking scheme was uploaded for this question.', A, y - 10, 9.2, 'R', C.muted); y = t0 - h; rule(MX, y, PW - MX, y, C.line, 1);
+          }); return;
+        }
         q.parts.forEach(function (p, i) {
           var ans = lay(p.a, 9.8, AW, 'B'), rows = p.s.map(function (l) { return { m: l.slice(0, 2), T: lay(l.slice(3), 9.2, GW - 24, 'R') }; }), h = Math.max(ans.h, rows.reduce(function (a, r) { return a + r.T.h; }, 0)) + 13;
           if (y - h < FOOT + 8) { next(); head(); } if (qi % 2) rect(MX, y - h, CW, h, C.paper);
@@ -178,6 +194,12 @@ var BankPaper = (function () {
   function total(Q) { return Q.reduce(function (a, q) { return a + q.parts.reduce(function (b, p) { return b + p.m; }, 0); }, 0); }
 
   /* ---------- in the browser: the libraries and fonts load the first time a PDF is made ---------- */
+  function image(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('A question picture could not be loaded.'); return r.arrayBuffer(); }).catch(function () {
+      /* the browser may not read storage files directly: the server hands the same file over, to staff only */
+      return firebase.functions().httpsCallable('fetchWorkFile')({ url: url }).then(function (r) { var b = atob((r.data && r.data.data) || ''), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); if (!u.length) throw 0; return u.buffer; }).catch(function () { throw new Error('A question picture could not be loaded. Check your connection and try again.'); });
+    });
+  }
   var kitP = null;
   function script(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('The PDF maker did not load. Check your connection and try again.')); }; document.head.appendChild(s); }); }
   function kit() {
@@ -185,7 +207,7 @@ var BankPaper = (function () {
       if (!window.PDFLib) await script('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'); if (!window.fontkit) await script(HERE + 'bank/fontkit.umd.min.js');
       function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('The PDF fonts did not load. Try again.'); return r.arrayBuffer(); }); }
       var f = await Promise.all(['Quicksand-Regular', 'Quicksand-Bold', 'Symbols-Regular', 'Symbols-Bold'].map(function (n) { return get(HERE + 'bank/' + n + '.ttf'); })), logo = await get(new URL('../../img/paisley-logo-clear.png', HERE).href).catch(function () { return null; });
-      return { PDFLib: window.PDFLib, fontkit: window.fontkit, fonts: { R: f[0], B: f[1], SR: f[2], SB: f[3] }, logo: logo };
+      return { PDFLib: window.PDFLib, fontkit: window.fontkit, fonts: { R: f[0], B: f[1], SR: f[2], SB: f[3] }, logo: logo, image: image };
     })().catch(function (e) { kitP = null; throw e; });
     return kitP;
   }

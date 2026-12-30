@@ -156,11 +156,14 @@
         return table(['Part', 'What it does'], [
           ['Filters', 'Choose the curriculum (British or CBC), key stage, year or grade and exam board, or search for a subject or topic. Subjects with nothing in them are folded away at the bottom.'],
           ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
+          ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer.'],
+          ['Who wrote them', 'Say if the questions are ours or someone else\u2019s. For someone else\u2019s, their licence must allow us to store them and give them to students, and their name is printed under each question.'],
+          ['Searching', 'Search with a word or an idea. Human body also finds questions about the heart, lungs and kidneys.'],
           ['Exam questions', 'By subject, year, exam board and topic. Make a branded PDF of the questions or the marking scheme. Add, edit or delete questions.'],
           ['Past papers', 'Paisley Studio practice papers, and past papers from the exam boards. Board papers keep their own name and look. Link to them, or upload a file only if we are allowed to share it.'],
           ['Links', 'Each topic can link to pages on other sites, such as Save My Exams. People open them with their own login. Do not copy their questions into the bank or put our name on them.'],
           ['Show to tutors', 'Tutors see a topic or paper of their own subjects only after this is pressed. Students never see the bank.'],
-          ['Draw from Resource Bank', 'In a homework form, under Attachments. Pick questions, or type the marks you want and press Choose. The marking scheme builds itself beside them. The paper is attached to the homework.'],
+          ['Draw from Resource Bank', 'In a homework form, under Attachments. Search, press Add on each question, and watch the homework build beside them. Move or take out questions there, and press Marking scheme to see the answers. Or type the marks you want and press Choose. The paper is attached to the homework.'],
           ['Releasing the marking scheme', 'As soon as the homework is saved, or later from the subject page under Drawn for homework. Tutors find it in Resources.'],
           ['Save draft', 'Keeps a homework in the classroom without sending it to anyone. Post it when you are ready.']
         ]);

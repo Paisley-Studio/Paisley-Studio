@@ -22,6 +22,9 @@ test.before(async () => {
     await db.doc("students/stu1").set({ name: "S", status: "Active", subjects: ["mathematics"], year: 10 });
     await db.doc("resourceBank/hidden").set(topic());
     await db.doc("resourceBank/open").set(topic({ tutors: true }));
+    const cut = (over) => Object.assign({ importId: "i1", subjectId: "mathematics", year: 10, board: "cambridge", topic: "Number", text: "q", tutors: false }, over || {});
+    await db.doc("bankQuestions/hidden").set(cut());
+    await db.doc("bankQuestions/open").set(cut({ tutors: true }));
     await db.doc("resourceBankSets/s1").set({ title: "Set", subjectId: "mathematics" });
   });
 });
@@ -40,6 +43,16 @@ test("a tutor reads their own subject once it is switched on, and changes nothin
   await assertFails(as("english").doc("resourceBank/open").get());
   await assertFails(as("maths").doc("resourceBank/open").update({ tutors: false }));
   await assertFails(as("maths").doc("resourceBankSets/s1").get());
+});
+test("questions cut from a PDF have the same readers", async () => {
+  for (const id of ["hidden", "open"]) await assertFails(as("stu1").doc("bankQuestions/" + id).get());
+  await assertFails(as("stu1").collection("bankQuestions").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
+  await assertSucceeds(as("maths").collection("bankQuestions").where("subjectId", "==", "mathematics").where("tutors", "==", true).get());
+  await assertFails(as("maths").doc("bankQuestions/hidden").get());
+  await assertFails(as("english").doc("bankQuestions/open").get());
+  await assertFails(as("maths").doc("bankQuestions/open").update({ marks: 1 }));
+  await assertSucceeds(as("admin1").doc("bankQuestions/n").set({ importId: "i1", subjectId: "mathematics", tutors: false }));
+  await assertSucceeds(as("admin1").doc("resourceBank/i1").set(topic({ kind: "import", title: "Paper" })));
 });
 test("the Studio Desk runs the bank", async () => {
   await assertSucceeds(as("admin1").collection("resourceBank").get());

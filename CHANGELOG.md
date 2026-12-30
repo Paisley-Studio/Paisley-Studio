@@ -1,3 +1,12 @@
+# Resource Bank: upload PDFs, search every question, see the homework build (2026-12-30)
+
+- **Upload PDF** in a subject: add many question papers and marking schemes at once. Each question is cut out with its diagrams, tables and sums as they were, matched to its answer, and given marks and a topic. Every cut is shown first, with Cut, Join and Keep. Scanned pages are read too. A question already in the bank is spotted.
+- **Questions** tab: every question of a subject in one list that you can search and scroll. A wide idea such as "human body" also finds heart, lungs and kidneys.
+- **Draw from Resource Bank** has a new layout: questions on the left, the Paisley homework or its marking scheme on the right, growing as you add. Move or take out questions there.
+- Questions by someone else need a tick that the licence allows it, and print their name under each question.
+- **Uploads** tab: show an upload to tutors or delete it with its questions.
+- Files: `js/classroom/bank-read.js`, `bank-import.js` (new), `resource-bank.js`, `bank-paper.js` (`?v=bank3`); `js/admin/studio-docs.js` (`?v=29`); `firestore.rules` (`bankQuestions`, kind `import`). Tests: `functions/test/bank-read.test.js`, `tests/rules/resource-bank.rules.test.js`. Deploy: `firestore:rules` first, then hosting.
+
 # Learning Resources Bank: filters and a tidier first screen (2026-12-30)
 
 - Filters for curriculum (British or CBC), key stage or level, year or grade, and exam board, with a search for a subject or topic. They carry into the subject.
