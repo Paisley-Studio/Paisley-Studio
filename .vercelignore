@@ -1,2 +1,15 @@
-# Starter packs carry the answers: never served as files.
-functions/bank-packs
+# Server code, tests, database rules and notes. No page uses them, so the website never hands them out.
+# A leading slash means the top folder only.
+/functions
+/tests
+/scripts
+/paisley-realtime-worker
+/.vscode
+/*.md
+/.firebaserc
+/firebase.json
+/firestore.rules
+/firestore.indexes.json
+/storage.rules
+/cors.json
+/file-tree.txt

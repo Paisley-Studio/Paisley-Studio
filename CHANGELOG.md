@@ -1,3 +1,7 @@
+# Server code and notes no longer served by the website (2026-12-30)
+
+- `.vercelignore` keeps `functions/`, `tests/`, `scripts/`, `paisley-realtime-worker/`, the database and storage rules, the config files and the notes off the website. No page uses them. Firebase deploys are not affected.
+
 # Learning Resources Bank (2026-12-30)
 
 - New in **Resources**: **Learning Resources Bank**. Exam questions by subject and topic, past papers, and marking schemes, each as a branded Paisley Studio PDF in the look of the report cards.
