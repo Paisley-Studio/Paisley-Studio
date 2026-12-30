@@ -11,6 +11,10 @@ test("only open questions that we wrote are served", () => {
     [cut("q1", "i1"), cut("q2", "i2"), cut("q3", "i3"), cut("q4", "i1", { source: "Cambridge" }), cut("q5", "i1", { own: false })]);
   assert.deepEqual(L.map((k) => k.id), ["a1", "q1"]);
 });
+test("a question shared with other years and boards stands in each of them, and counts once", () => {
+  const L = E.shelfOf([{ id: "i1", kind: "import", open: true }], [cut("q1", "i1", { year: 10, board: "cambridge", also: [8, 11], alsoBoards: ["edexcel"], subjectId: "physics" })]), c = E.counts(L);
+  assert.equal(L.length, 1); assert.equal(c.questions, 1); assert.equal(c.subjects[0].questions, 1); assert.deepEqual(c.subjects[0].sets.map((g) => g.year + g.board), ["8cambridge", "8edexcel", "10cambridge", "10edexcel", "11cambridge", "11edexcel"]);
+});
 test("a question goes out without its answer or its file path", () => {
   const L = E.shelfOf([topic("a", { open: true }), { id: "i1", kind: "import", open: true }], [cut("q1", "i1")]), s = JSON.stringify(L.map((k) => k.q));
   assert.ok(!/B1 for 2|"a":|"s":|secret|aq1/.test(s), s); assert.equal(L[0].ans.parts[0].a, "2"); assert.equal(L[1].ans.apics[0].url, "aq1");

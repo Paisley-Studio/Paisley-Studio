@@ -11,11 +11,16 @@
    Trigger
      onTechNotificationPush   every Tech Studio bell (techNotifications) also goes to
                               the recipient's devices; frozen ones never do.
+   Schedule
+     deskUpdatePush      every 30 minutes: when /admin/updates.json on the website has a new
+                         first entry, admins who turned notifications on in the Studio Desk
+                         hear about it once (pushState/desk keeps the last id)
    Helper
      sendToUsers(uids, { title, body, link, tag, image })   used by other modules
 ========================================================= */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 const freeze = require("./dev-freeze");
@@ -50,7 +55,7 @@ function buildMessage(tokens, m) {
   };
 }
 /* Every device of every uid. Returns how many devices it reached. Never throws. */
-async function sendToUsers(uids, m) {
+async function sendToUsers(uids, m, app) {
   const ids = Array.from(new Set((uids || []).filter(Boolean)));
   if (!ids.length) return 0;
   const db = admin.firestore();
@@ -58,7 +63,7 @@ async function sendToUsers(uids, m) {
   try {
     for (let i = 0; i < ids.length; i += 30) {
       const s = await db.collection("pushTokens").where("uid", "in", ids.slice(i, i + 30)).get();
-      s.docs.forEach((d) => docs.push(d));
+      s.docs.forEach((d) => { if (!app || d.data().app === app) docs.push(d); });
     }
   } catch (e) { console.warn("push tokens:", e.message); return 0; }
   if (!docs.length) return 0;
@@ -116,5 +121,18 @@ exports.onTechNotificationPush = onDocumentCreated(
   }
 );
 
+/* The newest entry of updates.json, or null when it is not one we can use. */
+function newest(list) { const n = Array.isArray(list) && list[0]; return n && /^[\w.-]{4,40}$/.test(n.id || "") && n.title ? { id: String(n.id), title: String(n.title).slice(0, 200) } : null; }
+exports.deskUpdatePush = onSchedule({ schedule: "every 30 minutes", region: LOCATION }, async () => {
+  let n = null; try { const r = await fetch(APP + "/admin/updates.json?t=" + Date.now()); n = r.ok ? newest(await r.json()) : null; } catch (e) { console.warn("desk update:", e.message); }
+  if (!n || await freeze.isOn()) return;
+  const db = admin.firestore(), ref = db.collection("pushState").doc("desk");
+  const fresh = await db.runTransaction(async (tx) => { const s = await tx.get(ref); if (s.exists && s.data().id === n.id) return false; tx.set(ref, { id: n.id, at: FV().serverTimestamp() }); return true; });
+  if (!fresh) return;
+  const admins = await db.collection("admins").get();
+  await sendToUsers(admins.docs.map((d) => d.id), { title: "Studio Desk has an update", body: n.title, link: "/admin/", tag: "desk-update" }, "desk");
+});
+
+module.exports._newest = newest;
 module.exports.sendToUsers = sendToUsers;
 module.exports._buildMessage = buildMessage;

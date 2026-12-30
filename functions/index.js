@@ -198,6 +198,7 @@ exports.emailTechGroupMessage         = tech.emailTechGroupMessage;
 const pushNotes = require("./push");
 exports.registerPushToken             = pushNotes.registerPushToken;
 exports.sendTestPush                  = pushNotes.sendTestPush;
+exports.deskUpdatePush                = pushNotes.deskUpdatePush;
 exports.onTechNotificationPush        = pushNotes.onTechNotificationPush;
 exports.onTechLiveClassWritten        = tech.onTechLiveClassWritten;
 exports.onTechFamilyDeskMessage       = tech.onTechFamilyDeskMessage;

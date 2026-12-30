@@ -151,13 +151,24 @@
         ]) +
         note('They have no live classes, class links, timetable or attendance. The database rules hold them to what was sent, not only the page.', 'fa-shield-halved');
       } },
+    { id: 'desk-app', icon: 'fa-mobile-screen-button', title: 'Studio Desk on your phone', lead: 'The installed app, its menu and its updates.',
+      body: function () {
+        return table(['Part', 'What it does'], [
+          ['Menu', 'Press the three lines to open it. Close it with the cross, a press beside it or a swipe to the left. Press a section name to fold it. A yellow dot on a folded section means something in it is waiting.'],
+          ['Updates', 'The app checks when you open it and every five minutes. When there is an update, press Update. If you come back after ten minutes and nothing was typed or left open, it updates by itself.'],
+          ['What is new', 'Shows once after an update, and any time from the bottom of the menu.'],
+          ['Notifications', 'Press Turn on notifications at the bottom of the menu, once on each phone or laptop. You then hear about an update within about half an hour, even when the app is closed. On iPhone, add the app to the Home Screen first.']
+        ]);
+      } },
     { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources', lead: 'Exam questions, past papers and marking schemes. Resources has two cards: Learning Resources, and Resource Labs with the subject folders and conversations.',
       body: function () {
         return table(['Part', 'What it does'], [
           ['Filters', 'Choose the curriculum (British or CBC), key stage, year or grade and exam board, or search for a subject or topic. Subjects with nothing in them are folded away at the bottom.'],
           ['Exam Maker', 'Other schools, tutors and parents make exams at paisleystudio.online/exam-maker with their own logo. They can use only what you open here. Open only questions that Paisley Studio wrote, never past papers from an exam board. Who is using it lists every workspace, and Block closes one.'],
           ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
-          ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer.'],
+          ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer. Pages that are upside down, sideways or a little crooked are turned the right way by themselves.'],
+          ['To assign and Assigned', 'New questions wait in To assign. Press Put in a topic, or tick many and press Keep the topics shown, and they move to Assigned, listed by topic. Move back to assign undoes it. A topic you type while uploading counts as assigned.'],
+          ['Also show in', 'One question and its answer can appear in other years, key stages and exam boards. Tick them when you assign it, or press Also show in later. It stays one question, so an edit shows everywhere.'],
           ['What is read', 'Questions are found by their number, 1, 2, 3, then split into (a), (b) and (c), and diagrams stay with them. The cover, instructions, page numbers, margins, blank pages and copyright notes are left out. A marking scheme is read only from its table: Question, Answer, Marks and Partial Marks. The numbers and letters lead, so 3(b) in the scheme goes to 3(b) in the paper.'],
           ['Do they match', 'After reading, the screen says if every number, letter and mark agrees. A question that does not agree with its answer has a yellow label saying why. Check those before you save.'],
           ['Preview', 'Before saving an upload, in Draw from Resource Bank, and on the homework form. It shows the finished homework or its marking scheme. Nothing is saved or sent by looking.'],

@@ -1,7 +1,7 @@
 // Paisley Studio Desk (admin app) Service Worker. Registered by admin/index.html with scope /admin/
 // Caches the site shell so the app opens fast. Never caches Firebase calls.
 
-const CACHE_NAME = 'paisley-admin-v1'; // admin app (installable Studio Desk); scope /admin/
+const CACHE_NAME = 'paisley-admin-v2'; // admin app (installable Studio Desk); scope /admin/
 const CACHE_URLS = ['./'];
 
 // Hosts that must NEVER be intercepted by the service worker.
@@ -80,7 +80,7 @@ self.addEventListener('fetch', event => {
   }
 
   // 5a) Network-first for scripts/styles so helper files (lms-helpers.js etc.) never go stale
-  if (/\.(js|css)(\?|$)/.test(new URL(url).pathname + new URL(url).search)) {
+  if (/\.(js|css|json)(\?|$)/.test(new URL(url).pathname + new URL(url).search)) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
@@ -92,16 +92,18 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 5) Cache-first for other same-origin assets
+  // 5) Other same-origin assets: the kept copy at once, and a fresh one fetched for next time
   event.respondWith(
     caches.match(event.request).then(cached => {
-      return cached || fetch(event.request).then(response => {
+      const fresh = fetch(event.request).then(response => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         }
         return response;
       });
+      if (cached) { fresh.catch(() => {}); return cached; }
+      return fresh;
     })
   );
 });

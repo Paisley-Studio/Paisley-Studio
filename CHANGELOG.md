@@ -1,3 +1,11 @@
+# Turned pages, Assigned questions, one question in many years, and an admin app that updates itself (2026-12-31)
+
+- **PDF reading**: pages that are upside down, sideways or up to 7 degrees crooked are turned upright, for typed PDFs and scans, papers and marking schemes. Each page is judged alone; a page of drawings follows the others.
+- **Reading and saving** show a small card with a ring and a percentage instead of a white screen. Also for opening the bank and making a preview.
+- **Learning Resources > Questions**: **To assign** and **Assigned**. A question put in a topic moves over. **Also show in** adds years, key stages and boards, also in Draw from Resource Bank and the Exam Maker.
+- **Studio Desk app**: checks for a new version, offers it or updates by itself after a break, shows What is new, and can notify phones. The phone menu has a close button, a backdrop, swipe and folding sections.
+- Files: `js/classroom/bank-import.js` (`?v=bank8`), `resource-bank.js` (`?v=bank9`), `js/admin/desk-app.js`, `admin/updates.json`, `admin/sw.js`, `js/ui/push.js` (`?v=3`), `functions/push.js` (`deskUpdatePush`), `functions/exam-maker.js`. `bankQuestions` rows gain `assigned`, `also`, `alsoBoards`. Deploy: hosting, `functions:deskUpdatePush,functions:examMaker,functions:examMakerShelf`.
+
 # Paisley Exam Maker: other schools make exams with their own logo (2026-12-30)
 
 - **/exam-maker**: a public page for schools, tuition centres, tutors and parents, with its own share image, search details and FAQs. Type a school name and the paper on the page changes. Linked from the menus.

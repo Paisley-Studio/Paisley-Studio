@@ -71,9 +71,9 @@
 <script src="../js/classroom/resources-folder.js?v=bank6"></script>
 <script src="../js/classroom/bank-paper.js?v=bank8"></script>
 <script src="../js/classroom/bank-read.js?v=bank7"></script>
-<script src="../js/classroom/bank-import.js?v=bank7"></script>
+<script src="../js/classroom/bank-import.js?v=bank8"></script>
 <script src="../js/classroom/exam-maker-desk.js?v=1"></script>
-<script src="../js/classroom/resource-bank.js?v=bank8"></script>
+<script src="../js/classroom/resource-bank.js?v=bank9"></script>
 <script src="../js/classroom/work-helpers.js?v=board1"></script>
 <script src="../js/classroom/work-tools.js?v=board3"></script>
 <script src="../js/classroom/publish-helpers.js?v=bank6"></script>
@@ -104,7 +104,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=selfled1"></script>
 <script src="../js/admin/dev-mode.js?v=selfled1"></script>
-<script src="../js/admin/studio-docs.js?v=33"></script>
+<script src="../js/admin/studio-docs.js?v=34"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -1261,7 +1261,7 @@ loginPassword.addEventListener('keydown', e => { if(e.key === 'Enter') attemptLo
 
 document.getElementById('signOutBtn').addEventListener('click', async () => {
   if(!await PaisleyUI.confirm('Sign out of Studio Desk?')) return;
-  auth.signOut().then(() => {
+  Promise.resolve(window.PaisleyPush && PaisleyPush.forget()).catch(() => {}).then(() => auth.signOut()).then(() => {
     location.reload();
   });
 });
@@ -1416,12 +1416,9 @@ document.querySelectorAll('.nav-item').forEach(btn=>{
     document.getElementById('view-'+view).classList.add('active');
     document.getElementById('pageTitle').textContent = titles[view][0];
     document.getElementById('pageSub').textContent = titles[view][1];
-    if(window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
   });
 });
-document.getElementById('menuToggle').addEventListener('click', ()=>{
-  document.getElementById('sidebar').classList.toggle('open');
-});
+// The menu on phones, its folding sections and app updates: js/admin/desk-app.js
 
 // Settings: Developer mode (maintenance banner, freeze), the Studio handbook, data sources.
 (function(){
@@ -4869,6 +4866,8 @@ function refreshAllNow(){
 
 <script src="/js/ui/emoji-picker.js?v=1"></script>
 
+<script src="/js/ui/push.js?v=3"></script>
+<script src="/js/admin/desk-app.js?v=1"></script>
 <!-- Install the Studio Desk as an app on phones (Android: install prompt; iPhone: Share > Add to Home Screen) -->
 <style>
   .ps-install{position:fixed; right:16px; bottom:16px; z-index:9999; display:none; align-items:center; gap:10px;
@@ -4893,12 +4892,6 @@ function refreshAllNow(){
 (function(){
   // The app's scope is /admin/, so make sure the page sits inside it.
   if (location.pathname === '/admin') { try { history.replaceState(null, '', '/admin/' + location.search + location.hash); } catch (e) {} }
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function(){
-      navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(function(e){ console.warn('[admin-app] SW', e); });
-    });
-  }
 
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   if (standalone) return;

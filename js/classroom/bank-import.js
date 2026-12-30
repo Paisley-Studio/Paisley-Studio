@@ -48,31 +48,77 @@
   }
   function library() { return global.pdfjsLib ? Promise.resolve() : (library.p = library.p || script(PDFJS + 'pdf.min.js', 'The PDF reader').then(function () { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }, function (e) { library.p = null; throw e; })); }
 
+  /* ---------- pages that lie on their side, stand on their head or lean ---------- */
+  function spun(c, deg, lean) {
+    var q = deg % 180 !== 0, o = document.createElement('canvas'); o.width = q ? c.height : c.width; o.height = q ? c.width : c.height; var x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height);
+    x.translate(o.width / 2, o.height / 2); x.rotate((deg + (lean || 0)) * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return o;
+  }
+  /* Lines of writing leave white gaps between them. The way the gaps run says whether a scan lies on its side, and how far it leans. */
+  function lie(c) {
+    var k = 900 / Math.max(c.width, c.height), W = Math.max(1, Math.round(c.width * k)), N = Math.max(1, Math.round(c.height * k)), o = document.createElement('canvas'); o.width = W; o.height = N; var x = o.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, N); x.drawImage(c, 0, 0, W, N);
+    var d = x.getImageData(0, 0, W, N).data, X = [], Y = [], i, a, b; for (b = 0; b < N; b++) for (a = 0; a < W; a++) { i = (b * W + a) * 4; if (d[i] + d[i + 1] + d[i + 2] < 600) { X.push(a - W / 2); Y.push(b - N / 2); } }
+    function gaps(U, V, deg) { var t = deg * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), H = new Float64Array(1400), z = 0, j; for (j = 0; j < U.length; j++) H[Math.round(V[j] * co + U[j] * si) + 700]++; for (j = 1; j < 1400; j++) z += (H[j] - H[j - 1]) * (H[j] - H[j - 1]); return z; }
+    function best(U, V) {
+      var flat = gaps(U, V, 0), top = { deg: 0, z: flat }; function look(g) { var z = gaps(U, V, g); if (z > top.z) top = { deg: g, z: z }; }
+      for (var g = -7; g <= 7; g += 0.5) look(g); for (var m = top.deg, f = -4; f <= 4; f++) look(m + f / 10); return top.z > flat * 1.12 ? top : { deg: 0, z: top.z };
+    }
+    if (X.length < 60) return { side: false, lean: 0 }; var up = best(X, Y), on = best(Y.map(function (v) { return -v; }), X), side = on.z > up.z * 1.15; return { side: side, lean: side ? on.deg : up.deg };
+  }
+  /* How much of what was read is real words: writing that is upside down comes out as rubbish. */
+  function sense(L) { var good = 0, all = 0; L.forEach(function (k) { var t = k.text.trim(); if (!t) return; all++; if (k.confidence > 65 && /^[("']?[A-Za-z]{3,}[).,;:?!"']*$/.test(t)) good += Math.min(8, t.length); }); return { good: good, sure: good >= 24 && good > all * 1.3 }; }
+  var WORDS = /\b(the|and|of|is|in|to|answer|question|marks?|total|les?|des?|la|et|na|ya|wa|kwa|ni)\b/i;
+
   /* ---------- one PDF ---------- */
   async function openPdf(file, say) {
     await library(); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
     var pdf; try { pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; } catch (e) { throw new Error(/password/i.test(e.name + e.message) ? file.name + ' is locked with a password. Save a copy without one and try again.' : file.name + ' could not be opened. It may be damaged.'); }
-    var pages = [], poor = [], cache = [];
-    say('Reading ' + file.name); await Promise.all(Array.from({ length: pdf.numPages }, async function (z, n) {
-      var page = await pdf.getPage(n + 1), v = page.getViewport({ scale: 1 }), t = await page.getTextContent();
-      var items = t.items.filter(function (i) { return i.str && i.str.trim() && Math.abs(i.transform[1]) < 0.3 * Math.hypot(i.transform[0], i.transform[1]) + 0.01; }).map(function (i) { var m = pdfjsLib.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]) || i.height || 10; return { s: i.str, x: m[4], y: m[5] - h * 0.92, w: i.width, h: h * 1.2 }; });
-      items = inside(items, v.width); pages[n] = { w: v.width, h: v.height, items: items }; if (items.map(function (i) { return i.s; }).join('').replace(/[^\x20-\x7e]/g, '').length < 25) poor.push(n);
-    })); poor.sort(function (a, b) { return a - b; });
+    var pages = [], poor = [], cache = [], turned = [], leans = [], raw = [], got = 0;
+    /* The words of a page once it is turned by that much */
+    function lay(n) {
+      var v = raw[n].page.getViewport({ scale: 1, rotation: (raw[n].page.rotate + turned[n]) % 360 }), items = raw[n].items.map(function (i) { var m = pdfjsLib.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]) || i.height || 10; return { m: m, s: i.str, x: m[4], y: m[5] - h * 0.92, w: i.width, h: h * 1.2 }; });
+      items = items.filter(function (i) { return i.m[0] > 0 && Math.abs(i.m[1]) < 0.3 * Math.hypot(i.m[0], i.m[1]) + 0.01; }); items.forEach(function (i) { delete i.m; }); pages[n] = { w: v.width, h: v.height, items: inside(items, v.width) };
+    }
+    say('Reading ' + file.name, 0); await Promise.all(Array.from({ length: pdf.numPages }, async function (z, n) {
+      var page = await pdf.getPage(n + 1), v = page.getViewport({ scale: 1 }), t = await page.getTextContent(), way = [0, 0, 0, 0], met = {}; raw[n] = { page: page, items: t.items.filter(function (i) { return i.str && i.str.trim(); }) };
+      /* which way most of the writing runs. Words that only repeat, such as 'do not write here' down the edge, count once */
+      raw[n].items.forEach(function (i) { if (met[i.str]) return; met[i.str] = 1; var m = pdfjsLib.Util.transform(v.transform, i.transform); way[(Math.round(Math.atan2(m[1], m[0]) / (Math.PI / 2)) + 4) % 4] += i.str.trim().length; });
+      var q = way.indexOf(Math.max.apply(null, way)); raw[n].way = (360 - q * 90) % 360; raw[n].plain = way[0]; raw[n].most = way[q]; say('Reading ' + file.name, ++got / pdf.numPages * 0.12);
+    }));
+    /* a page with very little on it follows the others */
+    var votes = {}; raw.forEach(function (p) { votes[p.way] = (votes[p.way] || 0) + p.most; }); raw.forEach(function (p, n) { turned[n] = p.way && p.most < 120 && votes[p.way] < votes[0] ? 0 : p.way; lay(n); if (pages[n].items.map(function (i) { return i.s; }).join('').replace(/[^\x20-\x7e]/g, '').length < 25) poor.push(n); });
+    /* hidden words that a scanner guessed from a page lying the wrong way are no words at all */
+    var said = pages.map(function (p) { return p.items.map(function (i) { return i.s; }).join(' '); }).join(' '); if (said.length > 300 && !WORDS.test(said)) { poor = pages.map(function (p, n) { return n; }); }
     async function canvas(i) {
       var hit = cache.filter(function (c) { return c.i === i; })[0]; if (hit) return hit.c; return drawing = drawing.then(function () { return paintPage(i); }, function () { return paintPage(i); }); }
     var drawing = Promise.resolve();
     async function paintPage(i) {
-      var hit = cache.filter(function (c) { return c.i === i; })[0]; if (hit) return hit.c; var pg = await pdf.getPage(i + 1), vp = pg.getViewport({ scale: Z }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); var x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise;
+      var hit = cache.filter(function (c) { return c.i === i; })[0]; if (hit) return hit.c; var pg = await pdf.getPage(i + 1), vp = pg.getViewport({ scale: Z, rotation: (pg.rotate + turned[i]) % 360 }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); var x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise; if (leans[i]) { var flat = spun(c, 0, leans[i]); c.width = 0; c = flat; }
       cache.push({ i: i, c: c }); if (cache.length > 6) { var old = cache.shift(); old.c.width = 0; } return c;
     }
-    var doc = { file: file, pages: pages, canvas: canvas, read: 0, close: function () { cache.forEach(function (c) { c.c.width = 0; }); cache = []; pdf.destroy(); } };
+    var doc = { file: file, pages: pages, canvas: canvas, read: 0, turned: turned, leans: leans,
+      /* a scan turns out to lie another way: from here on the page is painted upright */
+      upright: function (i, deg, lean) { if (!deg && !lean) return; turned[i] = (turned[i] + deg) % 360; leans[i] = lean || 0; cache = cache.filter(function (c) { if (c.i === i) c.c.width = 0; return c.i !== i; }); var v = raw[i].page.getViewport({ scale: 1, rotation: (raw[i].page.rotate + turned[i]) % 360 }); pages[i].w = v.width; pages[i].h = v.height; },
+      close: function () { cache.forEach(function (c) { c.c.width = 0; }); cache = []; pdf.destroy(); } };
     if (poor.length) await ocr(doc, poor, say); return doc;
   }
   /* A scanned page: its words are read from the picture. */
   async function ocr(doc, list, say) {
     var full = []; for (var i of list) { var c = await doc.canvas(i), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, ink = 0; for (var k = 0; k < d.length; k += 160) if (d[k] < 160) ink++; if (ink > d.length / 160 * 0.002) full.push(i); } if (!full.length) return;
-    say('This is a scan. Reading its words'); readers(); doc.scan = {}; var done = 0, shots = []; for (var n of full) shots.push({ n: n, c: bare(await doc.canvas(n)) });
-    await readAll('3', shots.map(function (z) { return async function (w) { var r = await w.recognize(z.c); z.c.width = 0; doc.scan[z.n] = 1; doc.pages[z.n].items = inside((r.data.words || []).filter(function (k) { return k.confidence > 35 && k.text.trim(); }).map(function (k) { return { s: k.text, x: k.bbox.x0 / Z, y: k.bbox.y0 / Z, w: (k.bbox.x1 - k.bbox.x0) / Z, h: (k.bbox.y1 - k.bbox.y0) / Z }; }), doc.pages[z.n].w); doc.read++; say('Reading scanned pages, ' + (++done) + ' of ' + full.length + ' done'); }; }));
+    say('This is a scan. Reading its words', 0.12); readers(); doc.scan = {}; var done = 0, shots = [], usual = { false: 0, true: 90 };
+    for (var n of full) { var c0 = await doc.canvas(n), l = lie(c0), even = l.lean ? spun(c0, 0, l.lean) : c0; shots.push({ n: n, c: bare(even), lie: l }); if (even !== c0) even.width = 0; }
+    async function hear(w, z, deg) { var c = deg ? spun(z.c, deg) : z.c, r = (await w.recognize(c)).data.words || []; if (c !== z.c) c.width = 0; return { g: sense(r), words: r, deg: deg }; }
+    await readAll('3', shots.map(function (z) { return async function (w) {
+      /* first the way the lines run, as the pages before it lay; the other ways only when that makes no sense */
+      var first = usual[z.lie.side]; for (var way of [first, (first + 180) % 360, (first + 90) % 360, (first + 270) % 360]) { var h = await hear(w, z, way); if (!z.win || h.g.good > z.win.g.good * 1.2) z.win = h; if (h.g.sure) break; }
+      if (z.win.g.sure) usual[z.win.deg % 180 !== 0] = z.win.deg; done++; say('Reading scanned pages, ' + done + ' of ' + full.length + ' done', 0.12 + 0.68 * done / full.length);
+    }; }));
+    /* a page of drawings with few words lies as the others do */
+    var ways = {}, most = null; shots.forEach(function (z) { if (z.win.g.sure) ways[z.win.deg] = (ways[z.win.deg] || 0) + 1; }); Object.keys(ways).forEach(function (d) { if (most === null || ways[d] > ways[most]) most = d; });
+    if (most !== null) await readAll('3', shots.filter(function (z) { return !z.win.g.sure && z.win.deg !== +most; }).map(function (z) { return async function (w) { z.win = await hear(w, z, +most); }; }));
+    shots.forEach(function (z) {
+      z.c.width = 0; doc.upright(z.n, z.win.deg, z.lie.lean); doc.scan[z.n] = 1; doc.read++;
+      doc.pages[z.n].items = inside(z.win.words.filter(function (k) { return k.confidence > 35 && k.text.trim(); }).map(function (k) { return { s: k.text, x: k.bbox.x0 / Z, y: k.bbox.y0 / Z, w: (k.bbox.x1 - k.bbox.x0) / Z, h: (k.bbox.y1 - k.bbox.y0) / Z }; }), doc.pages[z.n].w);
+    });
   }
   /* The ruled lines of a marking scheme table, read from the page itself: where its rows and columns really are. */
   async function rules(doc, say) {
@@ -92,11 +138,11 @@
   /* On a scan the numbers of the Question and Marks columns stand alone and are easily missed, so each cell is read by itself. */
   async function cells(doc, i, H, say) {
     var P = doc.pages[i], h = P.rules.h.filter(function (y) { return !H || y > H.mid; }), v = P.rules.v, b = bare(await doc.canvas(i)); function col(x) { for (var k = 0; k + 1 < v.length; k++) if (x > v[k] && x < v[k + 1]) return [v[k], v[k + 1]]; return null; }
-    H = H || doc.head; doc.head = H; var C = [col(H.q), col(H.m)], jobs = [], put = []; if (!C[0] || !C[1]) return; say('Reading the numbers in the marking scheme');
+    H = H || doc.head; doc.head = H; var C = [col(H.q), col(H.m)], jobs = [], put = []; if (!C[0] || !C[1]) return; say('Reading the numbers in the marking scheme'); var did = 0, start = 0.82 + 0.16 * i / doc.pages.length;
     for (var r = 0; r + 1 < h.length; r++) { if (h[r + 1] - h[r] < 9) continue; [0, 1].forEach(function (k) { var top = h[r], low = h[r + 1]; jobs.push(async function (w) {
       var y0 = top + 2, y1 = Math.min(low - 2, top + 30), box = C[k], t = (await w.recognize(b, { rectangle: { left: Math.round((box[0] + 2) * Z), top: Math.round(y0 * Z), width: Math.round((box[1] - box[0] - 4) * Z), height: Math.round((y1 - y0) * Z) } })).data.text.replace(/\s+/g, '');
       t = k ? (t.replace(/^([MAB])[Il|\]]$/, '$11').replace(/^[Il|\]]$/, '1').match(/^[MAB]?\d{1,2}/) || [''])[0] : t.replace(/^[Il|\]\[]/, '1').replace(/^S/, '5').replace(/^B/, '8').replace(/[{\[]/g, '(').replace(/[}\]]/g, ')').replace(/\((?:1|l|I|j)\)/g, '(i)').replace(/\((?:11|il|ll|i1|1i|li|ii|if|it)\)/g, '(ii)').replace(/\((?:111|iil|ili|iii|lii|ill)\)/g, '(iii)');
-      put.push({ box: box, a: top, b: low, t: t });
+      put.push({ box: box, a: top, b: low, t: t }); say('', start + 0.16 / doc.pages.length * ++did / jobs.length);
     }); }); }
     await readAll('7', jobs); b.width = 0;
     put.forEach(function (p) { P.items = P.items.filter(function (z) { var mx = z.x + z.w / 2, my = z.y + z.h / 2; return !(mx > p.box[0] && mx < p.box[1] && my > p.a && my < p.b); }); if (p.t) P.items.push({ s: p.t, x: p.box[0] + 6, y: p.a + 6, w: Math.min(p.box[1] - p.box[0] - 12, p.t.length * 6), h: 11 }); });
@@ -124,16 +170,16 @@
   }
 
   var CSS = '.bi-drop{display:block;border:2px dashed var(--brand,#55BFB3);border-radius:10px;background:var(--paper,#F1F9F7);padding:1.6rem 1rem;text-align:center;cursor:pointer;font-weight:700;margin-bottom:1rem}.bi-drop.over,.bi-drop:hover{background:var(--sage,#E5F2EF)}.bi-drop:focus-within{outline:2px solid var(--brand,#55BFB3);outline-offset:2px}.bi-drop i{font-size:1.5rem;color:var(--brand-deep,#245F5A);display:block;margin-bottom:.4rem}.bi-drop small{display:block;margin-top:.25rem;font-weight:600;color:var(--muted,#5A6E6A)}.bi-drop input{position:absolute;opacity:0;pointer-events:none}.bi-job{display:grid;grid-template-columns:1fr 1fr auto;gap:.6rem;align-items:center;border:1px solid var(--line,#D5E4E0);border-radius:8px;padding:.6rem .7rem;margin-bottom:.5rem;font-size:.86rem}.bi-job b{overflow-wrap:anywhere}.bi-job select{width:100%}' +
-    '.bi-q{border:1px solid var(--line,#D5E4E0);border-radius:10px;margin-bottom:.8rem;background:var(--surface,#fff)}.bi-q.out{opacity:.5}.bi-q>header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem .8rem;border-bottom:1px solid var(--line,#D5E4E0)}.bi-q>header b{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:var(--brand-deep,#245F5A);color:#fff;font-size:.82rem}.bi-q>header label{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:700}.bi-q>header input[type=number]{width:62px}.bi-q>header .sp{flex:1}.bi-two{display:grid;grid-template-columns:1fr 1fr}.bi-two>div{padding:.8rem;min-width:0}.bi-two>div+div{border-left:1px solid var(--line,#D5E4E0);background:var(--paper,#F1F9F7)}.bi-two h4{margin:0 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted,#5A6E6A);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.bi-two img{display:block;max-width:100%;height:auto;background:#fff}.bi-wait{height:90px;border-radius:8px;background:var(--sage,#E5F2EF)}.bi-cut img{cursor:crosshair;outline:2px solid var(--brand,#55BFB3)}.bi-pic{position:relative}.bi-l{font-size:.76rem;font-weight:700;color:var(--brand-deep,#245F5A);margin:.7rem 0 .2rem}.bi-l:first-child{margin-top:0}.bi-line{position:absolute;left:0;right:0;border-top:2px dashed #b8362a;pointer-events:none}.bi-bar{height:8px;border-radius:4px;background:var(--sage,#E5F2EF);overflow:hidden;margin-top:.8rem}.bi-bar div{height:100%;width:0;background:var(--brand,#55BFB3)}@media(max-width:760px){.bi-two{grid-template-columns:1fr}.bi-two>div+div{border-left:0;border-top:1px solid var(--line,#D5E4E0)}.bi-job{grid-template-columns:1fr}}';
+    '.bi-q{border:1px solid var(--line,#D5E4E0);border-radius:10px;margin-bottom:.8rem;background:var(--surface,#fff)}.bi-q.out{opacity:.5}.bi-q>header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem .8rem;border-bottom:1px solid var(--line,#D5E4E0)}.bi-q>header b{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:var(--brand-deep,#245F5A);color:#fff;font-size:.82rem}.bi-q>header label{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:700}.bi-q>header input[type=number]{width:62px}.bi-q>header .sp{flex:1}.bi-two{display:grid;grid-template-columns:1fr 1fr}.bi-two>div{padding:.8rem;min-width:0}.bi-two>div+div{border-left:1px solid var(--line,#D5E4E0);background:var(--paper,#F1F9F7)}.bi-two h4{margin:0 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted,#5A6E6A);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.bi-two img{display:block;max-width:100%;height:auto;background:#fff}.bi-wait{height:90px;border-radius:8px;background:var(--sage,#E5F2EF)}.bi-cut img{cursor:crosshair;outline:2px solid var(--brand,#55BFB3)}.bi-pic{position:relative}.bi-l{font-size:.76rem;font-weight:700;color:var(--brand-deep,#245F5A);margin:.7rem 0 .2rem}.bi-l:first-child{margin-top:0}.bi-line{position:absolute;left:0;right:0;border-top:2px dashed #b8362a;pointer-events:none}@media(max-width:760px){.bi-two{grid-template-columns:1fr}.bi-two>div+div{border-left:0;border-top:1px solid var(--line,#D5E4E0)}.bi-job{grid-template-columns:1fr}}';
   function style() { if (document.getElementById('bi-css')) return; var s = document.createElement('style'); s.id = 'bi-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   function open(o) {
-    style(); var w = global.ResourceBank.window('Upload questions from PDF', true), files = [], jobs = [], opened = new Map(), set = { year: String(o.year || ''), board: o.board || o.boards[0][0], topic: '', own: '1', source: '', ok: false }, dead = false, docs = [], saved = 0;
+    style(); var w = global.ResourceBank.window('Upload questions from PDF', true), files = [], jobs = [], opened = new Map(), set = { year: String(o.year || ''), board: o.board || o.boards[0][0], topic: '', own: '1', source: '', ok: false }, dead = false, docs = [], saved = 0, prog = new Map(), now0 = [], wheel = null, run = 0;
     library().catch(function () {}); w.onclose = function () { dead = true; tidy(); opened.forEach(function (p) { p.then(function (d) { d.close(); }).catch(function () {}); }); opened.clear(); dismiss(); if (saved) o.done(saved); };
     /* A file is read as soon as it is added, so its questions are there by the time they are asked for. */
-    function ready(f) { if (!opened.has(f)) { var p = openPdf(f, say); opened.set(f, p); p.catch(function () { opened.delete(f); }); } return opened.get(f); }
+    function ready(f) { if (!opened.has(f)) { var p = openPdf(f, sayOf(f)); opened.set(f, p); p.then(function () { sayOf(f)('', 0.82); }, function () { opened.delete(f); prog.delete(f); }); } return opened.get(f); }
     function ahead(i) { var j = jobs[i]; if (j) { ready(j.q); if (j.a) ready(j.a).then(ruled).catch(function () {}); } }
-    function ruled(d) { return d.ruled = d.ruled || rules(d, say); }
+    function ruled(d) { return d.ruled = d.ruled || rules(d, sayOf(d.file)).then(function () { sayOf(d.file)('', 1); }); }
     function letGo(j) { [j.q, j.a].forEach(function (f) { if (f && opened.has(f) && !jobs.some(function (k, n) { return n > at && (k.q === f || k.a === f); })) { opened.get(f).then(function (d) { d.close(); }).catch(function () {}); opened.delete(f); } }); }
     function tidy() { docs = []; }
     function btn(a, icon, label, cls, more) { return '<button type="button" class="rb-b' + (cls ? ' ' + cls : '') + '" data-i="' + a + '"' + (more || '') + '>' + (icon ? ic(icon) + (label ? ' ' : '') : '') + label + '</button>'; }
@@ -160,28 +206,31 @@
       d.querySelector('input').onchange = function () { add([].slice.call(this.files)); };
     }
     function topics() { return R.topicsOf(o.subjectId).concat((o.topics || []).filter(function (t) { return R.topicsOf(o.subjectId).indexOf(t) < 0; })); }
-    function working(t) { w.main.innerHTML = '<div class="rb-none"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> <span data-say>' + esc(t) + '</span><div class="bi-bar"><div></div></div></div>'; w.foot.innerHTML = ''; }
-    function say(t, k) { var e = w.main.querySelector('[data-say]'); if (e) e.textContent = t; if (k !== undefined && w.main.querySelector('.bi-bar div')) w.main.querySelector('.bi-bar div').style.width = Math.round(k * 100) + '%'; }
+    /* Reading: every file keeps its own count, also while it is read ahead, and the ring shows the two of this paper together. */
+    function sayOf(f) { return function (t, k) { var p = prog.get(f) || { t: '', k: 0 }; if (t) p.t = t; if (k !== undefined) p.k = Math.max(p.k, k); prog.set(f, p); tell(); }; }
+    function tell() { if (!wheel || !now0.length) return; var P = now0.map(function (f) { return prog.get(f) || { t: '', k: 0 }; }), slow = P.slice().sort(function (a, b) { return a.k - b.k; })[0]; wheel.say(slow.t, P.reduce(function (a, p) { return a + p.k; }, 0) / P.length * 0.98); }
+    function reading(j) { now0 = [j.q].concat(j.a ? [j.a] : []); wheel = global.ResourceBank.ring(w, 'Reading your paper', { note: j.q.name, stop: 'Cancel', onstop: function () { run++; rest(); step1(); } }); tell(); }
+    function rest() { wheel = null; now0 = []; global.ResourceBank.calm(w); }
 
     /* ---------- step 2: read one paper and show every cut ---------- */
     var J = null, at = 0, cutting = null, eye = null;
     async function begin(i) {
-      at = i; tidy(); working('Opening ' + jobs[i].q.name);
+      at = i; tidy(); reading(jobs[i]); var me = ++run;
       try {
-        ahead(i); var two = await Promise.all([ready(jobs[i].q), jobs[i].a ? ready(jobs[i].a) : null]), q = two[0], a = two[1]; if (dead) return;
-        var f = R.find(q.pages, false), g = null, ad = a, T = []; if (a || f.turn) { say('Reading the marking scheme table'); await ruled(a || q); T = R.table((a || q).pages); }
+        ahead(i); var two = await Promise.all([ready(jobs[i].q), jobs[i].a ? ready(jobs[i].a) : null]), q = two[0], a = two[1]; if (dead || me !== run) return;
+        var f = R.find(q.pages, false), g = null, ad = a, T = []; if (a || f.turn) { sayOf((a || q).file)('Reading the marking scheme'); await ruled(a || q); if (dead || me !== run) return; T = R.table((a || q).pages); }
         if (T.length) { ad = a || q; g = { qs: T }; } else if (a) { var HD = a.pages.map(R.header); g = R.find(HD.some(Boolean) ? a.pages.map(function (p, k) { return { w: p.w, h: p.h, items: HD[k] ? p.items.filter(function (t) { return t.y > HD[k].mid; }) : [] }; }) : a.pages, true); } else if (f.turn) { ad = q; g = R.find(q.pages.map(function (p, k) { return k < f.turn.page ? { w: p.w, h: p.h, items: [] } : k > f.turn.page ? p : { w: p.w, h: p.h, items: p.items.filter(function (t) { return t.y > f.turn.y + 6; }) }; }), true); }
         var none = !f.qs.length; if (none) f.qs = q.pages.map(function (p, k) { var parts = [{ page: k, y0: 0, y1: p.h }], t = R.textIn(q.pages, parts); return { n: k + 1, marks: R.marksOf(t), text: t, parts: parts, hide: [] }; });
-        J = { q: q, ad: ad, none: none, table: T.length > 0, ans: g ? g.qs : [], items: f.qs.map(function (k) { return { n: k.n, marks: k.marks, text: k.text, parts: k.parts, hide: k.hide, box: k.box, topic: set.topic || R.topic(o.subjectId, k.text), on: true }; }) };
+        J = { q: q, ad: ad, none: none, table: T.length > 0, ans: g ? g.qs : [], items: f.qs.map(function (k) { return { n: k.n, marks: k.marks, text: k.text, parts: k.parts, hide: k.hide, box: k.box, topic: set.topic || R.topic(o.subjectId, k.text), set: !!set.topic, on: true }; }) };
         J.items.forEach(function (k) { k.ans = J.ans.filter(function (z) { return z.n === k.n; })[0] || null; if (k.ans && k.ans.rows && k.ans.marks && (!k.marks || q.scan)) k.marks = k.ans.marks; same(k); }); review(); ahead(i + 1); prepare(J);
-      } catch (e) { console.error('pdf questions:', e); w.main.innerHTML = '<div class="rb-none">' + esc(e.message || 'This PDF could not be read.') + '</div>'; w.foot.innerHTML = btn('back', 'fa-arrow-left', 'Back to the files') + (at + 1 < jobs.length ? btn('skip', '', 'Skip this paper', 'go') : ''); }
+      } catch (e) { console.error('pdf questions:', e); if (dead || me !== run) return; rest(); w.main.innerHTML = '<div class="rb-none">' + esc(e.message || 'This PDF could not be read.') + '</div>'; w.foot.innerHTML = btn('back', 'fa-arrow-left', 'Back to the files') + (at + 1 < jobs.length ? btn('skip', '', 'Skip this paper', 'go') : ''); }
     }
     /* Do the numbers, letters and marks of the question and its answer agree? */
     function check(k) { return !k.on || !k.ans ? (k.on && J.ans.length ? 'No answer with this number' : '') : k.ans.rows ? R.agree(R.split(J.q.pages, k), k.ans) : ''; }
     function totals() { if (!J.table) return ''; var K = J.items.filter(function (k) { return k.on; }), bad = K.filter(check).length, a = K.reduce(function (z, k) { return z + (k.marks || 0); }, 0), b = K.reduce(function (z, k) { return z + (k.ans && k.ans.marks || 0); }, 0); return bad ? ' ' + plural(bad, 'question') + ' to check, marked in yellow.' : a === b ? ' Every number and letter matches: ' + a + ' marks in both.' : ' The questions have ' + a + ' marks and the scheme has ' + b + '.'; }
     function same(k) { k.mark = mark(k.text); k.dup = !!k.mark && !!o.had[k.mark]; if (k.dup) k.on = false; }
     function review() {
-      var n = J.items.length, m = J.items.filter(function (k) { return !k.ans; }).length; cutting = null;
+      var n = J.items.length, m = J.items.filter(function (k) { return !k.ans; }).length; cutting = null; rest();
       w.main.innerHTML = '<div class="rb-top"><div><h3>' + esc(jobs[at].q.name) + (jobs.length > 1 ? ' (' + (at + 1) + ' of ' + jobs.length + ')' : '') + '</h3><p>' + (J.none ? 'No question numbers were found, so each page is one question. Use Cut to divide them.' : plural(n, 'question') + ' found' + (J.ans.length ? ', ' + (n - m) + ' with an answer' : '. There was no marking scheme') + '.' + totals() + ' Look them over before you save.') + '</p></div></div><div data-qs>' + J.items.map(card).join('') + '</div><datalist id="biTL">' + topics().map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('') + '</datalist>';
       foot(); watch();
     }
@@ -209,7 +258,7 @@
 
     w.ov.addEventListener('input', function (e) {
       var t = e.target; if (t.dataset.set) { set[t.dataset.set] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.set === 'own') step1(); } if (t.dataset.pair) jobs[Number(t.dataset.pair)].a = t.value === '' ? null : files[Number(t.value)];
-      var c = t.closest('.bi-q'), k = c && J.items[Number(c.dataset.k)]; if (!k || !t.dataset.e) return; if (t.dataset.e === 'on') { k.on = t.checked; c.classList.toggle('out', !k.on); foot(); } if (t.dataset.e === 'marks') k.marks = Math.max(0, Math.min(100, Math.round(Number(t.value) || 0))); if (t.dataset.e === 'topic') k.topic = t.value.trim();
+      var c = t.closest('.bi-q'), k = c && J.items[Number(c.dataset.k)]; if (!k || !t.dataset.e) return; if (t.dataset.e === 'on') { k.on = t.checked; c.classList.toggle('out', !k.on); foot(); } if (t.dataset.e === 'marks') k.marks = Math.max(0, Math.min(100, Math.round(Number(t.value) || 0))); if (t.dataset.e === 'topic') { k.topic = t.value.trim(); k.set = !!k.topic; }
       if (t.dataset.e === 'ans') { k.ans = t.value === '' ? null : J.ans[Number(t.value)]; c.querySelector('[data-pa]').innerHTML = k.ans ? '<div class="bi-wait"></div>' : '<p class="rb-soft">No answer yet. You can still save it.</p>'; paint(c); }
     });
     w.ov.addEventListener('mousemove', function (e) { if (cutting === null) return; w.main.querySelectorAll('.bi-line').forEach(function (l) { l.remove(); }); var g = e.target.closest('.bi-cut .bi-pic'); if (!g) return; var l = document.createElement('div'); l.className = 'bi-line'; l.style.top = e.clientY - g.getBoundingClientRect().top + 'px'; g.appendChild(l); });
@@ -228,21 +277,22 @@
 
     /* ---------- step 3: save ---------- */
     async function save() {
-      var keep = J.items.filter(function (k) { return k.on; }), db = firebase.firestore(), now = firebase.firestore.FieldValue.serverTimestamp(), ref = db.collection('resourceBank').doc(), base = 'resource-files/' + o.subjectId + '/rb_' + ref.id + '/', put = [], n = 0; if (eye) eye.disconnect(); working('Saving'); w.busy = true;
+      var keep = J.items.filter(function (k) { return k.on; }), db = firebase.firestore(), now = firebase.firestore.FieldValue.serverTimestamp(), ref = db.collection('resourceBank').doc(), base = 'resource-files/' + o.subjectId + '/rb_' + ref.id + '/', put = [], n = 0; if (eye) eye.disconnect(); wheel = global.ResourceBank.ring(w, 'Saving your questions', { note: 'Getting ready' }); w.busy = true; var part = {}, sent = 0, ring = wheel;
+      function moved() { var k = 0; Object.keys(part).forEach(function (i) { k += Math.min(1, part[i][0] / part[i][1]); }); ring.say(sent + ' of ' + plural(keep.length, 'question'), k / keep.length * 0.95); }
       async function up(path, blob) { var r = firebase.storage().ref(base + path); await r.put(blob, { contentType: blob.type || 'application/pdf', cacheControl: 'private, max-age=31536000' }); put.push(base + path); return { url: await r.getDownloadURL(), path: base + path }; }
-      async function all(P, name) { return Promise.all(P.map(async function (p, i) { var u = await up(name + '_' + i + (p.blob.type === 'image/png' ? '.png' : '.jpg'), p.blob); return Object.assign({ url: u.url, path: u.path, w: p.w, h: p.h }, p.l ? { l: p.l, m: p.m } : {}); })); }
+      async function all(P, name, i0) { return Promise.all(P.map(async function (p, i) { var u = await up(name + '_' + i + (p.blob.type === 'image/png' ? '.png' : '.jpg'), p.blob); part[i0][0]++; moved(); return Object.assign({ url: u.url, path: u.path, w: p.w, h: p.h }, p.l ? { l: p.l, m: p.m } : {}); })); }
       try {
         var rows = [], own = set.own === '1', src = own ? '' : set.source.trim();
-        var files1 = Promise.all([up('questions.pdf', jobs[at].q)].concat(jobs[at].a ? [up('marking_scheme.pdf', jobs[at].a)] : [])), sent = 0; files1.catch(function () {});
+        var files1 = Promise.all([up('questions.pdf', jobs[at].q)].concat(jobs[at].a ? [up('marking_scheme.pdf', jobs[at].a)] : [])); files1.catch(function () {});
         await many(keep, 8, async function (k, i) {
-          await pics(k); if (!k.pics.length) return;
-          var both = await Promise.all([all(k.pics, 'q' + i), k.ans && !k.ans.rows ? all(k.ans.pics || [], 'a' + i) : [], k.ans && k.ans.rows ? Promise.all(k.ans.rows.map(async function (r, z) { var c = await Promise.all([all(r.ap || [], 'a' + i + '_' + z), all(r.pp || [], 'p' + i + '_' + z)]); return Object.assign({ l: r.l, m: r.m, a: c[0], p: c[1] }, r.k ? { k: r.k } : {}, r.more ? { more: true } : {}); })) : []]); n++;
-          say('Saving, ' + (++sent) + ' of ' + keep.length + ' questions done', sent / keep.length); rows.push({ importId: ref.id, subjectId: o.subjectId, subjectName: o.subjectName, board: set.board, year: Number(set.year), topic: k.topic || 'Other questions', text: k.text.slice(0, 12000), marks: k.marks || 0, order: i + 1, room: Math.max(0, Math.min(150, (k.pics[k.pics.length - 1].rest || 0) - 14)), pics: both[0], apics: both[1], arows: both[2], atext: k.ans ? k.ans.text.slice(0, 6000) : '', own: own, source: src, mark: k.mark || '', tutors: false, createdBy: o.uid, createdAt: now });
+          await pics(k); if (!k.pics.length) { sent++; part[i] = [1, 1]; return moved(); } part[i] = [0, 1 + k.pics.length + (k.ans ? k.ans.rows ? k.ans.rows.reduce(function (a, r) { return a + (r.ap || []).length + (r.pp || []).length; }, 0) : (k.ans.pics || []).length : 0)];
+          var both = await Promise.all([all(k.pics, 'q' + i, i), k.ans && !k.ans.rows ? all(k.ans.pics || [], 'a' + i, i) : [], k.ans && k.ans.rows ? Promise.all(k.ans.rows.map(async function (r, z) { var c = await Promise.all([all(r.ap || [], 'a' + i + '_' + z, i), all(r.pp || [], 'p' + i + '_' + z, i)]); return Object.assign({ l: r.l, m: r.m, a: c[0], p: c[1] }, r.k ? { k: r.k } : {}, r.more ? { more: true } : {}); })) : []]); n++;
+          sent++; part[i][0]++; moved(); rows.push({ importId: ref.id, subjectId: o.subjectId, subjectName: o.subjectName, board: set.board, year: Number(set.year), topic: k.topic || 'Other questions', text: k.text.slice(0, 12000), marks: k.marks || 0, order: i + 1, room: Math.max(0, Math.min(150, (k.pics[k.pics.length - 1].rest || 0) - 14)), pics: both[0], apics: both[1], arows: both[2], atext: k.ans ? k.ans.text.slice(0, 6000) : '', own: own, source: src, mark: k.mark || '', assigned: !!(k.set && k.topic), tutors: false, createdBy: o.uid, createdAt: now });
         }); rows.sort(function (x, y) { return x.order - y.order; });
-        if (!rows.length) throw new Error('There was nothing to save.'); say('Finishing', 0.98); files1 = await files1;
+        if (!rows.length) throw new Error('There was nothing to save.'); ring.say('Finishing', 0.97); files1 = await files1;
         for (var b = 0; b < rows.length; b += 200) { var B = db.batch(); rows.slice(b, b + 200).forEach(function (r) { B.set(db.collection('bankQuestions').doc(), r); }); await B.commit(); }
         await ref.set({ kind: 'import', subjectId: o.subjectId, subjectName: o.subjectName, board: set.board, year: Number(set.year), title: jobs[at].q.name.replace(/\.pdf$/i, '').slice(0, 120), own: own, source: src, count: rows.length, marks: rows.reduce(function (a, r) { return a + r.marks; }, 0), topics: rows.map(function (r) { return r.topic; }).filter(function (t, i, L) { return L.indexOf(t) === i; }).slice(0, 60), files: files1.map(function (f) { return f.path; }), order: 70, tutors: false, createdBy: o.uid, createdAt: now, updatedAt: now });
-        rows.forEach(function (r) { if (r.mark) o.had[r.mark] = 1; }); saved += rows.length; w.busy = false; global.PaisleyUI && PaisleyUI.toast(plural(rows.length, 'question') + ' saved', 'success'); J.items.forEach(function (k) { (k.pics || []).concat(k.ans && k.ans.pics || []).forEach(function (p) { URL.revokeObjectURL(p.url); }); });
+        rows.forEach(function (r) { if (r.mark) o.had[r.mark] = 1; }); saved += rows.length; await ring.done(plural(rows.length, 'question') + ' saved'); w.busy = false; J.items.forEach(function (k) { (k.pics || []).concat(k.ans && k.ans.pics || []).forEach(function (p) { URL.revokeObjectURL(p.url); }); });
         letGo(jobs[at]); if (at + 1 < jobs.length) begin(at + 1); else w.close();
       } catch (e) {
         console.error('save questions:', e); w.busy = false; put.forEach(function (p) { firebase.storage().ref(p).delete().catch(function () {}); }); firebase.firestore().collection('bankQuestions').where('importId', '==', ref.id).get().then(function (s) { s.docs.forEach(function (d) { d.ref.delete(); }); }).catch(function () {});
@@ -251,5 +301,5 @@
     }
     step1();
   }
-  global.BankImport = { open: open, _: { openPdf: openPdf, cut: cut, mark: mark, rules: rules } };
+  global.BankImport = { open: open, _: { openPdf: openPdf, cut: cut, mark: mark, rules: rules, lie: lie, spun: spun } };
 })(window);

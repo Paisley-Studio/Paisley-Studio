@@ -48,6 +48,8 @@ const strip = (q) => ({ id: q.id, sub: q.sub || "", level: q.level || 1, calc: !
 const answersOf = (q) => ({ parts: (q.parts || []).map((p) => ({ a: p.a, s: p.s })) });
 const pics = (l) => (l || []).map((p) => ({ url: p.url, w: p.w, h: p.h, ...(p.l ? { l: p.l, m: p.m || 0 } : {}) }));
 /* rows: resourceBank rows. cuts: bankQuestions rows. -> [{ id, subjectId, subjectName, year, board, topic, marks, q, ans }] */
+/* Every year and board a question stands in: its own, and the ones it was also given. */
+function placesOf(year, board, x) { const out = []; [year].concat(x.also || []).forEach((y) => [board].concat(x.alsoBoards || []).forEach((b) => { if (!out.some((p) => p.year === y && p.board === b)) out.push({ year: y, board: b }); })); return out; }
 function shelfOf(rows, cuts) {
   const out = [], open = {};
   rows.forEach((r) => {
@@ -55,11 +57,11 @@ function shelfOf(rows, cuts) {
     if (r.kind === "import") { open[r.id] = r; return; }
     if (r.kind !== "topic") return;
     let qs = []; try { qs = JSON.parse(r.data || "[]"); } catch (e) { qs = []; }
-    qs.forEach((q) => out.push({ id: q.id, subjectId: r.subjectId, subjectName: r.subjectName || r.subjectId, year: r.year, board: r.board, topic: r.topic, marks: (q.parts || []).reduce((a, p) => a + (p.m || 0), 0), q: strip(q), ans: answersOf(q) }));
+    qs.forEach((q) => out.push({ id: q.id, subjectId: r.subjectId, subjectName: r.subjectName || r.subjectId, year: r.year, board: r.board, at: placesOf(r.year, r.board, q), topic: r.topic, marks: (q.parts || []).reduce((a, p) => a + (p.m || 0), 0), q: strip(q), ans: answersOf(q) }));
   });
   cuts.forEach((c) => {
     const r = open[c.importId]; if (!r || c.own === false || c.source || !(c.pics || []).length) return;
-    out.push({ id: c.id, subjectId: c.subjectId, subjectName: c.subjectName || r.subjectName || c.subjectId, year: c.year, board: c.board, topic: c.topic || "Other questions", marks: c.marks || 0,
+    out.push({ id: c.id, subjectId: c.subjectId, subjectName: c.subjectName || r.subjectName || c.subjectId, year: c.year, board: c.board, at: placesOf(c.year, c.board, c), topic: c.topic || "Other questions", marks: c.marks || 0,
       q: { id: c.id, sub: c.topic || "", words: String(c.text || "").slice(0, 3000), pics: pics(c.pics), room: c.room || 0, has: !!((c.arows || []).length || (c.apics || []).length), parts: [{ t: "", m: c.marks || 0 }] },
       ans: { apics: pics(c.apics), arows: (c.arows || []).map((a) => ({ l: a.l || "", m: a.m || 0, ...(a.k ? { k: a.k } : {}), ...(a.more ? { more: true } : {}), a: pics(a.a), p: pics(a.p) })) } });
   });
@@ -75,7 +77,7 @@ async function shelf() {
   shelfCache = { at: Date.now(), list, papers: papersOf(pp.docs.map((d) => ({ id: d.id, ...d.data() })), has) }; return list;
 }
 function counts(list) {
-  const by = {}; list.forEach((k) => { const s = by[k.subjectId] = by[k.subjectId] || { id: k.subjectId, name: k.subjectName, questions: 0, marks: 0, sets: {} }, key = k.year + "|" + k.board, g = s.sets[key] = s.sets[key] || { year: k.year, board: k.board, questions: 0, topics: {} }; s.questions++; s.marks += k.marks; g.questions++; g.topics[k.topic] = 1; });
+  const by = {}; list.forEach((k) => { const s = by[k.subjectId] = by[k.subjectId] || { id: k.subjectId, name: k.subjectName, questions: 0, marks: 0, sets: {} }; s.questions++; s.marks += k.marks; k.at.forEach((p) => { const key = p.year + "|" + p.board, g = s.sets[key] = s.sets[key] || { year: p.year, board: p.board, questions: 0, topics: {} }; g.questions++; g.topics[k.topic] = 1; }); });
   const subjects = Object.values(by).map((s) => ({ ...s, sets: Object.values(s.sets).map((g) => ({ ...g, topics: Object.keys(g.topics).sort() })).sort((a, b) => a.year - b.year || String(a.board).localeCompare(String(b.board))) })).sort((a, b) => a.name.localeCompare(b.name));
   return { subjects, questions: list.length };
 }
@@ -132,7 +134,7 @@ async function run(d, ip) {
   if (d.action === "me") { await w.ref.update({ lastAt: FV().serverTimestamp() }); const s = await papers.orderBy("at", "desc").limit(60).get(); return { me: mine(w.id, w.v), papers: s.docs.map((p) => { const v = p.data(); return { id: p.id, ...v, at: v.at ? v.at.toMillis() : 0 }; }) }; }
   if (d.action === "brand") { const brand = cleanBrand(d.brand, w.v.brand); if (!brand.name) oops("invalid-argument", "Type the name to print on your exams."); await w.ref.update({ brand, org: brand.name, lastAt: FV().serverTimestamp() }); return { brand }; }
   if (d.action === "questions") {
-    await spend(w.id, "questions", LIMITS.questions); const list = (await shelf()).filter((k) => k.subjectId === d.subjectId && Number(k.year) === Number(d.year) && k.board === d.board);
+    await spend(w.id, "questions", LIMITS.questions); const list = (await shelf()).filter((k) => k.subjectId === d.subjectId && k.at.some((p) => Number(p.year) === Number(d.year) && p.board === d.board));
     return { questions: list.slice(0, 1500).map((k) => ({ ...k.q, topic: k.topic, marks: k.marks })), papers: shelfCache.papers.filter((p) => p.subjectId === d.subjectId && Number(p.year) === Number(d.year) && p.board === d.board) };
   }
   /* Answers only for what is on the paper, so the whole bank's answers are never handed over. */
