@@ -309,6 +309,7 @@
       recipientsHtml('wkR');
       
     m.foot.innerHTML = '<span class="cr-err" id="wkErr"></span><button type="button" class="cr-btn" data-a="cancel">Cancel</button>' +
+      (global.ResourceBank && canDraw() ? '<button type="button" class="cr-btn" data-a="look"><i class="fas fa-eye"></i> Preview</button>' : '') +
       (!ex && canDraw() ? '<button type="button" class="cr-btn" data-a="draft"><i class="fas fa-floppy-disk"></i> Save draft</button>' : '') +
       '<button type="button" class="cr-btn primary" data-a="save"><i class="fas fa-paper-plane"></i> ' + (ex ? 'Save changes' : 'Save assignment') + '</button>';
     var errEl = m.foot.querySelector('#wkErr');
@@ -353,7 +354,7 @@
     m.body.querySelector('[data-a="addlink"]').onclick = function () { links.push({ label: '', url: '' }); drawLinks(); };
     m.body.querySelector('[data-a="pdf"]').onclick = function () { fileIn.click(); };
     /* What was drawn from the Resource Bank. Its marking scheme is kept once the homework is saved. */
-    var drawn = [], bankBtn = m.body.querySelector('[data-a="bank"]');
+    var blobs = {}, drawn = [], bankBtn = m.body.querySelector('[data-a="bank"]');
     if (bankBtn) bankBtn.onclick = async function () {
       var sel = m.body.querySelector('#wkTopic'), had = atts.length, t = m.body.querySelector('#wkTitle');
       try {
@@ -377,7 +378,7 @@
         try {
           var path = 'classroom-files/' + cls.subjectId + '/' + cls.id + '/' + aid + '/' + cleanName(f.name);
           var up = await uploadTo(path, f, f.type || 'application/octet-stream');
-          atts.push({ name: f.name, url: up.url, storagePath: up.path, size: f.size, type: f.type || '' });
+          blobs[up.url] = f; atts.push({ name: f.name, url: up.url, storagePath: up.path, size: f.size, type: f.type || '' });
         } catch (e) { errEl.textContent = f.name + ': ' + e.message; }
         pendingUploads--; busy = pendingUploads > 0; row.remove(); drawAtts();
       }
@@ -386,6 +387,11 @@
     
     m.foot.querySelector('[data-a="save"]').onclick = save;
     var draftBtn = m.foot.querySelector('[data-a="draft"]'); if (draftBtn) draftBtn.onclick = save;
+    /* The homework as students will see it, before anything is saved or posted. */
+    var lookBtn = m.foot.querySelector('[data-a="look"]'); if (lookBtn) lookBtn.onclick = function () {
+      var dv = m.body.querySelector('#wkDate').value, tv = m.body.querySelector('#wkTime').value, sel = m.body.querySelector('#wkTopic'); if (busy) { errEl.textContent = 'Please wait for the upload to finish.'; return; } errEl.textContent = '';
+      global.ResourceBank.previewWork({ title: m.body.querySelector('#wkTitle').value.trim(), text: m.body.querySelector('#wkDesc').value.trim(), className: U.displayName(cls) + ' Year ' + cls.year, topic: sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '', due: dv ? new Date(dv + 'T' + (tv || '17:00')).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '', files: atts.map(function (a) { return { name: a.name, url: a.url, type: a.type, blob: blobs[a.url] }; }), links: links.filter(function (l) { return String(l.url || '').trim(); }), drawn: drawn.filter(function (d) { return d.spec && atts.indexOf(d.att) >= 0; }) });
+    };
     async function save() {
       var btn = this, draft = btn === draftBtn && !!draftBtn; errEl.textContent = '';
       if (busy) { errEl.textContent = 'Please wait for the upload to finish.'; return; }

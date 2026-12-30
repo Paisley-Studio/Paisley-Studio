@@ -35,3 +35,29 @@ test("each question gets a topic from its own words", () => {
   assert.equal(R.topic("biology", "Explain why the left ventricle of the heart has a thick wall"), "Circulation and blood");
   assert.equal(R.topic("physics", "Calculate the resistance of the lamp when the current is 0.5 A"), "Electricity"); assert.equal(R.topic("english", "Write a letter"), "");
 });
+
+/* ---------- papers laid out like real exams ---------- */
+const cover = page([[50, 60, "SAMPLE PAPER"], [50, 90, "1 hour 30 minutes"], [50, 120, "INSTRUCTIONS"], [50, 140, "1", 75, "Answer all questions."], [50, 160, "2", 75, "Use a black pen."], [50, 180, "3", 75, "Write your name in the boxes."], [50, 210, "INFORMATION"], [50, 230, "The total mark for this paper is 20."]]);
+const exam = [cover,
+  page([[290, 30, "2"], [50, 70, "1", 75, "Write 0.45 as a fraction."], [330, 140, ".........", 520, "[2]"], [50, 200, "2", 75, "The diagram shows a triangle."], [150, 260, "5 cm"], [75, 320, "(a)", 97, "Find the longest side."], [330, 380, ".........", 520, "[2]"], [50, 805, "9999/21/M/J/26", 480, "[Turn over"]]),
+  page([[290, 30, "3"], [75, 70, "(b)", 97, "Find the angle."], [330, 130, ".........", 520, "[3]"], [50, 200, "3", 75, "(a)", 97, "(i)", 117, "Draw the line."], [120, 260, "5"], [120, 280, "4"], [120, 300, "3"], [520, 340, "[1]"], [97, 370, "(ii)", 117, "Give the gradient."], [520, 400, "[1]"], [75, 440, "(b)", 97, "Explain."], [520, 480, "[4]"], [50, 805, "9999/21/M/J/26", 480, "[Turn over"]]),
+  page([[250, 420, "BLANK PAGE"], [50, 805, "9999/21/M/J/26"]]),
+  page([[50, 700, "Permission to reproduce items has been sought."], [50, 715, "4", 75, "Every publisher was asked."], [50, 805, "9999/21/M/J/26"]])];
+test("only the numbered questions are read: no cover, instructions, page numbers, blank page or notes at the end", () => {
+  const r = R.find(exam); assert.deepEqual(r.qs.map((q) => [q.n, q.marks]), [[1, 2], [2, 5], [3, 6]]);
+  assert.doesNotMatch(r.qs.map((q) => q.text).join(" "), /pen|INSTRUCTIONS|Turn over|9999|BLANK|Permission|publisher/); assert.deepEqual(r.qs[2].parts.map((p) => p.page), [2]);
+});
+test("a question is split into (a) and (b), and its diagram stays with the words before (a)", () => {
+  const r = R.find(exam), two = R.split(exam, r.qs[1]), three = R.split(exam, r.qs[2]);
+  assert.deepEqual(two.map((b) => [b.l, b.m, b.parts.map((p) => p.page).join()]), [["", 0, "1"], ["(a)", 2, "1"], ["(b)", 3, "2"]]); assert.match(two[0].text, /5 cm/);
+  assert.deepEqual(three.map((b) => [b.l, b.m]), [["(a)", 2], ["(b)", 4]]); assert.deepEqual(R.split(exam, r.qs[0]).map((b) => b.l), [""]);
+});
+test("a marking scheme is read from its Question, Answer, Marks, Partial Marks table and nowhere else", () => {
+  const head = [55, 65, "Question", 220, "Answer", 375, "Marks", 520, "Partial Marks"], v = [50, 125, 360, 420, 790];
+  const scheme = [page([[50, 60, "Generic Marking Principles"], [50, 90, "1", 75, "Marks are whole marks."], [50, 110, "2", 75, "Marks are given positively."]]),
+    { ...page([head, [80, 95, "1", 130, "9/20", 388, "2", 425, "B1 for 45/100"], [72, 125, "2(a)", 130, "13", 388, "2", 425, "M1 for 25 + 144"], [72, 165, "2(b)", 130, "22.6", 388, "3"], [50, 500, "1", 75, "A note under the table"]]), w: 842, rules: { h: [60, 86, 116, 156, 196], v } },
+    { ...page([[66, 70, "3(a)(i)", 130, "Ruled line", 388, "1"], [66, 100, "3(a)(ii)", 130, "2", 388, "1"], [72, 130, "3(b)", 130, "It is steeper", 388, "4", 425, "B2 for a reason"], [425, 146, "or B1 for a try"]]), w: 842, rules: { h: [60, 90, 120, 170], v } }];
+  const t = R.table(scheme); assert.deepEqual(t.map((q) => [q.n, q.marks, q.rows.map((r) => r.l + ":" + r.m).join(" ")]), [[1, 2, ":2"], [2, 5, "(a):2 (b):3"], [3, 6, "(a)(i):1 (a)(ii):1 (b):4"]]);
+  assert.match(t[0].rows[0].t, /9\/20[\s\S]*B1 for 45\/100/); assert.match(t[2].rows[2].t, /B2 for a reason[\s\S]*or B1/); assert.doesNotMatch(t.map((q) => q.text).join(" "), /Principles|positively|note under/);
+  assert.equal(R.header(scheme[0]), null); assert.deepEqual([t[1].rows[1].a.length, t[1].rows[1].p.length], [1, 0]);
+});

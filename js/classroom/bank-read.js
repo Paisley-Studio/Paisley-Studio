@@ -2,8 +2,13 @@
    LEARNING RESOURCES BANK: reading a PDF of questions
    ---------------------------------------------------------
    No page in it, so node can test it (functions/test/bank-read.test.js).
-     find(pages, answers)   pages: [{ w, h, items: [{ s, x, y, w, h }] }] in points, y down from the top of the page.
-                            -> { qs: [{ n, marks, text, parts: [{ page, y0, y1 }], hide: [{ page, x, y, w, h }] }], turn }
+     find(pages, answers)   pages: [{ w, h, items: [{ s, x, y, w, h }], rules }] in points, y down from the top of the page.
+                            -> { qs: [{ n, marks, text, parts: [{ page, y0, y1 }], hide: [{ page, x, y, w, h }], box }], turn }
+     split(pages, q)        a question by its parts: [{ l: '' | '(a)' | '(b)', m: marks, text, parts }]. '' is what comes before (a),
+                            with its diagram.
+     header(page)           the "Question | Answer | Marks | Partial Marks" line of a marking scheme table, or null
+     table(pages)           a marking scheme read from that table only. rules: { h: [y], v: [x] } are its ruled lines.
+                            -> [{ n, marks, text, rows: [{ l, m, t, a: [cut], p: [cut] }] }]   cut: { page, x0, x1, y0, y1 }
                             answers: true for a marking scheme, where "1(a)", "1(b)" and "2" start the rows.
                             turn: { page, y } where a marking scheme starts in the same file, or null.
      topic(subjectId, text) the topic its words point to, or ''
@@ -28,13 +33,15 @@ var BankRead = (function () {
     });
     return L.sort(function (a, b) { return a.y - b.y; });
   }
+  /* What exam papers print around the questions */
+  var NOISE = /^(\u00a9|\(c\)\s|copyright)|all rights reserved|\[?turn over\b|^blank page$|do not write (in|on|outside)|^\*[\s\d]+\*$|^question \d+ (is|starts|begins|continues) |^\(?total (for|marks for) question|^permission to reproduce|every reasonable effort has been made|to avoid the issue of disclosure|copyright (holders|acknowledgements|material)|^(additional|extra) page|^continue (your answer|on)|^end of (questions?|paper|examination)/i;
   /* The same words at the top or bottom of many pages, page numbers and copyright lines are not part of a question. */
   function furniture(all, pages) {
     var seen = {}; function key(l) { return l.s.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' '); } function edge(l) { var h = pages[l.page].h; return l.y < 0.12 * h || l.end > 0.9 * h; }
     all.forEach(function (l) { if (edge(l)) { var k = key(l); (seen[k] = seen[k] || {})[l.page] = 1; } });
     all.forEach(function (l) {
       var k = key(l), n = Object.keys(seen[k] || {}).length;
-      l.off = edge(l) && (n >= 2 && n >= 0.3 * pages.length && k.length > 1 && !/^#[.)]?$/.test(k) || (l.end > 0.9 * pages[l.page].h || l.y < 0.07 * pages[l.page].h) && /^(page )?#( (of|\/) #)?$/.test(k)) || edge(l) && /\bpage \d+\b/i.test(l.s) || /^(\u00a9|copyright)|all rights reserved|turn over|blank page/i.test(l.s) && l.s.length < 160;
+      l.off = edge(l) && (n >= 2 && n >= 0.3 * pages.length && k.length > 1 && !/^#[.)]?$/.test(k) || (l.end > 0.9 * pages[l.page].h || l.y < 0.07 * pages[l.page].h) && /^(page )?#( (of|\/) #)?$/.test(k)) || edge(l) && /\bpage \d+\b/i.test(l.s) || NOISE.test(l.s) && l.s.length < 220;
     });
   }
 
@@ -49,43 +56,109 @@ var BankRead = (function () {
   }
   /* The longest count that goes up by one, standing in one column at the left. A marking scheme may repeat a number (1(a), 1(b)) and miss one. */
   function chain(L, pages, answers) {
+    /* nothing of a question stands to the left of its number, so a number further in is a table, a graph or a sum */
+    var xs = L.filter(function (l) { return !l.off && l.s.length > 1 || starter(l, answers); }).map(function (l) { return l.x; }).sort(function (a, b) { return a - b; }), edge = xs.length ? xs[Math.floor(xs.length * 0.04)] : 0;
+    var strict = count1(L.filter(function (l) { return l.x < edge + 20; }), pages, answers); return strict.length > 1 || strict.length && L.length < 40 ? strict : count1(L, pages, answers);
+  }
+  function count1(L, pages, answers) {
     var C = L.filter(function (l) { return !l.off; }).map(function (l) { var s = starter(l, answers); return s && s.n > 0 && s.n < 400 && l.x < 0.42 * pages[l.page].w ? { l: l, n: s.n, sure: s.sure, len: s.len } : null; }).filter(Boolean), best = [];
     C.forEach(function (c0) {
       if (best.some(function (k) { return k === c0; })) return; var col = C.filter(function (c) { return Math.abs(c.l.x - c0.l.x) < 14 || Math.abs(c.l.x + width(c) - c0.l.x - width(c0)) < 6; }), out = [], cur = null;
-      col.slice(col.indexOf(c0)).forEach(function (c) { if (cur === null || c.n === cur + 1 || (answers && c.n > cur && c.n <= cur + 3)) { out.push(c); cur = c.n; } });
-      var score = out.length + 0.1 * out.reduce(function (a, c) { return a + c.sure; }, 0) - (c0.n > 1 ? 0.5 : 0); if (out.length && score > (best.score || 0)) { best = out; best.score = score; }
+      col.slice(col.indexOf(c0)).forEach(function (c) { if (cur === null || c.n === cur + 1 || c.n > cur && c.n <= cur + (answers ? 3 : 2) && !col.some(function (z) { return z.n === cur + 1 && C.indexOf(z) > C.indexOf(c0) && C.indexOf(z) < C.indexOf(c) + 40 && C.indexOf(z) > C.indexOf(out[out.length - 1]); })) { out.push(c); cur = c.n; } });
+      var score = out.length + 0.1 * out.reduce(function (a, c) { return a + c.sure; }, 0) - (c0.n > 1 ? 1.5 : 0) + spread(out); if (out.length && score > (best.score || 0)) { best = out; best.score = score; }
     });
     return best;
   }
   /* Where the old number stands on the page, so the new paper can count for itself. */
+  /* Questions fill a paper. The numbered instructions on its cover, or the notes at its end, stand close together with no marks. */
+  function spread(out) { if (out.length < 2) return 0; var a = out[0].l, b = out[out.length - 1].l, tall = (b.page - a.page) * 800 + b.y - a.y; return Math.min(2, tall / out.length / 60) - (tall / (out.length - 1) < 34 ? out.length * 0.6 : 0); }
   function hidden(l, len, out) {
     var left = l.s.slice(0, len).replace(/\s/g, '').length; l.it.some(function (i) { var s = i.s.replace(/\s/g, '').length; if (left <= 0) return true; var part = Math.min(1, left / Math.max(1, s)); out.push({ page: l.page, x: i.x - 1.5, y: i.y - 1, w: i.w * part + (part === 1 ? 3 : 1.5), h: i.h + 2 }); left -= s; return false; });
   }
+  function inPart(pages, p) { return lines(pages[p.page], p.page).filter(function (l) { return l.mid >= p.y0 && l.mid <= p.y1 && !(pages[p.page].skip || []).some(function (k) { return l.mid > k.y && l.mid < k.y + k.h && l.x >= k.x - 1; }); }); }
+
+  /* ---------- (a), (b), (c) ---------- */
+  function split(pages, q) {
+    var L = [].concat.apply([], q.parts.map(function (p) { return inPart(pages, p); })), want = 0, at = [], col = null;
+    L.forEach(function (l, i) {
+      var t = l.s, x = l.x; if (!i) { var num = t.match(/^(?:question\s*)?\d{1,3}\s*[.):]?\s+(?=\(a\))/i); if (num) { t = t.slice(num[0].length); var a = l.it.filter(function (k) { return /^\(?a\)/.test(k.s.trim()); })[0]; x = a ? a.x : null; } }
+      var m = t.match(/^\(([a-h])\)/); if (!m || m[1] !== 'abcdefgh'[want] || (col !== null && x !== null && Math.abs(x - col) > 16)) return; at.push({ i: i, l: '(' + m[1] + ')' }); if (col === null) col = x; want++;
+    });
+    if (at.length < 2) return [{ l: '', m: marksOf(textIn(pages, q.parts)), text: '', parts: q.parts }];
+    var cutAt = at.map(function (a) { return { l: a.l, page: L[a.i].page, y: a.i ? L[a.i].y - 5 : q.parts[0].y0 }; }), out = [], from = { page: q.parts[0].page, y: q.parts[0].y0 };
+    function piece(a, b) { return q.parts.map(function (p) { var y0 = p.page === a.page ? Math.max(p.y0, a.y) : p.y0, y1 = b && p.page === b.page ? Math.min(p.y1, b.y) : p.y1; return p.page < a.page || b && p.page > b.page || y1 - y0 < 8 ? null : { page: p.page, y0: y0, y1: y1 }; }).filter(Boolean); }
+    if (at[0].i > 0) out.push({ l: '', parts: piece(from, cutAt[0]) }); cutAt.forEach(function (c, k) { out.push({ l: c.l, parts: piece(c, cutAt[k + 1]) }); });
+    out.forEach(function (o) { if (o.parts.length > 1) o.parts = o.parts.filter(function (p) { return p.y1 - p.y0 > 50 || inPart(pages, p).length; }); });
+    return out.filter(function (o) { return o.parts.length; }).map(function (o) { o.text = textIn(pages, o.parts); o.m = marksOf(o.text); return o; });
+  }
+
+  /* ---------- a marking scheme table ---------- */
+  function header(page) {
+    return lines(page, 0).map(function (l) {
+      function word(rx) { var k = l.it.filter(function (i) { return rx.test(i.s.trim()); })[0]; return k ? k.x + k.w / 2 : null; }
+      var q = word(/^(question|qu?\.?|question number|no\.?)$/i), a = word(/^(answers?|expected answers?|scheme|working)$/i), m = word(/^marks?$/i), p = word(/^(partial( marks?)?|guidance|notes|comments?|additional guidance)$/i);
+      if (q === null) { var at = l.s.match(/^question\s+answers?\s+marks?(\s+(partial marks?|guidance|notes|comments?))?$/i); if (!at) return null; }
+      return q !== null && a !== null && m !== null && q < a && a < m ? { y: l.y, end: l.end, mid: l.mid, q: q, a: a, m: m, p: p !== null && p > m ? p : null } : null;
+    }).filter(Boolean)[0] || null;
+  }
+  function table(pages) {
+    var qs = [], cur = null, row = null, last = null;
+    pages.forEach(function (page, pi) {
+      var R = page.rules, H = header(page) || (R && last ? { q: last.q, a: last.a, m: last.m, p: last.p, mid: 0 } : null); if (!H || !R || R.v.length < 4) return; last = H; var v = R.v.slice().sort(function (a, b) { return a - b; }), h = R.h.slice().sort(function (a, b) { return a - b; }).filter(function (y) { return y > H.mid; }), L = lines(page, pi);
+      function cell(x) { for (var i = 0; i + 1 < v.length; i++) if (x > v[i] && x < v[i + 1]) return [v[i], v[i + 1]]; return null; }
+      var Q = cell(H.q), A = cell(H.a), M = cell(H.m), P = H.p === null ? null : cell(H.p); if (!Q || !A || !M || h.length < 2) return;
+      function words(c, y0, y1) { return page.items.filter(function (i) { var x = i.x + i.w / 2, y = i.y + i.h / 2; return i.s.trim() && x > c[0] && x < c[1] && y > y0 && y < y1; }); }
+      function say(c, y0, y1) { return lines({ items: words(c, y0, y1) }, pi).map(function (l) { return l.s; }).join('\n').trim(); }
+      for (var i = 0; i + 1 < h.length; i++) {
+        var y0 = h[i], y1 = h[i + 1]; if (y1 - y0 < 7) continue; var label = say(Q, y0, y1).replace(/\s+/g, ''), k = label.match(/^(\d{1,3})?((?:\([a-z]+\)|[a-h](?![a-z]))*)/i), n = k && k[1] ? +k[1] : null, part = k && k[2] ? k[2].replace(/^([a-h])/i, '($1)') : '';
+        if (/^question$/i.test(label)) continue; var a = say(A, y0, y1), m = (say(M, y0, y1).match(/\d{1,2}/) || [''])[0], p = P ? say(P, y0, y1) : ''; if (!label && !a && !p) continue;
+        function cut(c) { return { page: pi, x0: c[0], x1: c[1], y0: y0, y1: y1 }; }
+        if (n !== null && (!cur || cur.n !== n)) { cur = { n: n, rows: [] }; qs.push(cur); row = null; }
+        if (!cur) continue; if (label || !row) { row = { l: part, m: m ? +m : 0, t: '', a: [], p: [] }; cur.rows.push(row); } else if (m) row.m += +m;
+        if (a || label) row.a.push(cut(A)); if (p) row.p.push(cut(P)); row.t = [row.t, a, p].filter(Boolean).join('\n');
+      }
+    });
+    return qs.map(function (q) { q.marks = q.rows.reduce(function (s, r) { return s + r.m; }, 0); q.text = q.rows.map(function (r) { return [r.l, r.t].filter(Boolean).join(' '); }).join('\n'); return q; });
+  }
   /* The words inside part of a page, after a cut by hand. */
-  function textIn(pages, parts) { return [].concat.apply([], parts.map(function (p) { return lines(pages[p.page], p.page).filter(function (l) { return l.mid >= p.y0 && l.mid <= p.y1; }).map(function (l) { return l.s; }); })).join('\n').replace(/[._\u2026]{4,}/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
+  function textIn(pages, parts) { return [].concat.apply([], parts.map(function (p) { return inPart(pages, p).map(function (l) { return l.s; }); })).join('\n').replace(/[._\u2026]{4,}/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
   function width(c) { return c.l.it[0].w; }
   function marksOf(t, answers) {
     if (answers) return 0; var m = t.match(/total(?: for question \d+)?(?: is)?[\s:]*\[?\(?(\d{1,3})\s*(?:marks?)?/i); if (m && +m[1] < 100) return +m[1];
     var sum = 0; (t.match(/\[\s*\d{1,2}\s*(?:marks?)?\s*\]|\(\s*\d{1,2}\s*marks?\s*\)/gi) || []).forEach(function (k) { sum += Number(k.match(/\d+/)[0]); });
     if (!sum) (t.match(/\((\d{1,2})\)(?=\s*(\n|$))/g) || []).forEach(function (k) { sum += Number(k.match(/\d+/)[0]); }); return sum > 100 ? 0 : sum;
   }
+  var MARK = /\[\s*\d{1,2}\s*(?:marks?)?\s*\]|\(\s*\d{1,2}\s*marks?\s*\)|\(\d{1,2}\)\s*$/i;
+  var COVER = [/^instructions\b/im, /^information\b/im, /answer all (the )?questions/i, /candidate (name|number)|cent(re|er) number|write your name/i, /total marks? for this paper|marks for each question/i, /bar ?codes?/i, /this document (has|consists)|blank pages are/i, /(black|blue)[^\n]{0,20}\bpen\b/i, /you (must|will) (answer|need)|additional materials|time allowed/i, /\b\d+ (hours?|minutes)\b/i, /calculator/i];
   var ANSWERS = /^(?:\W*)(?:mark(?:ing|s)?\s*schemes?|answers?|answer key|model answers|solutions|worked solutions|suggested answers)\b/i;
 
   function find(pages, answers) {
-    var all = [].concat.apply([], pages.map(lines)); furniture(all, pages); var L = all.filter(function (l) { return !l.off; }), turn = null;
+    var all = [].concat.apply([], pages.map(lines)); furniture(all, pages);
+    /* A cover or instructions page: its numbered rules are not questions. Real question pages print marks such as [2]. */
+    if (!answers && pages.length > 1) pages.forEach(function (p, i) { var here = all.filter(function (l) { return l.page === i; }), t = here.map(function (l) { return l.s; }).join('\n'); if (COVER.filter(function (r) { return r.test(t); }).length >= 3 && !here.some(function (l) { return MARK.test(l.s); })) here.forEach(function (l) { l.off = true; }); });
+    /* The copyright notes close a paper. Nothing after them is a question. */
+    var close = -1; all.forEach(function (l, i) { if (close < 0 && /^permission to reproduce|to avoid the issue of disclosure|^(copyright )?acknowledge?ments?:?$/i.test(l.s) && l.page >= (pages.length - 1) * 0.5) close = i; }); if (close >= 0) all.slice(close).forEach(function (l) { l.off = true; });
+    var L = all.filter(function (l) { return !l.off; }), turn = null;
     /* a marking scheme further on in the same file: a heading, and then the count starts again */
     if (!answers) L.some(function (l, i) { if (!i || l.s.length > 70 || !ANSWERS.test(l.s)) return false; var after = chain(L.slice(i + 1), pages, true), before = chain(L.slice(0, i), pages, false); if (after.length < 1 || before.length < 1 || after[0].n > before[0].n + 1) return false; turn = { page: l.page, y: l.y }; L = L.slice(0, i); return true; });
-    var K = chain(L, pages, answers), qs = K.map(function (c, k) {
+    var K = chain(L, pages, answers), marked = !answers && K.length && L.filter(function (l) { return MARK.test(l.s); }).length >= 0.6 * K.length;
+    pages.forEach(function (p, i) { p.skip = all.filter(function (l) { return l.page === i && l.off; }).map(function (l) { return { page: i, x: l.x - 2, y: l.y - 2, w: Math.max.apply(null, l.it.map(function (k) { return k.x + k.w; })) - l.x + 4, h: l.h + 4 }; }); });
+    var first = K.length ? L.indexOf(K[0].l) : 0, body = L.slice(first), right = Math.max.apply(null, [0].concat(body.map(function (l) { var k = l.it[l.it.length - 1]; return k.x + k.w; }))), leftmost = K.length ? Math.min.apply(null, K.map(function (c) { return c.l.x; })) : 0;
+    var qs = K.map(function (c, k) {
       var next = K[k + 1], from = L.indexOf(c.l), to = next ? L.indexOf(next.l) : L.length, mine = L.slice(from, to), parts = [], last = next ? next.l.page : turn ? turn.page : pages.length - 1;
       for (var p = c.l.page; p <= last; p++) {
         /* a page that starts with the next question gives nothing to this one */
         var here = all.filter(function (l) { return l.page === p; }), top = here.filter(function (l) { return l.off && l.end < 0.2 * pages[p].h; }).reduce(function (a, l) { return Math.max(a, l.end + 3); }, 0), foot = here.filter(function (l) { return l.off && l.y > 0.8 * pages[p].h; }).reduce(function (a, l) { return Math.min(a, l.y - 3); }, pages[p].h);
         var y0 = p === c.l.page ? Math.max(0, c.l.y - 5) : top, y1 = next && p === next.l.page ? next.l.y - 5 : turn && !next && p === turn.page ? turn.y - 5 : foot; if (y1 - y0 < 8) continue;
+        if (p > c.l.page && !mine.some(function (l) { return l.page === p; }) && (!next || here.some(function (l) { return /^blank page$/i.test(l.s); }))) continue;
         if (p > c.l.page && next && p === next.l.page && !mine.some(function (l) { return l.page === p; }) && next.l.y < 0.22 * pages[p].h) continue; parts.push({ page: p, y0: y0, y1: y1 });
       }
+      /* The last question ends at its last marks and the answer line under them, not at the notes on the last page. */
+      if (marked && !next) { var z = -1; mine.forEach(function (l, i) { if (MARK.test(l.s)) z = i; }); while (z >= 0 && mine[z + 1] && (/^[\s._\u2026]+$/.test(mine[z + 1].s) || /^[A-E]\b[\s.)]/.test(mine[z + 1].s))) z++; if (z >= 0) { var stop = mine[z]; mine = mine.slice(0, z + 1); parts = parts.filter(function (p) { return p.page <= stop.page; }); if (parts.length && parts[parts.length - 1].page === stop.page) parts[parts.length - 1].y1 = Math.min(parts[parts.length - 1].y1, stop.end + 5); } }
       var text = mine.map(function (l, i) { return i ? l.s : l.s.slice(c.len).trim(); }).filter(Boolean).join('\n'), hide = [];
       hidden(c.l, c.len, hide); if (answers) mine.slice(1).forEach(function (l) { var st = starter(l, true); if (st && st.n === c.n && Math.abs(l.x - c.l.x) < 14) hidden(l, st.len, hide); });
-      return { n: c.n, marks: marksOf(text, answers), text: text.replace(/[._\u2026]{4,}/g, ' ').replace(/[ \t]+/g, ' ').trim(), parts: parts, hide: hide };
+      parts.forEach(function (p) { hide = hide.concat(pages[p.page].skip.filter(function (k) { return k.y + k.h > p.y0 && k.y < p.y1; })); });
+      return { n: c.n, box: { x0: Math.max(0, leftmost - 4), x1: right + 8 }, marks: marksOf(text, answers), text: text.replace(/[._\u2026]{4,}/g, ' ').replace(/[ \t]+/g, ' ').trim(), parts: parts, hide: hide };
     });
     return { qs: qs, turn: turn };
   }
@@ -123,6 +196,6 @@ var BankRead = (function () {
     var t = norm(text), W = terms(q); if (!W.length) return 1; var phrase = W[0], words = W.slice(1).filter(function (w) { return w[0] !== '~'; }), near = W.filter(function (w) { return w[0] === '~'; });
     if (count(t, phrase)) return 100 + count(t, phrase); if (words.length && words.every(function (w) { return count(t, w); })) return 50; var n = near.filter(function (w) { return count(t, w.slice(1)); }).length; return n ? 10 + n : 0;
   }
-  return { find: find, lines: lines, textIn: textIn, marksOf: marksOf, topic: topic, topicsOf: function (id) { return Object.keys(TOPICS[id] || {}); }, terms: terms, match: match };
+  return { find: find, split: split, header: header, table: table, lines: lines, textIn: textIn, marksOf: marksOf, topic: topic, topicsOf: function (id) { return Object.keys(TOPICS[id] || {}); }, terms: terms, match: match };
 })();
 if (typeof module !== 'undefined') module.exports = BankRead;

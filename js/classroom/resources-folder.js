@@ -62,7 +62,7 @@
       '.rs-btn.primary{background:var(--brand-deep,#245f5a);border-color:var(--brand-deep,#245f5a);color:#fff}',
       '.rs-btn.sm{padding:.35rem .65rem;font-size:.75rem}.rs-btn.danger{color:#b8362a}',
       '.rs-btn:disabled{opacity:.55;cursor:not-allowed}',
-      '.rs-bank{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;padding:1rem 1.1rem;margin-bottom:1.4rem;border:1px solid var(--line,#d9e3e0);border-radius:12px;background:var(--surface,#fff);color:inherit;font-family:inherit;cursor:pointer}.rs-bank:hover{border-color:var(--brand,#55BFB3);background:var(--paper,#F1F9F7)}.rs-bank:focus-visible{outline:2px solid var(--brand,#55BFB3);outline-offset:2px}.rs-bank>i:first-child{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--brand-deep,#245f5a);color:#fff;font-size:1.15rem}.rs-bank span{flex:1}.rs-bank b{display:block;font-size:1.02rem}.rs-bank small{color:var(--muted,#6b7b78);font-size:.82rem;font-weight:600}',
+      '.rs-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.1rem}.rs-door{position:relative;display:flex;flex-direction:column;gap:1.1rem;align-items:flex-start;min-height:190px;padding:1.5rem;text-align:left;border:1px solid var(--line,#d9e3e0);border-radius:12px;background:var(--surface,#fff);color:inherit;font-family:inherit;cursor:pointer}.rs-door:hover{border-color:var(--brand,#55BFB3);background:var(--paper,#F1F9F7)}.rs-door:focus-visible{outline:2px solid var(--brand,#55BFB3);outline-offset:2px}.rs-door>i{width:58px;height:58px;display:grid;place-items:center;border-radius:12px;background:var(--brand-deep,#245f5a);color:#fff;font-size:1.45rem}.rs-door b{display:block;font-size:1.25rem;line-height:1.3}.rs-door small{display:block;margin-top:.3rem;color:var(--muted,#6b7b78);font-size:.88rem;font-weight:600;line-height:1.5}.rs-door em{position:absolute;right:1.2rem;top:1.2rem;background:#d93d2f;color:#fff;font-style:normal;font-weight:800;font-size:.76rem;border-radius:12px;padding:.2rem .65rem}',
       /* folders */
       '.rs-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.6rem 1.2rem}',
       '.rs-folder{background:none;border:none;cursor:pointer;text-align:center;font-family:inherit;padding:.5rem;border-radius:16px;transition:transform .15s}',
@@ -225,14 +225,20 @@
       return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     }
 
-    function render() { S.subject ? renderInside() : renderFolders(); }
+    function render() { S.subject ? renderInside() : S.labs || !global.ResourceBank ? renderFolders() : renderHome(); }
+    /* The way in: the question bank, or the folders with their conversations. */
+    function renderHome() {
+      var wait = S.resources.filter(function (r) { return isAdmin ? r.unreadAdmin : r.unreadTutor; }).length;
+      function card(a, icon, name, text, note) { return '<button type="button" class="rs-door" data-a="' + a + '"><i class="fas ' + icon + '" aria-hidden="true"></i><span><b>' + name + '</b><small>' + text + '</small></span>' + (note ? '<em>' + note + '</em>' : '') + '</button>'; }
+      host.innerHTML = '<div class="rs-top"><h2>Resources</h2></div><div class="rs-doors">' + card('bank', 'fa-layer-group', 'Learning Resources', 'Questions, past papers and marking schemes to build homework from', '') +
+        card('labs', 'fa-folder-open', 'Resource Labs', isAdmin ? 'Folders for each subject, and your conversations with tutors' : 'Folders for your subjects, and your conversations with the Studio Desk', wait ? wait + ' new' : '') + '</div>'; wire();
+    }
 
     function renderFolders() {
       var subs = subjects();
       var unreadFor = function (sid) { return S.resources.filter(function (r) { return r.subjectId === sid && (isAdmin ? r.unreadAdmin : r.unreadTutor); }).length; };
-      var html = '<div class="rs-top"><h2><i class="fas fa-folder-open" style="color:#EDB000"></i> Resources</h2>' +
+      var html = '<div class="rs-top">' + (global.ResourceBank ? '<button class="rs-crumb" data-a="home"><i class="fas fa-arrow-left"></i> Back</button>' : '') + '<h2><i class="fas fa-folder-open" style="color:#EDB000"></i> Resource Labs</h2>' +
         (isAdmin ? '<button class="rs-btn primary" data-a="upload"><i class="fas fa-cloud-arrow-up"></i> Upload marking schemes / further resources</button>' : '') + '</div>';
-      if (global.ResourceBank) html += '<button type="button" class="rs-bank" data-a="bank"><i class="fas fa-layer-group" aria-hidden="true"></i><span><b>Learning Resources Bank</b><small>Exam questions by topic, past papers and marking schemes</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>';
       if (isAdmin) html += inboxHtml();
       if (!subs.length) html += '<div class="rs-empty">No subjects yet.</div>';
       html += '<div class="rs-folders">' + subs.map(function (s) {
@@ -323,6 +329,8 @@
           if (a === 'open') { S.subject = el.dataset.s; S.fUnit = S.fCat = S.fQ = S.fYear = ''; render(); }
           else if (a === 'bank') { var bh = document.createElement('div'); root.innerHTML = ''; root.appendChild(bh); global.ResourceBank.mount(bh, Object.assign({}, o, { onBack: function () { mount(root, o); } })); }
           else if (a === 'back') { S.subject = null; render(); }
+          else if (a === 'labs') { S.labs = true; render(); }
+          else if (a === 'home') { S.labs = false; render(); }
           else if (a === 'upload') openUpload(null);
           else if (a === 'edit' && r) openUpload(r);
           else if (a === 'del' && r) removeResource(r);

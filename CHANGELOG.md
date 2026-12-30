@@ -1,3 +1,11 @@
+# Resources: two cards, stricter PDF reading, and Preview (2026-12-30)
+
+- **Resources** opens on two cards: **Learning Resources** (the question bank) and **Resource Labs** (the subject folders and tutor conversations, unchanged inside).
+- PDF questions are read by number only and split into (a), (b) and (c), with diagrams kept. The cover, instructions, page numbers, margins, blank pages and copyright notes are left out.
+- A marking scheme is read only from its **Question | Answer | Marks | Partial Marks** table, row by row, and shown and printed in the same four columns. Scanned tables are read cell by cell.
+- **Preview** before saving an upload, in Draw from Resource Bank, and on the homework form.
+- Files: `js/classroom/bank-read.js`, `bank-import.js`, `bank-paper.js`, `resource-bank.js`, `resources-folder.js`, `publish-helpers.js` (`?v=bank4`); `js/admin/studio-docs.js` (`?v=30`). `bankQuestions` rows gain `arows`. Tests: `functions/test/bank-read.test.js`. Deploy: hosting only.
+
 # Resource Bank: upload PDFs, search every question, see the homework build (2026-12-30)
 
 - **Upload PDF** in a subject: add many question papers and marking schemes at once. Each question is cut out with its diagrams, tables and sums as they were, matched to its answer, and given marks and a topic. Every cut is shown first, with Cut, Join and Keep. Scanned pages are read too. A question already in the bank is spotted.

@@ -151,12 +151,14 @@
         ]) +
         note('They have no live classes, class links, timetable or attendance. The database rules hold them to what was sent, not only the page.', 'fa-shield-halved');
       } },
-    { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources Bank', lead: 'Exam questions, past papers and marking schemes, inside Resources.',
+    { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources', lead: 'Exam questions, past papers and marking schemes. Resources has two cards: Learning Resources, and Resource Labs with the subject folders and conversations.',
       body: function () {
         return table(['Part', 'What it does'], [
           ['Filters', 'Choose the curriculum (British or CBC), key stage, year or grade and exam board, or search for a subject or topic. Subjects with nothing in them are folded away at the bottom.'],
           ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
           ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer.'],
+          ['What is read', 'Questions are found by their number, 1, 2, 3, then split into (a), (b) and (c), and diagrams stay with them. The cover, instructions, page numbers, margins, blank pages and copyright notes are left out. A marking scheme is read only from its table: Question, Answer, Marks and Partial Marks.'],
+          ['Preview', 'Before saving an upload, in Draw from Resource Bank, and on the homework form. It shows the finished homework or its marking scheme. Nothing is saved or sent by looking.'],
           ['Who wrote them', 'Say if the questions are ours or someone else\u2019s. For someone else\u2019s, their licence must allow us to store them and give them to students, and their name is printed under each question.'],
           ['Searching', 'Search with a word or an idea. Human body also finds questions about the heart, lungs and kidneys.'],
           ['Exam questions', 'By subject, year, exam board and topic. Make a branded PDF of the questions or the marking scheme. Add, edit or delete questions.'],

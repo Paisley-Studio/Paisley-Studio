@@ -64,7 +64,7 @@ var BankPaper = (function () {
     function col(c) { return L.rgb(c[0] / 255, c[1] / 255, c[2] / 255); }
     doc.setTitle(spec.title + (spec.scheme ? ' - Marking scheme' : '') + ' - Paisley Studio'); doc.setAuthor('Paisley Studio');
     /* Questions cut from an uploaded PDF are pictures. Each is fetched once. */
-    var shots = {}, want = []; spec.questions.forEach(function (q) { (q.pics ? (spec.scheme ? q.apics || [] : q.pics) : []).forEach(function (p) { want.push(p); }); });
+    var shots = {}, want = []; spec.questions.forEach(function (q) { (q.pics ? (spec.scheme ? (q.apics || []).concat([].concat.apply([], (q.arows || []).map(function (r) { return r.a.concat(r.p); }))) : q.pics) : []).forEach(function (p) { want.push(p); }); });
     for (var wi = 0; wi < want.length; wi += 6) await Promise.all(want.slice(wi, wi + 6).map(async function (p) { if (shots[p.url]) return; var b = new Uint8Array(await kit.image(p.url)); shots[p.url] = b[0] === 0x89 ? await doc.embedPng(b) : await doc.embedJpg(b); }));
     function shot(p, x, w, room) { var k = Math.min(1, w / p.w, room / p.h); page.drawImage(shots[p.url], { x: x, y: y - p.h * k, width: p.w * k, height: p.h * k }); y -= p.h * k; }
     function tall(p, w, room) { return p.h * Math.min(1, w / p.w, room / p.h); }
@@ -167,25 +167,32 @@ var BankPaper = (function () {
       if (y < FOOT + 40) next(); put('END OF QUESTIONS', PW / 2, y - 16, 8, 'B', C.muted, 'middle');
     }
     function scheme() {
-      var A = MX + 42, AW = 150, G = A + AW + 12, GW = PW - MX - 42 - G;
-      function head() { rect(MX, y - 20, CW, 20, C.deep); put('No.', MX + 7, y - 13.5, 8, 'B', C.white); put('Answer', A, y - 13.5, 8, 'B', C.white); put('How the marks are given', G, y - 13.5, 8, 'B', C.white); put('Marks', PW - MX - 8, y - 13.5, 8, 'B', C.white, 'end'); y -= 20; }
+      var A = MX + 62, AW = 176, K = A + AW + 6, KW = 40, G = K + KW + 6, GW = PW - MX - 6 - G, V = [MX, A - 6, K, K + KW, PW - MX];
+      function grid(h) { for (var i = 0; i < 5; i++) rule(V[i], y, V[i], y - h, C.muted, 0.6); rule(MX, y - h, PW - MX, y - h, C.muted, 0.6); }
+      function head() { rect(MX, y - 22, CW, 22, C.sage); rule(MX, y, PW - MX, y, C.muted, 0.6); [['Question', 0], ['Answer', 1], ['Marks', 2], ['Partial marks', 3]].forEach(function (c) { put(c[0], (V[c[1]] + V[c[1] + 1]) / 2, y - 14.5, 8.8, 'B', C.deep, 'middle'); }); grid(22); y -= 22; }
       head();
       spec.questions.forEach(function (q, qi) {
         if (q.pics) {
-          var L = q.apics || [], W = PW - MX - 46 - A, RM = PH - 62 - FOOT - 60; (L.length ? L : [null]).forEach(function (p, i) {
-            var h = (p ? tall(p, W, RM) : 14) + 13; if (y - h < FOOT + 8) { next(); head(); } if (qi % 2) rect(MX, y - h, CW, h, C.paper); var t0 = y; if (!i) { put(String(qi + 1), MX + 7, y - 16.4, 10, 'B', C.deep); if (q.parts[0].m) put(String(q.parts[0].m), PW - MX - 8, y - 16.4, 10, 'B', C.deep, 'end'); }
-            y -= 6; if (p) shot(p, A, W, RM); else put('No marking scheme was uploaded for this question.', A, y - 10, 9.2, 'R', C.muted); y = t0 - h; rule(MX, y, PW - MX, y, C.line, 1);
+          var many = q.arows && q.arows.length, L = q.apics || [], RM = PH - 62 - FOOT - 60;
+          if (many) { q.arows.forEach(function (r, i) {
+            function size(P, w) { return P.reduce(function (a, p) { return a + tall(p, w, RM / 2) + 3; }, 0); } var h = Math.max(20, size(r.a, AW - 4), size(r.p, GW - 2)) + 10; if (y - h < FOOT + 8) { next(); head(); } var t0 = y;
+            put(String(qi + 1) + r.l, (V[0] + V[1]) / 2, y - 16, 9.6, 'B', C.deep, 'middle'); if (r.m) put(String(r.m), (V[2] + V[3]) / 2, y - 16, 9.6, 'B', C.deep, 'middle');
+            y = t0 - 5; r.a.forEach(function (p) { shot(p, A, AW - 4, RM / 2); y -= 3; }); y = t0 - 5; r.p.forEach(function (p) { shot(p, G, GW - 2, RM / 2); y -= 3; }); y = t0; grid(h); y = t0 - h;
+          }); return; }
+          (L.length ? L : [null]).forEach(function (p, i) {
+            var W = PW - MX - 8 - A, h = (p ? tall(p, W, RM) : 14) + 13; if (y - h < FOOT + 8) { next(); head(); } var t0 = y; if (!i) put(String(qi + 1) + (q.parts[0].m ? '  [' + q.parts[0].m + ']' : ''), (V[0] + V[1]) / 2, y - 16.4, 9.6, 'B', C.deep, 'middle');
+            y -= 6; if (p) shot(p, A, W, RM); else put('No marking scheme was uploaded for this question.', A, y - 10, 9.2, 'R', C.muted); y = t0; [V[0], V[1], V[4]].forEach(function (x) { rule(x, t0, x, t0 - h, C.muted, 0.6); }); y = t0 - h; rule(MX, y, PW - MX, y, C.muted, 0.6);
           }); return;
         }
         q.parts.forEach(function (p, i) {
-          var ans = lay(p.a, 9.8, AW, 'B'), rows = p.s.map(function (l) { return { m: l.slice(0, 2), T: lay(l.slice(3), 9.2, GW - 24, 'R') }; }), h = Math.max(ans.h, rows.reduce(function (a, r) { return a + r.T.h; }, 0)) + 13;
-          if (y - h < FOOT + 8) { next(); head(); } if (qi % 2) rect(MX, y - h, CW, h, C.paper);
-          var t = y - 6; put((i ? '' : String(qi + 1)) , MX + 7, t - 10.4, 10, 'B', C.deep); if (letter(q, i)) put(letter(q, i), A - 4, t - 10.4, 9, 'B', C.muted, 'end');
-          show(ans, A + 2, t, C.ink); rows.forEach(function (r) { put(r.m, G, t - r.T.lines[0].h / 2 - 3.1, 9, 'B', C.deep); show(r.T, G + 24, t, C.ink); t -= r.T.h; });
-          put(String(p.m), PW - MX - 8, y - 16.4, 10, 'B', C.deep, 'end'); y -= h; rule(MX, y, PW - MX, y, C.line, i === q.parts.length - 1 ? 1 : 0.5);
+          var ans = lay(p.a, 9.8, AW, 'B'), rows = p.s.map(function (l) { return { m: l.slice(0, 2), T: lay(l.slice(3), 9.2, GW - 22, 'R') }; }), h = Math.max(ans.h, rows.reduce(function (a, r) { return a + r.T.h; }, 0)) + 13;
+          if (y - h < FOOT + 8) { next(); head(); }
+          var t = y - 6; put(String(qi + 1) + letter(q, i), (V[0] + V[1]) / 2, t - 10.4, 9.6, 'B', C.deep, 'middle');
+          show(ans, A, t, C.ink); rows.forEach(function (r) { put(r.m, G, t - r.T.lines[0].h / 2 - 3.1, 9, 'B', C.deep); show(r.T, G + 22, t, C.ink); t -= r.T.h; });
+          put(String(p.m), (V[2] + V[3]) / 2, y - 16.4, 9.6, 'B', C.deep, 'middle'); grid(h); y -= h;
         });
       });
-      need(28); rect(MX, y - 24, CW, 24, C.sage); put('Total', A, y - 16, 10, 'B', C.deep); put(String(total(spec.questions)), PW - MX - 8, y - 16, 11, 'B', C.deep, 'end');
+      need(28); rect(MX, y - 24, CW, 24, C.sage); put('Total', A, y - 16, 10, 'B', C.deep); put(String(total(spec.questions)), (V[2] + V[3]) / 2, y - 16, 11, 'B', C.deep, 'middle');
     }
     first(); if (spec.scheme) scheme(); else questions();
     pages.forEach(function (p, i) { page = p; rule(MX, 34, PW - MX, 34); put('Paisley Studio  |  paisleystudio.online' + (spec.scheme ? '  |  Do not share with students' : ''), MX, 21, 7.5, 'R', C.muted); put('Page ' + (i + 1) + ' of ' + pages.length, PW - MX, 21, 7.5, 'B', C.muted, 'end'); });

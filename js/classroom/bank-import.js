@@ -20,6 +20,17 @@
   /* The same question uploaded twice gives the same mark. */
   function mark(t) { var h = 5381, s = String(t).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 600); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return s.length < 20 ? '' : s.length + '_' + h.toString(36); }
 
+  /* Nothing in the outer margins belongs to a question: that is where 'do not write here' stands. */
+  function inside(items, w) { return items.filter(function (i) { var m = i.x + i.w / 2; return m > 0.05 * w && m < 0.95 * w; }); }
+  /* A copy without its ruled lines, which hide the words of a table from the text reader. */
+  function bare(c) {
+    var W = c.width, N = c.height, o = document.createElement('canvas'); o.width = W; o.height = N; var x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); var I = x.getImageData(0, 0, W, N), d = I.data, dark = new Uint8Array(W * N), i, a, b, r, min = 40 * Z;
+    for (i = 0; i < dark.length; i++) dark[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 560 ? 1 : 0; function white(k) { if (k >= 0 && k < dark.length) d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = 255; }
+    for (b = 0; b < N; b++) for (a = 0, r = 0; a <= W; a++) { if (a < W && dark[b * W + a]) r++; else { if (r > min) for (i = a - r; i < a; i++) { white(b * W + i); white((b - 1) * W + i); white((b + 1) * W + i); } r = 0; } }
+    for (a = 0; a < W; a++) for (b = 0, r = 0; b <= N; b++) { if (b < N && dark[b * W + a]) r++; else { if (r > min) for (i = b - r; i < b; i++) { white(i * W + a); if (a) white(i * W + a - 1); if (a < W - 1) white(i * W + a + 1); } r = 0; } }
+    x.putImageData(I, 0, 0); return o;
+  }
+
   /* ---------- one PDF ---------- */
   async function openPdf(file, say) {
     if (!global.pdfjsLib) await script(PDFJS + 'pdf.min.js', 'The PDF reader'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
@@ -27,21 +38,47 @@
     var pages = [], poor = [], cache = [];
     for (var p = 1; p <= pdf.numPages; p++) {
       say('Reading ' + file.name + ', page ' + p + ' of ' + pdf.numPages); var page = await pdf.getPage(p), v = page.getViewport({ scale: 1 }), t = await page.getTextContent();
-      var items = t.items.filter(function (i) { return i.str && i.str.trim(); }).map(function (i) { var m = pdfjsLib.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]) || i.height || 10; return { s: i.str, x: m[4], y: m[5] - h * 0.92, w: i.width, h: h * 1.2 }; });
-      pages.push({ w: v.width, h: v.height, items: items }); var letters = items.map(function (i) { return i.s; }).join(''); if (letters.replace(/[^\x20-\x7e]/g, '').length < 25) poor.push(p - 1);
+      var items = t.items.filter(function (i) { return i.str && i.str.trim() && Math.abs(i.transform[1]) < 0.3 * Math.hypot(i.transform[0], i.transform[1]) + 0.01; }).map(function (i) { var m = pdfjsLib.Util.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]) || i.height || 10; return { s: i.str, x: m[4], y: m[5] - h * 0.92, w: i.width, h: h * 1.2 }; });
+      items = inside(items, v.width); pages.push({ w: v.width, h: v.height, items: items }); var letters = items.map(function (i) { return i.s; }).join(''); if (letters.replace(/[^\x20-\x7e]/g, '').length < 25) poor.push(p - 1);
     }
     async function canvas(i) {
       var hit = cache.filter(function (c) { return c.i === i; })[0]; if (hit) return hit.c; var pg = await pdf.getPage(i + 1), vp = pg.getViewport({ scale: Z }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); var x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise;
       cache.push({ i: i, c: c }); if (cache.length > 3) { var old = cache.shift(); old.c.width = 0; } return c;
     }
-    var doc = { file: file, pages: pages, canvas: canvas, read: 0, close: function () { cache.forEach(function (c) { c.c.width = 0; }); cache = []; pdf.destroy(); } };
+    var doc = { file: file, pages: pages, canvas: canvas, read: 0, close: function () { cache.forEach(function (c) { c.c.width = 0; }); cache = []; if (doc.worker) { doc.worker.terminate(); doc.worker = null; } pdf.destroy(); } };
     if (poor.length) await ocr(doc, poor, say); return doc;
   }
   /* A scanned page: its words are read from the picture. */
   async function ocr(doc, list, say) {
     var full = []; for (var i of list) { var c = await doc.canvas(i), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, ink = 0; for (var k = 0; k < d.length; k += 160) if (d[k] < 160) ink++; if (ink > d.length / 160 * 0.002) full.push(i); } if (!full.length) return;
-    say('This is a scan. Loading the text reader'); if (!global.Tesseract) await script(OCR, 'The text reader for scans'); var w = await Tesseract.createWorker('eng');
-    try { for (var n = 0; n < full.length; n++) { say('Reading scanned page ' + (n + 1) + ' of ' + full.length); var r = await w.recognize(await doc.canvas(full[n])); doc.pages[full[n]].items = (r.data.words || []).filter(function (k) { return k.confidence > 35 && k.text.trim(); }).map(function (k) { return { s: k.text, x: k.bbox.x0 / Z, y: k.bbox.y0 / Z, w: (k.bbox.x1 - k.bbox.x0) / Z, h: (k.bbox.y1 - k.bbox.y0) / Z }; }); doc.read++; } } finally { await w.terminate(); }
+    say('This is a scan. Loading the text reader'); if (!global.Tesseract) await script(OCR, 'The text reader for scans'); doc.worker = await Tesseract.createWorker('eng'); doc.scan = {};
+    for (var n = 0; n < full.length; n++) { say('Reading scanned page ' + (n + 1) + ' of ' + full.length); var b = bare(await doc.canvas(full[n])), r = await doc.worker.recognize(b); b.width = 0; doc.scan[full[n]] = 1; doc.pages[full[n]].items = inside((r.data.words || []).filter(function (k) { return k.confidence > 35 && k.text.trim(); }).map(function (k) { return { s: k.text, x: k.bbox.x0 / Z, y: k.bbox.y0 / Z, w: (k.bbox.x1 - k.bbox.x0) / Z, h: (k.bbox.y1 - k.bbox.y0) / Z }; }), doc.pages[full[n]].w); doc.read++; }
+  }
+  /* The ruled lines of a marking scheme table, read from the page itself: where its rows and columns really are. */
+  async function rules(doc, say) {
+    var before = null;
+    for (var i = 0; i < doc.pages.length; i++) {
+      var P = doc.pages[i], H = R.header(P); if (!H && !before) continue; var c = await doc.canvas(i), W = c.width, N = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, N).data, h = [], v = [], x, y; function dark(X, Y) { var o = (Y * W + X) * 4; return d[o] + d[o + 1] + d[o + 2] < 510; }
+      function near(L, k) { if (L.length && k - L[L.length - 1][1] <= 4) L[L.length - 1][1] = k; else L.push([k, k]); } function mid(k) { return (k[0] + k[1]) / 2 / Z; }
+      /* a line may lean by a dot or two on a scan */
+      for (y = 1; y < N - 1; y++) { var run = 0, best = 0; for (x = 0; x < W; x++) { if (dark(x, y) || dark(x, y - 1) || dark(x, y + 1)) { run++; if (run > best) best = run; } else run = 0; } if (best > W * 0.4) near(h, y); }
+      h = h.map(mid); var up = H ? h.filter(function (k) { return k < H.mid; }).pop() : h[0], down = H ? h.filter(function (k) { return k > H.mid; })[0] : h[1]; if (up === undefined || down === undefined || H && down - up > 90) continue;
+      var a = Math.ceil(up * Z) + 4, b = Math.floor(down * Z) - 4; if (b - a < 12) continue; for (x = 1; x < W - 1; x++) { var n = 0; for (y = a; y <= b; y++) if (dark(x, y) || dark(x - 1, y) || dark(x + 1, y)) n++; if (n > (b - a) * 0.92) near(v, x); } v = v.map(mid);
+      /* a table that runs on without its heading has the same columns */
+      if (!H && (v.length !== before.length || v.some(function (k, z) { return Math.abs(k - before[z]) > 5; }))) continue; P.rules = { h: h, v: v }; before = v;
+      if (doc.scan && doc.scan[i] && v.length >= 4) await cells(doc, i, H, say);
+    }
+  }
+  /* On a scan the numbers of the Question and Marks columns stand alone and are easily missed, so each cell is read by itself. */
+  async function cells(doc, i, H, say) {
+    var P = doc.pages[i], h = P.rules.h.filter(function (y) { return !H || y > H.mid; }), v = P.rules.v, b = bare(await doc.canvas(i)); function col(x) { for (var k = 0; k + 1 < v.length; k++) if (x > v[k] && x < v[k + 1]) return [v[k], v[k + 1]]; return null; }
+    H = H || doc.head; doc.head = H; var C = [col(H.q), col(H.m)]; if (!C[0] || !C[1]) return; await doc.worker.setParameters({ tessedit_pageseg_mode: '7' });
+    for (var r = 0; r + 1 < h.length; r++) { if (h[r + 1] - h[r] < 9) continue; say('Reading the marking scheme table, row ' + (r + 1) + ' of ' + (h.length - 1)); for (var k = 0; k < 2; k++) {
+      var y0 = h[r] + 2, y1 = Math.min(h[r + 1] - 2, h[r] + 30), box = C[k], t = (await doc.worker.recognize(b, { rectangle: { left: Math.round((box[0] + 2) * Z), top: Math.round(y0 * Z), width: Math.round((box[1] - box[0] - 4) * Z), height: Math.round((y1 - y0) * Z) } })).data.text.replace(/\s+/g, '');
+      t = k ? (t.replace(/[Il|\]]/g, '1').match(/\d{1,2}/) || [''])[0] : t.replace(/^[Il|\]\[]/, '1').replace(/^S/, '5').replace(/^B/, '8').replace(/[{\[]/g, '(').replace(/[}\]]/g, ')').replace(/\((?:1|l|I|j)\)/g, '(i)').replace(/\((?:11|il|ll|i1|1i|li|ii|if|it)\)/g, '(ii)').replace(/\((?:111|iil|ili|iii|lii|ill)\)/g, '(iii)');
+      P.items = P.items.filter(function (z) { var mx = z.x + z.w / 2, my = z.y + z.h / 2; return !(mx > box[0] && mx < box[1] && my > h[r] && my < h[r + 1]); }); if (t) P.items.push({ s: t, x: box[0] + 6, y: y0 + 4, w: Math.min(box[1] - box[0] - 12, t.length * 6), h: 11 });
+    } }
+    await doc.worker.setParameters({ tessedit_pageseg_mode: '3' }); b.width = 0;
   }
   /* The part of the page a question stands on, with the old number painted over and the empty edges cut off. */
   async function cut(doc, q) {
@@ -50,19 +87,21 @@
       var p = q.parts[pi], src = await doc.canvas(p.page), y0 = Math.max(0, Math.floor(p.y0 * Z)), h = Math.min(src.height, Math.ceil(p.y1 * Z)) - y0; if (h < 8) continue;
       var c = document.createElement('canvas'); c.width = src.width; c.height = h; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, y0, src.width, h, 0, 0, src.width, h); x.fillStyle = '#fff';
       (q.hide || []).forEach(function (k) { if (k.page === p.page) x.fillRect(k.x * Z, k.y * Z - y0, k.w * Z, k.h * Z); });
+      /* only the column the questions stand in: never the margins */
+      var bx = p.x0 !== undefined ? [p.x0 + 1.6, p.x1 - 1.6] : q.box ? [q.box.x0, q.box.x1] : null; if (bx) { x.fillRect(0, 0, bx[0] * Z, h); x.fillRect(bx[1] * Z, 0, c.width, h); } if (p.x0 !== undefined) { x.fillRect(0, 0, c.width, 1.6 * Z); x.fillRect(0, h - 1.6 * Z, c.width, 1.6 * Z); }
       var d = x.getImageData(0, 0, c.width, h).data, a = [c.width, h, -1, -1]; for (var yy = 0; yy < h; yy += 2) for (var xx = 0; xx < c.width; xx += 2) { var o = (yy * c.width + xx) * 4; if (d[o] < 225 || d[o + 1] < 225 || d[o + 2] < 225) { if (xx < a[0]) a[0] = xx; if (xx > a[2]) a[2] = xx; if (yy < a[1]) a[1] = yy; if (yy > a[3]) a[3] = yy; } }
-      if (a[2] < 0 || a[3] - a[1] < 6) continue; out.push({ c: c, c0: h, a: a, part: pi, top: y0 });
+      if (a[2] < 0 || a[3] - a[1] < (p.x0 !== undefined ? 2 : 6)) continue; out.push({ c: c, c0: h, a: a, part: pi, top: y0 });
     }
     var left = Math.min.apply(null, out.map(function (o) { return o.a[0]; })), right = Math.max.apply(null, out.map(function (o) { return o.a[2]; }));
     return Promise.all(out.map(async function (o) {
       var X = Math.max(0, left - 6), Y = Math.max(0, o.a[1] - 6), w = Math.min(o.c.width, right + 8) - X, h = Math.min(o.c.height, o.a[3] + 8) - Y, c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(o.c, X, Y, w, h, 0, 0, w, h);
       function blob(t, k) { return new Promise(function (ok) { c.toBlob(ok, t, k); }); } var png = await blob('image/png'), jpg = png.size > 90000 ? await blob('image/jpeg', 0.9) : null, b = jpg && jpg.size < png.size * 0.8 ? jpg : png; c.width = 0; o.c.width = 0;
-      return { blob: b, url: URL.createObjectURL(b), w: Math.round(w / Z * 10) / 10, h: Math.round(h / Z * 10) / 10, part: o.part, y0: (o.top + Y) / Z, rest: Math.round((o.c0 - o.a[3]) / Z) };
+      return { l: q.parts[o.part].l || '', m: q.parts[o.part].m || 0, page: q.parts[o.part].page, blob: b, url: URL.createObjectURL(b), w: Math.round(w / Z * 10) / 10, h: Math.round(h / Z * 10) / 10, part: o.part, y0: (o.top + Y) / Z, rest: Math.round((o.c0 - o.a[3]) / Z) };
     }));
   }
 
   var CSS = '.bi-drop{display:block;border:2px dashed var(--brand,#55BFB3);border-radius:10px;background:var(--paper,#F1F9F7);padding:1.6rem 1rem;text-align:center;cursor:pointer;font-weight:700;margin-bottom:1rem}.bi-drop.over,.bi-drop:hover{background:var(--sage,#E5F2EF)}.bi-drop:focus-within{outline:2px solid var(--brand,#55BFB3);outline-offset:2px}.bi-drop i{font-size:1.5rem;color:var(--brand-deep,#245F5A);display:block;margin-bottom:.4rem}.bi-drop small{display:block;margin-top:.25rem;font-weight:600;color:var(--muted,#5A6E6A)}.bi-drop input{position:absolute;opacity:0;pointer-events:none}.bi-job{display:grid;grid-template-columns:1fr 1fr auto;gap:.6rem;align-items:center;border:1px solid var(--line,#D5E4E0);border-radius:8px;padding:.6rem .7rem;margin-bottom:.5rem;font-size:.86rem}.bi-job b{overflow-wrap:anywhere}.bi-job select{width:100%}' +
-    '.bi-q{border:1px solid var(--line,#D5E4E0);border-radius:10px;margin-bottom:.8rem;background:var(--surface,#fff)}.bi-q.out{opacity:.5}.bi-q>header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem .8rem;border-bottom:1px solid var(--line,#D5E4E0)}.bi-q>header b{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:var(--brand-deep,#245F5A);color:#fff;font-size:.82rem}.bi-q>header label{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:700}.bi-q>header input[type=number]{width:62px}.bi-q>header .sp{flex:1}.bi-two{display:grid;grid-template-columns:3fr 2fr}.bi-two>div{padding:.8rem;min-width:0}.bi-two>div+div{border-left:1px solid var(--line,#D5E4E0);background:var(--paper,#F1F9F7)}.bi-two h4{margin:0 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted,#5A6E6A);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.bi-two img{display:block;max-width:100%;height:auto;background:#fff}.bi-wait{height:90px;border-radius:8px;background:var(--sage,#E5F2EF)}.bi-cut img{cursor:crosshair;outline:2px solid var(--brand,#55BFB3)}.bi-pic{position:relative}.bi-line{position:absolute;left:0;right:0;border-top:2px dashed #b8362a;pointer-events:none}.bi-bar{height:8px;border-radius:4px;background:var(--sage,#E5F2EF);overflow:hidden;margin-top:.8rem}.bi-bar div{height:100%;width:0;background:var(--brand,#55BFB3)}@media(max-width:760px){.bi-two{grid-template-columns:1fr}.bi-two>div+div{border-left:0;border-top:1px solid var(--line,#D5E4E0)}.bi-job{grid-template-columns:1fr}}';
+    '.bi-q{border:1px solid var(--line,#D5E4E0);border-radius:10px;margin-bottom:.8rem;background:var(--surface,#fff)}.bi-q.out{opacity:.5}.bi-q>header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem .8rem;border-bottom:1px solid var(--line,#D5E4E0)}.bi-q>header b{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:var(--brand-deep,#245F5A);color:#fff;font-size:.82rem}.bi-q>header label{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;font-weight:700}.bi-q>header input[type=number]{width:62px}.bi-q>header .sp{flex:1}.bi-two{display:grid;grid-template-columns:1fr 1fr}.bi-two>div{padding:.8rem;min-width:0}.bi-two>div+div{border-left:1px solid var(--line,#D5E4E0);background:var(--paper,#F1F9F7)}.bi-two h4{margin:0 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted,#5A6E6A);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.bi-two img{display:block;max-width:100%;height:auto;background:#fff}.bi-wait{height:90px;border-radius:8px;background:var(--sage,#E5F2EF)}.bi-cut img{cursor:crosshair;outline:2px solid var(--brand,#55BFB3)}.bi-pic{position:relative}.bi-l{font-size:.76rem;font-weight:700;color:var(--brand-deep,#245F5A);margin:.7rem 0 .2rem}.bi-l:first-child{margin-top:0}.bi-line{position:absolute;left:0;right:0;border-top:2px dashed #b8362a;pointer-events:none}.bi-bar{height:8px;border-radius:4px;background:var(--sage,#E5F2EF);overflow:hidden;margin-top:.8rem}.bi-bar div{height:100%;width:0;background:var(--brand,#55BFB3)}@media(max-width:760px){.bi-two{grid-template-columns:1fr}.bi-two>div+div{border-left:0;border-top:1px solid var(--line,#D5E4E0)}.bi-job{grid-template-columns:1fr}}';
   function style() { if (document.getElementById('bi-css')) return; var s = document.createElement('style'); s.id = 'bi-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   function open(o) {
@@ -102,10 +141,11 @@
       at = i; tidy(); working('Opening ' + jobs[i].q.name);
       try {
         var q = await openPdf(jobs[i].q, say), a = null; docs.push(q); if (dead) return tidy(); if (jobs[i].a) { a = await openPdf(jobs[i].a, say); docs.push(a); } if (dead) return tidy();
-        var f = R.find(q.pages, false), g = null, ad = a; if (a) g = R.find(a.pages, true); else if (f.turn) { ad = q; g = R.find(q.pages.map(function (p, k) { return k < f.turn.page ? { w: p.w, h: p.h, items: [] } : k > f.turn.page ? p : { w: p.w, h: p.h, items: p.items.filter(function (t) { return t.y > f.turn.y + 6; }) }; }), true); }
+        var f = R.find(q.pages, false), g = null, ad = a, T = []; if (a || f.turn) { say('Reading the marking scheme table'); await rules(a || q, say); T = R.table((a || q).pages); }
+        if (T.length) { ad = a || q; g = { qs: T }; } else if (a) { var HD = a.pages.map(R.header); g = R.find(HD.some(Boolean) ? a.pages.map(function (p, k) { return { w: p.w, h: p.h, items: HD[k] ? p.items.filter(function (t) { return t.y > HD[k].mid; }) : [] }; }) : a.pages, true); } else if (f.turn) { ad = q; g = R.find(q.pages.map(function (p, k) { return k < f.turn.page ? { w: p.w, h: p.h, items: [] } : k > f.turn.page ? p : { w: p.w, h: p.h, items: p.items.filter(function (t) { return t.y > f.turn.y + 6; }) }; }), true); }
         var none = !f.qs.length; if (none) f.qs = q.pages.map(function (p, k) { var parts = [{ page: k, y0: 0, y1: p.h }], t = R.textIn(q.pages, parts); return { n: k + 1, marks: R.marksOf(t), text: t, parts: parts, hide: [] }; });
-        J = { q: q, ad: ad, none: none, ans: g ? g.qs : [], items: f.qs.map(function (k) { return { n: k.n, marks: k.marks, text: k.text, parts: k.parts, hide: k.hide, topic: set.topic || R.topic(o.subjectId, k.text), on: true }; }) };
-        J.items.forEach(function (k) { k.ans = J.ans.filter(function (z) { return z.n === k.n; })[0] || null; same(k); }); review();
+        J = { q: q, ad: ad, none: none, table: T.length > 0, ans: g ? g.qs : [], items: f.qs.map(function (k) { return { n: k.n, marks: k.marks, text: k.text, parts: k.parts, hide: k.hide, box: k.box, topic: set.topic || R.topic(o.subjectId, k.text), on: true }; }) };
+        J.items.forEach(function (k) { k.ans = J.ans.filter(function (z) { return z.n === k.n; })[0] || null; if (k.ans && k.ans.rows && k.ans.marks && (!k.marks || q.scan)) k.marks = k.ans.marks; same(k); }); review();
       } catch (e) { console.error('pdf questions:', e); w.main.innerHTML = '<div class="rb-none">' + esc(e.message || 'This PDF could not be read.') + '</div>'; w.foot.innerHTML = btn('back', 'fa-arrow-left', 'Back to the files') + (at + 1 < jobs.length ? btn('skip', '', 'Skip this paper', 'go') : ''); }
     }
     function same(k) { k.mark = mark(k.text); k.dup = !!k.mark && !!o.had[k.mark]; if (k.dup) k.on = false; }
@@ -114,21 +154,23 @@
       w.main.innerHTML = '<div class="rb-top"><div><h3>' + esc(jobs[at].q.name) + (jobs.length > 1 ? ' (' + (at + 1) + ' of ' + jobs.length + ')' : '') + '</h3><p>' + (J.none ? 'No question numbers were found, so each page is one question. Use Cut to divide them.' : plural(n, 'question') + ' found' + (J.ans.length ? ', ' + (n - m) + ' with an answer' : '. There was no marking scheme') + '. Look them over before you save.') + '</p></div></div><div data-qs>' + J.items.map(card).join('') + '</div><datalist id="biTL">' + topics().map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('') + '</datalist>';
       foot(); watch();
     }
-    function foot() { var n = J.items.filter(function (k) { return k.on; }).length; w.foot.innerHTML = '<span class="rb-err" role="alert"></span>' + btn('back', 'fa-arrow-left', 'Back to the files') + btn('save', 'fa-check', 'Save ' + plural(n, 'question'), 'go', n ? '' : ' disabled'); }
+    function foot() { var n = J.items.filter(function (k) { return k.on; }).length; w.foot.innerHTML = '<span class="rb-err" role="alert"></span>' + btn('back', 'fa-arrow-left', 'Back to the files') + btn('see', 'fa-eye', 'Preview', '', n ? '' : ' disabled') + btn('save', 'fa-check', 'Save ' + plural(n, 'question'), 'go', n ? '' : ' disabled'); }
     function card(k, i) {
       return '<article class="bi-q' + (k.on ? '' : ' out') + '" data-k="' + i + '"><header><b>' + (i + 1) + '</b><label><input type="checkbox" data-e="on"' + (k.on ? ' checked' : '') + '> Keep</label><label>Marks <input type="number" min="0" max="100" data-e="marks" value="' + (k.marks || '') + '"></label><label style="flex:1 1 190px">Topic <input data-e="topic" maxlength="80" list="biTL" style="flex:1;min-width:0" value="' + esc(k.topic) + '"></label>' + (k.dup ? '<span class="rb-tag amber">Already in the bank</span>' : '') + '<span class="sp"></span>' + btn('cut', 'fa-scissors', 'Cut', 'sm', ' title="Divide this into two questions"') + (i ? btn('join', 'fa-link', 'Join to the one above', 'sm') : '') + '</header>' +
-        '<div class="bi-two"><div data-pq><div class="bi-wait"></div></div><div><h4>Answer <select data-e="ans" aria-label="Answer for question ' + (i + 1) + '"><option value="">None</option>' + J.ans.map(function (a, z) { return '<option value="' + z + '"' + (k.ans === a ? ' selected' : '') + '>Number ' + a.n + ' in the scheme</option>'; }).join('') + '</select></h4><div data-pa>' + (k.ans ? '<div class="bi-wait"></div>' : '<p class="rb-soft">No answer yet. You can still save it.</p>') + '</div></div></div></article>';
+        '<div class="bi-two"><div data-pq><div class="bi-wait"></div></div><div><h4>Answer <select data-e="ans" aria-label="Answer for question ' + (i + 1) + '"><option value="">None</option>' + J.ans.map(function (a, z) { return '<option value="' + z + '"' + (k.ans === a ? ' selected' : '') + '>Number ' + a.n + (a.rows ? ', ' + plural(a.rows.length, 'row') : ' in the scheme') + '</option>'; }).join('') + '</select></h4><div data-pa>' + (k.ans ? '<div class="bi-wait"></div>' : '<p class="rb-soft">No answer yet. You can still save it.</p>') + '</div></div></div></article>';
     }
     /* Pictures are cut only when they come near the screen, one after another. */
     var queue = Promise.resolve();
     function watch() { if (eye) eye.disconnect(); eye = new IntersectionObserver(function (E) { E.forEach(function (e) { if (e.isIntersecting) { eye.unobserve(e.target); paint(e.target); } }); }, { root: w.main, rootMargin: '900px' }); w.main.querySelectorAll('.bi-q').forEach(function (c) { eye.observe(c); }); }
-    function pics(k) { return queue = queue.then(async function () { if (dead) return; if (!k.pics) k.pics = await cut(J.q, k); if (k.ans && !k.ans.pics) k.ans.pics = await cut(J.ad, k.ans); }).catch(function (e) { console.error('cut:', e); k.pics = k.pics || []; }); }
-    function paint(c) { var k = J.items[Number(c.dataset.k)]; pics(k).then(function () { if (!c.isConnected) return; c.querySelector('[data-pq]').innerHTML = shown(k.pics) || '<p class="rb-soft">This cut is empty.</p>'; if (k.ans) c.querySelector('[data-pa]').innerHTML = shown(k.ans.pics || []) || '<p class="rb-soft">This cut is empty.</p>'; }); }
-    function shown(P) { return P.map(function (p, i) { return '<div class="bi-pic"><img src="' + p.url + '" width="' + Math.round(p.w * 1.25) + '" alt="" data-p="' + i + '"></div>'; }).join(''); }
+    function pics(k) { return queue = queue.then(async function () { if (dead) return; if (!k.pics) { var B = R.split(J.q.pages, k), T = k.ans && k.ans.rows; B.forEach(function (b) { var m = !T || !b.l ? 0 : T.reduce(function (a, r) { return a + (r.l.indexOf(b.l) === 0 ? r.m : 0); }, 0); if (m) b.m = m; }); var P = [].concat.apply([], B.map(function (b) { return b.parts.map(function (p, i) { return { page: p.page, y0: p.y0, y1: p.y1, l: i ? '' : b.l, m: i ? 0 : b.m }; }); })); k.pics = await cut(J.q, { parts: P, hide: k.hide, box: k.box }); }
+      var A = k.ans; if (A && A.rows && !A.done) { for (var r of A.rows) { r.ap = await cut(J.ad, { parts: r.a }); r.pp = r.p.length ? await cut(J.ad, { parts: r.p }) : []; } A.done = 1; } else if (A && !A.rows && !A.pics) A.pics = await cut(J.ad, A); }).catch(function (e) { console.error('cut:', e); k.pics = k.pics || []; }); }
+    function paint(c) { var k = J.items[Number(c.dataset.k)]; pics(k).then(function () { if (!c.isConnected) return; c.querySelector('[data-pq]').innerHTML = shown(k.pics) || '<p class="rb-soft">This cut is empty.</p>'; if (k.ans) c.querySelector('[data-pa]').innerHTML = (k.ans.rows ? global.ResourceBank.rows(k.ans.rows.map(view), 1.15, Number(c.dataset.k) + 1) : shown(k.ans.pics || [])) || '<p class="rb-soft">This cut is empty.</p>'; }); }
+    function view(r) { return { l: r.l, m: r.m, a: r.ap || [], p: r.pp || [] }; }
+    function shown(P) { return P.map(function (p, i) { return (p.l ? '<div class="bi-l">Part ' + esc(p.l) + (p.m ? ', ' + plural(p.m, 'mark') : '') + '</div>' : '') + '<div class="bi-pic"><img src="' + p.url + '" width="' + Math.round(p.w * 1.25) + '" alt="" data-p="' + i + '"></div>'; }).join(''); }
     function redo() { var y = w.main.scrollTop; review(); w.main.scrollTop = y; }
     function apart(k, i, pic, f) {
-      var p = k.pics[pic], y = p.y0 + p.h * f, part = p.part, P = k.parts, one = P.slice(0, part).concat({ page: P[part].page, y0: P[part].y0, y1: y }), two = [{ page: P[part].page, y0: y, y1: P[part].y1 }].concat(P.slice(part + 1));
-      var b = { n: 0, parts: two, hide: k.hide, on: true, ans: null }; k.parts = one; k.pics = null; [k, b].forEach(function (z) { z.text = R.textIn(J.q.pages, z.parts); z.marks = R.marksOf(z.text); z.topic = set.topic || R.topic(o.subjectId, z.text) || k.topic; same(z); });
+      var p = k.pics[pic], y = p.y0 + p.h * f, P = k.parts, part = 0; P.forEach(function (z, n) { if (z.page === p.page && y >= z.y0 && y <= z.y1) part = n; }); var one = P.slice(0, part).concat({ page: P[part].page, y0: P[part].y0, y1: y }), two = [{ page: P[part].page, y0: y, y1: P[part].y1 }].concat(P.slice(part + 1));
+      var b = { n: 0, parts: two, hide: k.hide, box: k.box, on: true, ans: null }; k.parts = one; k.pics = null; [k, b].forEach(function (z) { z.text = R.textIn(J.q.pages, z.parts); z.marks = R.marksOf(z.text); z.topic = set.topic || R.topic(o.subjectId, z.text) || k.topic; same(z); });
       var num = b.text.match(/^\W*(?:question\s*)?(\d{1,3})\b/i); if (num) { b.n = +num[1]; b.ans = J.ans.filter(function (a) { return a.n === b.n; })[0] || null; } J.items.splice(i + 1, 0, b); redo();
     }
 
@@ -146,6 +188,8 @@
       if (a === 'back') { tidy(); J = null; return step1(); } if (a === 'skip') return begin(at + 1);
       if (a === 'join') { var up = J.items[i - 1], k = J.items[i]; up.parts = up.parts.concat(k.parts).reduce(function (L, p) { var z = L[L.length - 1]; if (z && z.page === p.page && Math.abs(z.y1 - p.y0) < 14) z.y1 = p.y1; else L.push({ page: p.page, y0: p.y0, y1: p.y1 }); return L; }, []); up.hide = (up.hide || []).slice(); up.text += '\n' + k.text; up.marks += k.marks; up.pics = null; up.ans = up.ans || k.ans; same(up); J.items.splice(i, 1); return redo(); }
       if (a === 'cut') { var on = cutting !== i; w.main.querySelectorAll('.bi-cut,.bi-line').forEach(function (z) { z.classList.remove('bi-cut'); if (z.classList.contains('bi-line')) z.remove(); }); cutting = on ? i : null; if (on) { c.querySelector('[data-pq]').classList.add('bi-cut'); global.PaisleyUI && PaisleyUI.toast('Press on the question where the next one starts', 'info'); } return; }
+      if (a === 'see') { t.disabled = true; var Q = J.items.filter(function (k) { return k.on; }); for (var qi = 0; qi < Q.length; qi++) { t.textContent = 'Preparing ' + (qi + 1) + ' of ' + Q.length; await pics(Q[qi]); } foot();
+        return global.ResourceBank.preview({ title: jobs[at].q.name.replace(/\.pdf$/i, ''), subjectId: o.subjectId, subjectName: o.subjectName, year: Number(set.year), board: set.board, questions: Q.map(function (k) { return { id: '', pics: k.pics, apics: k.ans && k.ans.pics || [], arows: k.ans && k.ans.rows ? k.ans.rows.map(view) : [], source: set.own === '1' ? '' : set.source.trim(), room: 0, parts: [{ t: '', m: k.marks || 0, a: '', s: [] }] }; }) }); }
       if (a === 'save') return save();
     });
 
@@ -153,13 +197,13 @@
     async function save() {
       var keep = J.items.filter(function (k) { return k.on; }), db = firebase.firestore(), now = firebase.firestore.FieldValue.serverTimestamp(), ref = db.collection('resourceBank').doc(), base = 'resource-files/' + o.subjectId + '/rb_' + ref.id + '/', put = [], n = 0; if (eye) eye.disconnect(); working('Saving'); w.busy = true;
       async function up(path, blob) { var r = firebase.storage().ref(base + path); await r.put(blob, { contentType: blob.type || 'application/pdf', cacheControl: 'private, max-age=31536000' }); put.push(base + path); return { url: await r.getDownloadURL(), path: base + path }; }
-      async function all(P, name) { return Promise.all(P.map(async function (p, i) { var u = await up(name + '_' + i + (p.blob.type === 'image/png' ? '.png' : '.jpg'), p.blob); return { url: u.url, path: u.path, w: p.w, h: p.h }; })); }
+      async function all(P, name) { return Promise.all(P.map(async function (p, i) { var u = await up(name + '_' + i + (p.blob.type === 'image/png' ? '.png' : '.jpg'), p.blob); return Object.assign({ url: u.url, path: u.path, w: p.w, h: p.h }, p.l ? { l: p.l, m: p.m } : {}); })); }
       try {
         var rows = [], own = set.own === '1', src = own ? '' : set.source.trim();
         for (var i = 0; i < keep.length; i++) {
           var k = keep[i]; say('Saving question ' + (i + 1) + ' of ' + keep.length, i / keep.length); await pics(k); if (!k.pics.length) continue;
-          var both = await Promise.all([all(k.pics, 'q' + i), k.ans ? all(k.ans.pics || [], 'a' + i) : []]); n++;
-          rows.push({ importId: ref.id, subjectId: o.subjectId, subjectName: o.subjectName, board: set.board, year: Number(set.year), topic: k.topic || 'Other questions', text: k.text.slice(0, 12000), marks: k.marks || 0, order: i + 1, room: Math.max(0, Math.min(150, (k.pics[k.pics.length - 1].rest || 0) - 14)), pics: both[0], apics: both[1], atext: k.ans ? k.ans.text.slice(0, 6000) : '', own: own, source: src, mark: k.mark || '', tutors: false, createdBy: o.uid, createdAt: now });
+          var both = await Promise.all([all(k.pics, 'q' + i), k.ans && !k.ans.rows ? all(k.ans.pics || [], 'a' + i) : [], k.ans && k.ans.rows ? Promise.all(k.ans.rows.map(async function (r, z) { var c = await Promise.all([all(r.ap || [], 'a' + i + '_' + z), all(r.pp || [], 'p' + i + '_' + z)]); return { l: r.l, m: r.m, a: c[0], p: c[1] }; })) : []]); n++;
+          rows.push({ importId: ref.id, subjectId: o.subjectId, subjectName: o.subjectName, board: set.board, year: Number(set.year), topic: k.topic || 'Other questions', text: k.text.slice(0, 12000), marks: k.marks || 0, order: i + 1, room: Math.max(0, Math.min(150, (k.pics[k.pics.length - 1].rest || 0) - 14)), pics: both[0], apics: both[1], arows: both[2], atext: k.ans ? k.ans.text.slice(0, 6000) : '', own: own, source: src, mark: k.mark || '', tutors: false, createdBy: o.uid, createdAt: now });
         }
         if (!rows.length) throw new Error('There was nothing to save.'); say('Finishing', 0.98); var files1 = [await up('questions.pdf', jobs[at].q)]; if (jobs[at].a) files1.push(await up('marking_scheme.pdf', jobs[at].a));
         for (var b = 0; b < rows.length; b += 200) { var B = db.batch(); rows.slice(b, b + 200).forEach(function (r) { B.set(db.collection('bankQuestions').doc(), r); }); await B.commit(); }
