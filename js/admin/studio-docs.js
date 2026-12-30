@@ -151,6 +151,19 @@
         ]) +
         note('They have no live classes, class links, timetable or attendance. The database rules hold them to what was sent, not only the page.', 'fa-shield-halved');
       } },
+    { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources Bank', lead: 'Exam questions, past papers and marking schemes, inside Resources.',
+      body: function () {
+        return table(['Part', 'What it does'], [
+          ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
+          ['Exam questions', 'By subject, year, exam board and topic. Make a branded PDF of the questions or the marking scheme. Add, edit or delete questions.'],
+          ['Past papers', 'Paisley Studio practice papers, and past papers from the exam boards. Board papers keep their own name and look. Link to them, or upload a file only if we are allowed to share it.'],
+          ['Links', 'Each topic can link to pages on other sites, such as Save My Exams. People open them with their own login. Do not copy their questions into the bank or put our name on them.'],
+          ['Show to tutors', 'Tutors see a topic or paper of their own subjects only after this is pressed. Students never see the bank.'],
+          ['Draw from Resource Bank', 'In a homework form, under Attachments. Pick questions, or type the marks you want and press Choose. The marking scheme builds itself beside them. The paper is attached to the homework.'],
+          ['Releasing the marking scheme', 'As soon as the homework is saved, or later from the subject page under Drawn for homework. Tutors find it in Resources.'],
+          ['Save draft', 'Keeps a homework in the classroom without sending it to anyone. Post it when you are ready.']
+        ]);
+      } },
     { id: 'iboard', icon: 'fa-chalkboard-user', title: 'Paisley iBoard', lead: 'Teaching boards by subject and class, saved page by page.',
       body: function () {
         return table(['Part', 'What it does'], [

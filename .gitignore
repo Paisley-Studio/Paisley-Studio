@@ -75,3 +75,6 @@ serviceAccountKey.json
 .dataconnect
 # Reference copy of another project (PAMELA): never commit or deploy it with Paisley
 PAMELA-WEB-APP/
+
+# Starter packs carry the answers and this repository is public. They reach the site only with firebase deploy.
+functions/bank-packs/

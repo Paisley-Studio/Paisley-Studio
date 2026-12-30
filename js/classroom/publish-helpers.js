@@ -261,6 +261,9 @@
     return h;
   }
 
+  /* Only the Studio Desk draws from the bank and saves homework drafts. */
+  function canDraw() { return !!(global.ResourcesUI && global.ResourcesUI.canPad && global.ResourcesUI.canPad()); }
+
   function openPostAssignment(o) {
     injectStyle();
     var cls = o.cls, topics = o.topics, user = o.user, ex = o.existing || null;
@@ -297,7 +300,8 @@
       '</div>' +
 
       '<div class="cr-field"><label>Attachments <span class="cr-note" style="font-weight:600">(add as many files as you need)</span></label><div id="wkAttList"></div><div id="wkAttPend"></div>' +
-      '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-upload"></i> Add files</button>' +
+      '<button type="button" class="cr-btn sm" data-a="pdf"><i class="fas fa-upload"></i> Add files</button> ' +
+      (global.ResourceBank && canDraw() ? '<button type="button" class="cr-btn sm primary" data-a="bank"><i class="fas fa-layer-group"></i> Draw from Resource Bank</button>' : '') +
       '<input type="file" id="wkPdfIn" multiple style="display:none"></div>' +
       '<div class="cr-field"><label>Links <span class="cr-note" style="font-weight:600">(add as many as you need)</span></label><div id="wkLinkList"></div><button type="button" class="cr-btn sm" data-a="addlink"><i class="fas fa-plus"></i> Add link</button></div>' +
       '<div class="cr-field" id="wkTools"></div>' +
@@ -305,6 +309,7 @@
       recipientsHtml('wkR');
       
     m.foot.innerHTML = '<span class="cr-err" id="wkErr"></span><button type="button" class="cr-btn" data-a="cancel">Cancel</button>' +
+      (!ex && canDraw() ? '<button type="button" class="cr-btn" data-a="draft"><i class="fas fa-floppy-disk"></i> Save draft</button>' : '') +
       '<button type="button" class="cr-btn primary" data-a="save"><i class="fas fa-paper-plane"></i> ' + (ex ? 'Save changes' : 'Save assignment') + '</button>';
     var errEl = m.foot.querySelector('#wkErr');
     var toolsHost = m.body.querySelector('#wkTools');
@@ -347,8 +352,20 @@
     drawAtts(); drawLinks();
     m.body.querySelector('[data-a="addlink"]').onclick = function () { links.push({ label: '', url: '' }); drawLinks(); };
     m.body.querySelector('[data-a="pdf"]').onclick = function () { fileIn.click(); };
-    fileIn.onchange = async function () {
-      var picked = Array.prototype.slice.call(fileIn.files); fileIn.value = '';
+    /* What was drawn from the Resource Bank. Its marking scheme is kept once the homework is saved. */
+    var drawn = [], bankBtn = m.body.querySelector('[data-a="bank"]');
+    if (bankBtn) bankBtn.onclick = async function () {
+      var sel = m.body.querySelector('#wkTopic'), had = atts.length, t = m.body.querySelector('#wkTitle');
+      try {
+        var d = await global.ResourceBank.draw({ cls: cls, topicTitle: sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '' }); if (!d) return;
+        if (d.official) {
+          var pp = d.official.paper; if (pp.storagePath) { atts.push({ name: pp.name, url: pp.url, storagePath: '', size: pp.size || 0, type: pp.type || '' }); d.att = atts[atts.length - 1]; drawAtts(); } else { d.link = { label: d.title, url: pp.url }; links.push(d.link); drawLinks(); }
+        } else { await takeFiles([d.file]); if (atts.length === had) return; d.att = atts[atts.length - 1]; }
+        drawn.push(d); if (!t.value.trim()) t.value = d.title;
+      } catch (e) { console.error('resource bank:', e); errEl.textContent = 'The Resource Bank could not be opened. Try again.'; }
+    };
+    fileIn.onchange = function () { var picked = Array.prototype.slice.call(fileIn.files); fileIn.value = ''; return takeFiles(picked); };
+    async function takeFiles(picked) {
       errEl.textContent = '';
       for (var k = 0; k < picked.length; k++) {
         var f = picked[k];
@@ -367,8 +384,10 @@
     };
     m.foot.querySelector('[data-a="cancel"]').onclick = function () { m.close(); };
     
-    m.foot.querySelector('[data-a="save"]').onclick = async function () {
-      var btn = this; errEl.textContent = '';
+    m.foot.querySelector('[data-a="save"]').onclick = save;
+    var draftBtn = m.foot.querySelector('[data-a="draft"]'); if (draftBtn) draftBtn.onclick = save;
+    async function save() {
+      var btn = this, draft = btn === draftBtn && !!draftBtn; errEl.textContent = '';
       if (busy) { errEl.textContent = 'Please wait for the upload to finish.'; return; }
       if (tutorPad && tutorPad.busy()) { errEl.textContent = 'Please wait for the tutor resource upload to finish.'; return; }
       var title = m.body.querySelector('#wkTitle').value.trim();
@@ -377,7 +396,7 @@
       if (!title) { errEl.textContent = 'Please enter a title.'; return; }
       if (!tid) { errEl.textContent = 'Choose a topic.'; return; }
       var when = null;
-      if (d || t) {
+      if (!d) t = ''; /* the time is filled in for them, so without a date there is no deadline */ if (d || t) {
         if (!d || !t) { errEl.textContent = 'Set both a date and a time for the deadline, or leave both empty.'; return; }
         when = new Date(d + 'T' + t);
         if (isNaN(when.getTime())) { errEl.textContent = 'That deadline is not valid.'; return; }
@@ -393,7 +412,9 @@
         selfled: !!(m.body.querySelector('#wkAudSelf') || {}).checked
       };
       
-      if (!auds.tutors && !auds.online && !auds.remote && !auds.selfled && !auds.tuition) {
+      /* A draft goes to nobody. It waits in the classroom until it is posted. */
+      if (draft) auds = { tutors: false, online: false, remote: false, tuition: false, selfled: false };
+      if (!draft && !auds.tutors && !auds.online && !auds.remote && !auds.selfled && !auds.tuition) {
         errEl.textContent = 'Choose at least one audience (Tutors or Students).'; return;
       }
       
@@ -438,10 +459,15 @@
           try { await global.ResourcesUI.syncFromWork({ cls: cls, sourceId: aid, workType: 'homework', title: title, topicId: tid, topicTitle: topic ? topic.title : '', items: tutorPad.items(), uid: user.uid, name: user.name }); tutorPad.commit(); }
           catch (se) { console.warn('tutor resources sync:', se); }
         }
+        for (var dk = 0; dk < drawn.length; dk++) {
+          var dr = drawn[dk]; if (dr.att ? atts.indexOf(dr.att) < 0 : links.indexOf(dr.link) < 0) continue; /* taken out again */
+          try { await global.ResourceBank.keep(dr, { cls: cls, aid: aid, title: title, topicId: tid, topicTitle: topic ? topic.title : '', uid: user.uid, name: user.name }); }
+          catch (ke) { console.error('marking scheme:', ke); alert('The homework is saved, but its marking scheme was not. Open the homework and draw it again.'); }
+        }
         removedPaths.forEach(function (rp) { try { firebase.storage().ref(rp).delete().catch(function () {}); } catch (e) {} });
         m.close(true);
         if (o.afterSave) await o.afterSave();
-        else alert('Assignment saved.');
+        else alert(draft ? 'Draft saved. Nobody has it until you post it.' : 'Assignment saved.');
       } catch (e) {
         console.error('post assignment:', e);
         errEl.textContent = 'Could not save: ' + (e.code === 'permission-denied' ? 'you do not have permission.' : (e.message || e));

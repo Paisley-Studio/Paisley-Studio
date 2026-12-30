@@ -248,6 +248,9 @@ exports.faceRetention                 = face.faceRetention;
 const subjects = require("./subjects");
 exports.renameSubject                 = subjects.renameSubject;
 
+// Learning Resources Bank: original starter packs (resource-bank.js)
+exports.bankPacks                     = require("./resource-bank").bankPacks;
+
 const work = require("./work");
 exports.onAssignmentPosted            = work.onAssignmentPosted;
 exports.onExamPostedOrPublished       = work.onExamPostedOrPublished;

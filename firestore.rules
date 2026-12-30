@@ -926,6 +926,22 @@ service cloud.firestore {
     // CLASSROOM RESOURCES — marking schemes, further resources.
     // Admin posts; tutors of that subject read + discuss with the Studio Desk.
     // =====================================================
+    // =====================================================
+    // LEARNING RESOURCES BANK (js/classroom/resource-bank.js)
+    // Questions carry their answers, so students and parents never read any of this. Tutors see a
+    // topic or paper of their own subjects once the Studio Desk switches it on (tutors == true).
+    // =====================================================
+    match /resourceBank/{id} {
+      allow read: if isAdmin() || (resource.data.tutors == true && classTutorSubject(resource.data.subjectId));
+      allow create, update: if isAdmin() && request.resource.data.subjectId is string &&
+        request.resource.data.kind in ['topic', 'paper', 'link'] && request.resource.data.tutors is bool;
+      allow delete: if isAdmin();
+    }
+    // What was drawn for a homework, with its marking scheme. Tutors get the scheme in Resources when it is released.
+    match /resourceBankSets/{id} {
+      allow read, write: if isAdmin();
+    }
+
     match /classroomResources/{rid} {
       allow read: if isAdmin() || classTutorSubject(resource.data.subjectId);
       allow create, delete: if isAdmin();

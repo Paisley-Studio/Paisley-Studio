@@ -1,3 +1,12 @@
+# Learning Resources Bank (2026-12-30)
+
+- New in **Resources**: **Learning Resources Bank**. Exam questions by subject and topic, past papers, and marking schemes, each as a branded Paisley Studio PDF in the look of the report cards.
+- First starter pack: Year 10 Mathematics, Cambridge. 55 original questions in 9 topics (267 marks) and two practice papers. A test works every answer out again.
+- The Studio Desk can add, edit, check and delete questions, add links to other sites, add past papers by link or file, and choose what tutors see. Students never see the bank.
+- Homework form: **Draw from Resource Bank**. Pick questions or a paper, or ask for a number of marks. The marking scheme builds itself, and goes to tutors when the homework is saved or later. New **Save draft** button.
+- Fixed: a homework with no deadline could not be saved until the filled-in time was cleared. The Resources page now has its own heading in the Studio Desk.
+- Files: `js/classroom/resource-bank.js`, `bank-paper.js`, `js/classroom/bank/` (fonts and font tool), `functions/resource-bank.js` (new); `functions/bank-packs/` (answers, kept out of git); `js/classroom/resources-folder.js`, `publish-helpers.js` (`?v=bank1`); `js/admin/studio-docs.js` (`?v=27`); `firestore.rules` (`resourceBank`, `resourceBankSets`); `.vercelignore`. Tests: `functions/test/resource-bank.test.js`, `tests/rules/resource-bank.rules.test.js`. Deploy: `firestore:rules`, `functions:bankPacks`, then hosting.
+
 # iBoard: a tidy toolbar (2026-12-30)
 
 - Two clean rows. The pens, eraser, undo and the question box stay on show; the rest waits in three menus:
