@@ -155,6 +155,7 @@
       body: function () {
         return table(['Part', 'What it does'], [
           ['Filters', 'Choose the curriculum (British or CBC), key stage, year or grade and exam board, or search for a subject or topic. Subjects with nothing in them are folded away at the bottom.'],
+          ['Exam Maker', 'Other schools, tutors and parents make exams at paisleystudio.online/exam-maker with their own logo. They can use only what you open here. Open only questions that Paisley Studio wrote, never past papers from an exam board. Who is using it lists every workspace, and Block closes one.'],
           ['Starter packs', 'Original Paisley Studio questions, ready to add. They arrive hidden from tutors and marked Not checked yet. Look each one over, then press Mark checked.'],
           ['Upload PDF', 'Open a subject and press Upload PDF. Add your question papers and marking schemes together, as many as you like. The system cuts out each question with its diagrams, finds its answer and gives it a topic. Look over every cut: Cut divides one, Join puts two together, and Keep leaves one out. Scans work too, but take longer.'],
           ['What is read', 'Questions are found by their number, 1, 2, 3, then split into (a), (b) and (c), and diagrams stay with them. The cover, instructions, page numbers, margins, blank pages and copyright notes are left out. A marking scheme is read only from its table: Question, Answer, Marks and Partial Marks. The numbers and letters lead, so 3(b) in the scheme goes to 3(b) in the paper.'],

@@ -167,7 +167,7 @@
         pick('ks', only === 'cbc' ? 'Level' : 'Key stage', only === 'cbc' ? 'All levels' : 'All key stages', ks.map(function (k) { return [k, stageText(k).replace(/^CBC /, k > 20 && both && !only ? 'CBC ' : '')]; })) + pick('year', word === 'grade' ? 'Grade' : 'Year', 'All ' + word + 's', years.map(function (y) { return [y, (word === 'grade' ? 'Grade ' : !only ? 'Year or Grade ' : 'Year ') + y]; })) +
         (only === 'cbc' ? '' : pick('board', 'Exam board', 'All boards', LMZ_BOARDS.map(function (b) { return [b.id, b.label]; }))) + '<label class="find"><span>Subject or topic</span><input type="search" data-find placeholder="Search" value="' + esc(S.find) + '"></label></div>';
     }
-    function subjects() { host.innerHTML = top('out', 'Learning Resources', 'Your question bank. Only the Studio Desk sees it. Tutors get marking schemes when you release them.', admin ? btn('packs', 'fa-box-open', 'Starter packs', 'go') : '') + filterBar(mine()) + '<div data-found></div>'; found(); }
+    function subjects() { host.innerHTML = top('out', 'Learning Resources', 'Your question bank. Only the Studio Desk sees it. Tutors get marking schemes when you release them.', admin ? btn('maker', 'fa-share-nodes', 'Exam Maker') + btn('packs', 'fa-box-open', 'Starter packs', 'go') : '') + filterBar(mine()) + '<div data-found></div>'; found(); }
     function found() {
       var q = S.find.trim().toLowerCase(), full = [], empty = [];
       mine().forEach(function (id) {
@@ -290,7 +290,7 @@
         if (a === 'ppdf' || a === 'pms') return showPdf(t, practice(r, rows), a === 'pms');
         if (!admin) return;
         if (a === 'more') { S.shown += 20; return poolList(); }
-        if (a === 'packs') return packs(rows, refresh); if (a === 'upload') return upload();
+        if (a === 'maker') return ExamMakerDesk.open(rows, refresh); if (a === 'packs') return packs(rows, refresh); if (a === 'upload') return upload();
         if (a === 'editcut') return editCut(cuts.filter(function (k) { return k.id === card.dataset.q; })[0]);
         if (a === 'unsel') { S.sel = {}; return poolList(); } if (a === 'selall') { poolNow().list.forEach(function (k) { S.sel[k.q.id] = 1; }); return poolList(); }
         if (a === 'manytopic' || a === 'manyyear') return manyEdit(a === 'manytopic' ? 'topic' : 'year');

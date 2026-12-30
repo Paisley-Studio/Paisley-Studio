@@ -1,3 +1,10 @@
+# Paisley Exam Maker: other schools make exams with their own logo (2026-12-30)
+
+- **/exam-maker**: a public page for schools, tuition centres, tutors and parents, with its own share image, search details and FAQs. Type a school name and the paper on the page changes. Linked from the menus.
+- **/exam-maker/studio**: get started with a name and email, add a logo (colours are matched to it), choose a subject, press **Access exams**, pick questions, name the exam, and download it with its marking scheme. Exams are saved. A private link is emailed.
+- **Learning Resources > Exam Maker** (Studio Desk): open or close topics and uploads, see who is using it, block a workspace. Everything starts closed. Questions by an exam board or publisher cannot be opened.
+- Files: `exam-maker.html`, `exam-maker/studio.html`, `js/exam-maker/`, `css/exam-maker.css`, `img/exam-maker-share.jpg`, `functions/exam-maker.js`, `js/classroom/exam-maker-desk.js`, `bank-paper.js` (`brand`), `email-templates.js`, `firestore.rules`, `vercel.json`, `sitemap.xml`, menus. Deploy: `functions:examMakerShelf,functions:examMaker` and `firestore:rules`, then hosting.
+
 # Marking schemes read strictly by number and letter, and much faster PDF reading (2026-12-30)
 
 - Checked against a real IGCSE Mathematics paper and its scheme: 24 questions, every part, 56 marks in both.

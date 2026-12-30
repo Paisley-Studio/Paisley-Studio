@@ -53,16 +53,25 @@ var BankPaper = (function () {
   var CSS = '.bp-f,.bp-v{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.2;margin:0 .12em}.bp-f>span:first-child{border-bottom:1.3px solid currentColor;padding:0 .2em 1px}.bp-f>span:last-child{padding:1px .2em 0}.bp-v{border:1.3px solid currentColor;border-width:0 1.3px;border-radius:.6em;padding:0 .35em}.bp-gap{display:inline-block;width:2.5em}.bp-tw{overflow-x:auto;margin:.6rem 0}.bp-t{border-collapse:collapse;font-size:.86rem}.bp-t th,.bp-t td{border:1px solid var(--line,#D5E4E0);padding:.35rem .7rem;text-align:center;min-width:34px}.bp-t th{background:var(--sage,#E5F2EF);text-align:left}.bp-fig{display:block;max-width:100%;height:auto;margin:.6rem 0;color:var(--ink,#263331)}.bp-fig line,.bp-fig path{fill:none;stroke:currentColor;stroke-width:1.2}.bp-fig .G{stroke:#D5E4E0;stroke-width:.6}.bp-fig .D{stroke-dasharray:4 3}.bp-fig .B{stroke:#245F5A;stroke-width:2}.bp-fig .F{fill:#CFE9E4;stroke:#245F5A}.bp-fig text{font:600 9px var(--font,Quicksand),sans-serif;fill:currentColor}';
 
   /* ---------- the PDF ---------- */
-  var C = { teal: [85, 191, 179], deep: [36, 95, 90], sage: [229, 242, 239], paper: [241, 249, 247], ink: [38, 51, 49], muted: [90, 110, 106], line: [213, 228, 224], gold: [201, 162, 63], pale: [207, 233, 228], white: [255, 255, 255] };
+  var OURS = { teal: [85, 191, 179], deep: [36, 95, 90], sage: [229, 242, 239], paper: [241, 249, 247], ink: [38, 51, 49], muted: [90, 110, 106], line: [213, 228, 224], gold: [201, 162, 63], pale: [207, 233, 228], white: [255, 255, 255] };
   var PW = 595.28, PH = 841.89, MX = 38, CW = PW - 2 * MX, FOOT = 46;
+  /* A school's two colours become the whole set. The dark one is made dark enough for white words. */
+  function hex(c) { var n = parseInt(String(c || '').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mix(a, b, k) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * k); }); }
+  function light(c) { var f = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }
+  function palette(brand) {
+    if (!brand) return OURS; var W = [255, 255, 255], deep = hex(brand.main), gold = hex(brand.accent); for (var i = 0; i < 24 && light(deep) > 0.16; i++) deep = mix(deep, [0, 0, 0], 0.08);
+    return Object.assign({}, OURS, { deep: deep, teal: mix(deep, W, 0.45), sage: mix(deep, W, 0.89), paper: mix(deep, W, 0.95), line: mix(deep, W, 0.8), pale: mix(deep, W, 0.75), gold: gold });
+  }
   async function draw(kit, spec) {
+    var C = palette(spec.brand), brand = spec.brand || null, house = brand ? brand.name : 'Paisley Studio';
     var L = kit.PDFLib, doc = await L.PDFDocument.create(); doc.registerFontkit(kit.fontkit);
     var F = { R: await doc.embedFont(kit.fonts.R, { subset: true }), B: await doc.embedFont(kit.fonts.B, { subset: true }), SR: await doc.embedFont(kit.fonts.SR, { subset: true }), SB: await doc.embedFont(kit.fonts.SB, { subset: true }) };
     var has = {}, set = { R: new Set(F.R.getCharacterSet()), B: new Set(F.B.getCharacterSet()) };
     function own(b, ch) { var k = b + ch; if (has[k] === undefined) has[k] = set[b].has(ch.codePointAt(0)); return has[k]; }
-    var logo = null; if (kit.logo) { try { logo = await doc.embedPng(kit.logo); } catch (e) { logo = null; } }
+    var logo = null; if (brand ? brand.logo : kit.logo) { try { logo = brand ? await (/^data:image\/jpeg/.test(brand.logo) ? doc.embedJpg(brand.logo) : doc.embedPng(brand.logo)) : await doc.embedPng(kit.logo); } catch (e) { logo = null; } }
     function col(c) { return L.rgb(c[0] / 255, c[1] / 255, c[2] / 255); }
-    doc.setTitle(spec.title + (spec.scheme ? ' - Marking scheme' : '') + ' - Paisley Studio'); doc.setAuthor('Paisley Studio');
+    doc.setTitle(spec.title + (spec.scheme ? ' - Marking scheme' : '') + ' - ' + house); doc.setAuthor(house);
     /* Questions cut from an uploaded PDF are pictures. Each is fetched once. */
     var shots = {}, want = []; spec.questions.forEach(function (q) { (q.pics ? (spec.scheme ? (q.apics || []).concat([].concat.apply([], (q.arows || []).map(function (r) { return r.a.concat(r.p); }))) : q.pics) : []).forEach(function (p) { want.push(p); }); });
     for (var wi = 0; wi < want.length; wi += 6) await Promise.all(want.slice(wi, wi + 6).map(async function (p) { if (shots[p.url]) return; var b = new Uint8Array(await kit.image(p.url)); shots[p.url] = b[0] === 0x89 ? await doc.embedPng(b) : await doc.embedJpg(b); }));
@@ -113,10 +122,11 @@ var BankPaper = (function () {
       page = doc.addPage([PW, PH]); pages.push(page); var H = 124;
       rect(0, PH - H, PW, H, C.deep); page.drawCircle({ x: PW - 54, y: PH - 22, size: 96, color: col(C.teal), opacity: 0.16 }); page.drawCircle({ x: PW - 54, y: PH - 22, size: 66, borderColor: col(C.sage), borderWidth: 0.7, borderOpacity: 0.22 }); page.drawCircle({ x: PW - 182, y: PH - 106, size: 24, color: col(C.teal), opacity: 0.13 });
       rect(0, PH - H - 6, PW, 6, C.teal); rect(0, PH - H - 8, PW, 2, C.gold);
-      var lw = 132; if (logo) { var h = 78, w = Math.min(lw, logo.width / logo.height * h); h = logo.height / logo.width * w; page.drawImage(logo, { x: MX - 8 + (lw - w) / 2, y: PH - H / 2 - h / 2, width: w, height: h }); } else put('PAISLEY STUDIO', MX + 58, PH - H / 2, 11, 'B', C.white, 'middle');
+      /* another school's logo stands on white, because we cannot know if it was made for a dark ground */
+      var lw = brand && !logo ? -14 : 132; if (brand && logo) rect(MX - 8, PH - H / 2 - 44, lw, 88, C.white); if (logo) { var h = 78, w = Math.min(lw - (brand ? 14 : 0), logo.width / logo.height * h); h = logo.height / logo.width * w; page.drawImage(logo, { x: MX - 8 + (lw - w) / 2, y: PH - H / 2 - h / 2, width: w, height: h }); } else if (!brand) put('PAISLEY STUDIO', MX + 58, PH - H / 2, 11, 'B', C.white, 'middle');
       var x = MX + lw + 14, w1 = PW - MX - x;
-      put('PAISLEY STUDIO  |  LEARNING RESOURCES BANK', x, PH - 34, 8, 'B', C.teal); put(what, x, PH - 61, 23, 'B', C.white); put(spec.title, x, PH - 82, fit(spec.title, 13, w1, 'B', 8), 'B', C.sage); if (spec.sub) put(spec.sub, x, PH - 99, fit(spec.sub, 9, w1, 'R', 7), 'R', C.sage);
-      if (spec.scheme) { var tag = 'FOR TUTORS ONLY', tw = wide(tag, 7.5, 'B') + 16; rect(PW - MX - tw, PH - 40, tw, 15, C.gold); put(tag, PW - MX - tw + 8, PH - 35.3, 7.5, 'B', C.ink); }
+      var over = brand ? brand.name : 'PAISLEY STUDIO  |  LEARNING RESOURCES BANK', room = w1 - (spec.scheme ? 110 : 0); put(over, x, PH - 34, fit(over, brand ? 12 : 8, room, 'B', 6), 'B', brand ? C.white : C.teal); put(what, x, PH - 61, 23, 'B', C.white); put(spec.title, x, PH - 82, fit(spec.title, 13, w1, 'B', 8), 'B', C.sage); if (spec.sub) put(spec.sub, x, PH - 99, fit(spec.sub, 9, w1, 'R', 7), 'R', C.sage); if (brand && brand.line) put(brand.line, x, PH - 114, fit(brand.line, 8.5, w1, 'R', 6), 'R', C.sage);
+      if (spec.scheme) { var tag = brand ? 'FOR TEACHERS ONLY' : 'FOR TUTORS ONLY', tw = wide(tag, 7.5, 'B') + 16; rect(PW - MX - tw, PH - 40, tw, 15, C.gold); put(tag, PW - MX - tw + 8, PH - 35.3, 7.5, 'B', light(C.gold) > 0.3 ? C.ink : C.white); }
       y = PH - H - 24; var cells = spec.cells || [], n = cells.length || 1, cw = CW / n;
       rect(MX, y - 34, CW, 34, C.paper, { borderColor: col(C.line), borderWidth: 0.8 });
       cells.forEach(function (c, i) { if (i) rule(MX + i * cw, y - 28, MX + i * cw, y - 6); put(c[0].toUpperCase(), MX + i * cw + 9, y - 13, 6.5, 'B', C.muted); put(c[1], MX + i * cw + 9, y - 26, fit(c[1], 9.5, cw - 14, 'B', 6.5), 'B', C.deep); }); y -= 34;
@@ -125,7 +135,7 @@ var BankPaper = (function () {
     }
     function next() {
       page = doc.addPage([PW, PH]); pages.push(page); rect(0, PH - 40, PW, 40, C.deep); rect(0, PH - 43, PW, 3, C.teal);
-      var x = MX; if (logo) { var h = 30, w = Math.min(56, logo.width / logo.height * h); h = logo.height / logo.width * w; page.drawImage(logo, { x: MX - 4, y: PH - 20 - h / 2, width: w, height: h }); x = MX + 62; }
+      var x = MX; if (brand && logo) rect(MX - 4, PH - 37, 56, 34, C.white); if (logo) { var h = 30, w = Math.min(brand ? 52 : 56, logo.width / logo.height * h); h = logo.height / logo.width * w; page.drawImage(logo, { x: MX - 4 + (brand ? (56 - w) / 2 : 0), y: PH - 20 - h / 2, width: w, height: h }); x = MX + 62; }
       put(what, x, PH - 24, 10.5, 'B', C.white); put(spec.title, PW - MX, PH - 24, fit(spec.title, 9, 260, 'B', 7), 'B', C.sage, 'end'); y = PH - 62;
     }
     function need(h) { if (y - h < FOOT + 8) { next(); return true; } return false; }
@@ -195,7 +205,7 @@ var BankPaper = (function () {
       need(28); rect(MX, y - 24, CW, 24, C.sage); put('Total', A, y - 16, 10, 'B', C.deep); put(String(total(spec.questions)), (V[2] + V[3]) / 2, y - 16, 11, 'B', C.deep, 'middle');
     }
     first(); if (spec.scheme) scheme(); else questions();
-    pages.forEach(function (p, i) { page = p; rule(MX, 34, PW - MX, 34); put('Paisley Studio  |  paisleystudio.online' + (spec.scheme ? '  |  Do not share with students' : ''), MX, 21, 7.5, 'R', C.muted); put('Page ' + (i + 1) + ' of ' + pages.length, PW - MX, 21, 7.5, 'B', C.muted, 'end'); });
+    pages.forEach(function (p, i) { page = p; rule(MX, 34, PW - MX, 34); put((brand ? [brand.name, brand.contact].filter(Boolean).join('  |  ') : 'Paisley Studio  |  paisleystudio.online') + (spec.scheme ? '  |  Do not share with students' : ''), MX, 21, 7.5, 'R', C.muted); put('Page ' + (i + 1) + ' of ' + pages.length, PW - MX, 21, 7.5, 'B', C.muted, 'end'); });
     return doc.save();
   }
   function total(Q) { return Q.reduce(function (a, q) { return a + q.parts.reduce(function (b, p) { return b + p.m; }, 0); }, 0); }
@@ -219,6 +229,6 @@ var BankPaper = (function () {
     return kitP;
   }
   var HERE = (function () { try { return new URL('./', document.currentScript.src).href; } catch (e) { return '/js/classroom/'; } })();
-  return { html: html, figHtml: figHtml, css: CSS, draw: draw, total: total, pdf: function (spec) { return kit().then(function (k) { return draw(k, spec); }); } };
+  return { palette: palette, setImage: function (fn) { image = fn; kitP = null; }, html: html, figHtml: figHtml, css: CSS, draw: draw, total: total, pdf: function (spec) { return kit().then(function (k) { return draw(k, spec); }); } };
 })();
 if (typeof module !== 'undefined') module.exports = BankPaper;

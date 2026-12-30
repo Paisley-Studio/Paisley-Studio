@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Maker: Create Exams With Your School Logo | Paisley Studio</title>
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ENF7YHKMDY"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-ENF7YHKMDY');
+</script>
+  <meta name="description" content="Make branded exam papers and marking schemes. Add your school name, logo and colours, pick questions, and download the PDFs. For schools, tutors and parents." />
+  <meta name="keywords" content="exam maker, exam paper maker, test maker for teachers, create exam papers online, exam generator with marking scheme, exam paper with school logo, branded exam papers, question bank for teachers, IGCSE maths questions, worksheet maker, homeschool exams, exams for tuition centres, exam papers Kenya, Paisley Studio" />
+  <meta name="author" content="Paisley Studio" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://www.paisleystudio.online/exam-maker" />
+  <link rel="alternate" hreflang="en" href="https://www.paisleystudio.online/exam-maker" />
+  <link rel="alternate" hreflang="x-default" href="https://www.paisleystudio.online/exam-maker" />
+  <meta name="geo.region" content="KE" />
+  <meta name="geo.placename" content="Nairobi" />
+  <meta name="theme-color" content="#245F5A" />
+  <link rel="manifest" href="/manifest.json" />
+
+  <!-- WhatsApp, Facebook, LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Paisley Studio" />
+  <meta property="og:locale" content="en_GB" />
+  <meta property="og:url" content="https://www.paisleystudio.online/exam-maker" />
+  <meta property="og:title" content="Make your own exam, with your own logo on it" />
+  <meta property="og:description" content="Add your school name, logo and colours. Pick the questions. Download the exam and its marking scheme as PDFs." />
+  <meta property="og:image" content="https://www.paisleystudio.online/img/exam-maker-share.jpg" />
+  <meta property="og:image:secure_url" content="https://www.paisleystudio.online/img/exam-maker-share.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An exam paper and its marking scheme printed with a school logo and colours, beside the words: Your exam, your name on it" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Make your own exam, with your own logo on it" />
+  <meta name="twitter:description" content="Add your school name, logo and colours. Pick the questions. Download the exam and its marking scheme as PDFs." />
+  <meta name="twitter:image" content="https://www.paisleystudio.online/img/exam-maker-share.jpg" />
+  <meta name="twitter:image:alt" content="An exam paper and its marking scheme printed with a school logo and colours, beside the words: Your exam, your name on it" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="icon" href="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" sizes="32x32" />
+
+  <style>
+    :root {
+      --brand: #55BFB3;
+      --brand-deep: #245F5A;
+      --brand-soft: #7BCBC2;
+      --paper: #F1F9F7;
+      --surface: #FFFFFF;
+      --sage: #E5F2EF;
+      --ink: #263331;
+      --muted: #5A6E6A;
+      --line: rgba(38,51,49,.10);
+      --line-soft: rgba(38,51,49,.06);
+      --dark: #0F1A14;
+      --dark-line: rgba(255,255,255,.10);
+      --dark-muted: #8FA8A2;
+      --gold: #F5C842;
+      --gold-soft: #FFE57A;
+      --font: 'Quicksand', sans-serif;
+      --container: 1160px;
+      --pad: 7rem;
+      --pad-sm: 3.4rem;
+      --header-h: 68px;
+      --success: #2EB872;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes infinityScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .animate-float { animation: floatY 3s ease-in-out infinite; }
+    .anim-fade-up { opacity: 0; animation: fadeInUp 0.7s cubic-bezier(.16,1,.3,1) forwards; }
+    .anim-slide-left { animation: slideInLeft 0.6s cubic-bezier(.16,1,.3,1) forwards; }
+    .anim-slide-right { animation: slideInRight 0.6s cubic-bezier(.16,1,.3,1) forwards; }
+    .anim-scale { animation: scaleIn 0.6s cubic-bezier(.16,1,.3,1) forwards; }
+
+    /* Scroll motion: the script at the end gives each piece a side (data-s) and marks it "before" (below the view)
+       or "after" (leaving at the top). Without the script everything simply shows. */
+    [data-s] {
+      transition: translate .85s cubic-bezier(.16,1,.3,1) var(--d,0s), scale .85s cubic-bezier(.16,1,.3,1) var(--d,0s), opacity .6s ease var(--d,0s),
+        transform .3s, border-color .3s, box-shadow .3s, background-color .3s;
+    }
+    [data-s].before, [data-s].after { opacity:0; }
+    [data-s=left].before, [data-s=left].after { translate:-110px 0; }
+    [data-s=right].before, [data-s=right].after { translate:110px 0; }
+    [data-s=up].before { translate:0 80px; }
+    [data-s=up].after { translate:0 -50px; }
+    [data-s=grow].before, [data-s=grow].after { scale:.86; }
+    [data-s].after { --d:0s !important; }
+    @media(max-width:600px){
+      [data-s=left].before, [data-s=left].after { translate:-60px 0; }
+      [data-s=right].before, [data-s=right].after { translate:60px 0; }
+    }
+    @media print { [data-s] { opacity:1 !important; translate:none !important; scale:none !important; } }
+
+    @media(prefers-reduced-motion:reduce){
+      [data-s] { translate:none !important; scale:none !important; } /* fades only */
+      .anim-fade-up, .anim-slide-left, .anim-slide-right, .anim-scale { opacity:1; animation:none; }
+      .infinity-track { animation: none !important; }
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { scroll-behavior:smooth; overflow-x:hidden; width:100%; }
+    body {
+      font-family: 'Quicksand', sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+      overflow-x: hidden;
+      width: 100%;
+      position: relative;
+    }
+    img { max-width:100%; display:block; }
+    a { color:inherit; text-decoration:none; }
+    ul { list-style:none; }
+    button { font-family:'Quicksand', sans-serif; cursor:pointer; }
+
+    h1,h2,h3,h4 { font-family:'Quicksand', sans-serif; font-weight:800; letter-spacing:-.02em; color:var(--ink); }
+
+    .container { max-width:var(--container); margin:0 auto; padding:0 1.75rem; width:100%; }
+    .section { padding:var(--pad) 0; position:relative; overflow:hidden; }
+    @media(max-width:900px){ .section { padding:var(--pad-sm) 0; } }
+
+    .section-label {
+      display:inline-flex;
+      align-items:center;
+      gap:0.5rem;
+      font-size:.78rem;
+      font-weight:700;
+      color:var(--brand-deep-text, var(--brand-deep));
+      margin-bottom:.85rem;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .section-label i { color:var(--brand); font-size:0.7rem; }
+    .section-heading {
+      font-size:clamp(1.6rem,2.7vw,2.3rem);
+      line-height:1.15;
+      max-width:34rem;
+      font-weight:800;
+      color:var(--ink);
+    }
+    .section-sub {
+      color:var(--muted);
+      font-size:1.02rem;
+      max-width:34rem;
+      margin-top:.9rem;
+    }
+
+    .skip-link {
+      position:absolute; left:-999px; top:0;
+      background:var(--brand); color:#fff;
+      padding:.7rem 1.1rem; z-index:2000; font-weight:600;
+    }
+    .skip-link:focus { left:1rem; top:1rem; border-radius:4px; }
+
+    .btn {
+      display:inline-flex; align-items:center; gap:.6rem;
+      font-weight:700; font-size:.85rem;
+      padding:.85rem 1.8rem;
+      border-radius:50px;
+      border:1px solid transparent;
+      transition:all .4s cubic-bezier(.4,0,.2,1);
+      cursor:pointer;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+    }
+    .btn-primary { background:var(--brand); color:#fff; }
+    .btn-primary:hover { background:var(--brand-deep); transform:translateY(-3px) scale(1.02); box-shadow:0 10px 30px rgba(85,191,179,.3); }
+    .btn-ghost { background:transparent; border-color:var(--line); color:var(--ink); }
+    .btn-ghost:hover { border-color:var(--brand); color:var(--brand); transform:translateY(-3px); }
+    .btn-outline { background:transparent; border:2px solid var(--brand); color:var(--brand); }
+    .btn-outline:hover { background:var(--brand); color:#fff; transform:translateY(-3px); }
+
+    .link-underline {
+      position:relative; font-weight:700; font-size:.85rem; color:var(--brand-deep-text, var(--brand-deep));
+      padding-bottom:2px;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      transition:all .3s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:0.3rem;
+    }
+    .link-underline::after {
+      content:""; position:absolute; left:0; bottom:0; width:100%; height:2px;
+      background:var(--brand); transform:scaleX(1); transform-origin:left; transition:all .3s ease;
+    }
+    .link-underline:hover::after { transform:scaleX(0); }
+    .link-underline:hover { color:var(--brand); }
+
+    /* ===== HEADER ===== */
+    .site-header {
+      position:fixed; top:0; left:0; right:0; z-index:1000;
+      width:100%;
+      background:rgba(241,249,247,.92);
+      backdrop-filter:blur(12px);
+      border-bottom:1px solid transparent;
+      transition:all .4s ease;
+    }
+    .site-header.scrolled { border-bottom-color:var(--line); box-shadow:0 4px 20px rgba(0,0,0,.04); }
+    .header-inner {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:.5rem;
+      padding:.85rem 0;
+      min-height:var(--header-h);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+    .logo-img {
+      width: 90px;
+      height: 50px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      transition: all .3s ease;
+    }
+    .logo:hover .logo-img {
+      transform: scale(1.05) rotate(-4deg);
+    }
+    .logo-word {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -.01em;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .logo-word span {
+      display: block;
+      font-size: .5rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-top: -1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    @media(max-width: 768px) {
+      .logo-img { width: clamp(56px, 16vw, 78px); height: clamp(34px, 9vw, 44px); }
+      .logo-word { font-size: clamp(.85rem, 3.6vw, .98rem); }
+      .logo-word span { font-size: clamp(.46rem, 2vw, .5rem); }
+      .logo { gap: .5rem; }
+    }
+    @media(max-width: 420px) {
+      .logo-img { width: clamp(50px, 17vw, 62px); height: clamp(30px, 10vw, 38px); }
+      .logo-word { font-size: clamp(.74rem, 4vw, .86rem); }
+      .logo-word span { font-size: clamp(.4rem, 2.2vw, .46rem); letter-spacing:.05em; }
+      .logo { gap: .4rem; }
+    }
+    @media(max-width: 340px) { .logo-word span { display:none; } }
+
+    .main-nav { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    .main-nav a {
+      font-weight:700; font-size:.7rem; color:var(--ink); position:relative; padding:.3rem 0;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      transition:all .3s ease;
+      white-space:nowrap;
+    }
+    .main-nav a::after {
+      content:""; position:absolute; left:0; bottom:-2px; width:0; height:2px;
+      background:var(--brand); transition:all .3s ease;
+    }
+    .main-nav a:hover::after { width:100%; }
+    .main-nav a:hover { color:var(--brand); }
+    .header-cta { display:flex; align-items:center; gap:0.6rem; flex-shrink:0; }
+    .header-cta .link-underline { font-size:.7rem; }
+    .header-cta .btn { padding:.5rem 1.2rem; font-size:.7rem; }
+    .nav-toggle {
+      display:none;
+      background:none;
+      border:none;
+      font-size:1.4rem;
+      color:var(--ink);
+      cursor:pointer;
+      flex-shrink:0;
+      width:44px;
+      height:44px;
+      align-items:center;
+      justify-content:center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mobile-nav {
+      position:fixed;
+      top:0; left:0; right:0; bottom:0;
+      width:100%;
+      height:100%;
+      background:var(--paper);
+      z-index:1100;
+      display:flex; flex-direction:column; padding:1.4rem 1.5rem;
+      padding-top: calc(1.4rem + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px));
+      transform:translateX(100%);
+      transition:transform .32s cubic-bezier(.4,0,.2,1);
+      overflow-y:auto;
+      -webkit-overflow-scrolling:touch;
+      visibility:hidden;
+    }
+    .mobile-nav.open { transform:translateX(0); visibility:visible; }
+    .mobile-nav .close-btn {
+      align-self:flex-end; background:none; border:none; font-size:1.8rem; color:var(--ink); cursor:pointer; padding:0.5rem;
+      flex-shrink:0;
+    }
+    .mobile-nav a {
+      font-size:1.1rem; font-weight:600; padding:.8rem 0; border-bottom:1px solid var(--line); color:var(--ink);
+    }
+    .mobile-nav .mobile-cta-group {
+      margin-top:1.8rem;
+      padding-top:1.2rem;
+      border-top:1px solid var(--line);
+      display:flex;
+      flex-direction:column;
+      gap:0.8rem;
+    }
+    .mobile-nav .mobile-cta-group .btn {
+      justify-content:center;
+      width:100%;
+      padding:.9rem;
+      font-size:.85rem;
+    }
+    .mobile-nav .mobile-cta-group .link-underline {
+      text-align:center;
+      justify-content:center;
+      font-size:.9rem;
+    }
+
+    body.nav-open { overflow:hidden; height:100%; }
+
+    @media(max-width:960px){
+      .main-nav, .header-cta { display:none; }
+      .nav-toggle { display:flex; }
+    }
+
+    /* ===== PAGE HERO ===== */
+    .page-hero {
+      padding-top: 8rem;
+      padding-bottom: 4rem;
+      background: linear-gradient(180deg, var(--paper) 0%, var(--sage) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .page-hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(85,191,179,0.06), transparent);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .page-hero-content {
+      position: relative;
+      z-index: 1;
+    }
+    .page-hero h1 {
+      font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: -.02em;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .page-hero h1 .highlight {
+      color: var(--brand);
+      position: relative;
+    }
+    .page-hero h1 .highlight::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: rgba(85,191,179,.2);
+      border-radius: 4px;
+      z-index: -1;
+    }
+    .page-hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 34rem;
+      margin-top: 1rem;
+      line-height: 1.7;
+    }
+    .page-hero .hero-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+
+    /* ===== FOOTER ===== */
+    .site-footer {
+      background:#0A1410;
+      color:var(--dark-muted);
+      padding:3.6rem 0 1.6rem;
+      margin-top:0;
+      border-top:3px solid var(--brand);
+    }
+    .footer-top {
+      display:grid;
+      grid-template-columns:2fr 1fr 1fr 1.5fr;
+      gap:2.5rem;
+      padding-bottom:2.6rem;
+      border-bottom:1px solid var(--dark-line);
+    }
+    @media(max-width:900px){ .footer-top { grid-template-columns:1fr 1fr; } }
+    @media(max-width:560px){ .footer-top { grid-template-columns:1fr; } }
+    .footer-brand .logo-word { color:#fff; }
+    .footer-brand .logo-word span { color:var(--dark-muted); }
+    .footer-brand p { margin-top:1rem; max-width:22rem; font-size:.9rem; color:var(--dark-muted); }
+    .footer-brand .contact-info {
+      margin-top:1.2rem;
+      display:flex;
+      flex-direction:column;
+      gap:0.5rem;
+    }
+    .footer-brand .contact-info a {
+      color:var(--dark-muted);
+      font-size:.88rem;
+      display:flex;
+      align-items:center;
+      gap:0.6rem;
+      transition:all .3s ease;
+    }
+    .footer-brand .contact-info a:hover { color:var(--brand-soft); }
+    .footer-brand .contact-info a i { color:var(--brand); width:20px; }
+    .footer-col h6 {
+      color:#fff;
+      font-size:.78rem;
+      font-weight:700;
+      margin-bottom:1rem;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+    .footer-col a {
+      display:block;
+      color:var(--dark-muted);
+      font-size:.9rem;
+      padding:.32rem 0;
+      transition:all .3s ease;
+    }
+    .footer-col a:hover { color:var(--brand-soft); padding-left:.25rem; }
+    .footer-newsletter {
+      margin-top:1rem;
+    }
+    .footer-newsletter p {
+      font-size:.85rem;
+      color:var(--dark-muted);
+      margin-bottom:0.6rem;
+    }
+    .footer-newsletter .newsletter-box {
+      display:flex;
+      gap:0.5rem;
+      flex-wrap:wrap;
+    }
+    .footer-newsletter .newsletter-box input {
+      flex:1 1 140px;
+      min-width:0;
+      padding:.6rem .8rem;
+      border:1px solid var(--dark-line);
+      border-radius:8px;
+      background:rgba(255,255,255,0.04);
+      color:#fff;
+      font-family:'Quicksand', sans-serif;
+      font-size:.85rem;
+      transition:all .3s ease;
+    }
+    .footer-newsletter .newsletter-box input::placeholder {
+      color:var(--dark-muted);
+      opacity:0.5;
+    }
+    .footer-newsletter .newsletter-box input:focus {
+      outline:none;
+      border-color:var(--brand);
+      background:rgba(255,255,255,0.06);
+    }
+    .footer-newsletter .newsletter-box .btn {
+      padding:.6rem 1.2rem;
+      font-size:.7rem;
+      white-space:nowrap;
+      flex-shrink:0;
+    }
+    .footer-bottom {
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:.6rem;
+      padding-top:1.6rem;
+      font-size:.82rem;
+      color:var(--dark-muted);
+    }
+
+    .scroll-top-btn {
+      position:fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      right: calc(24px + env(safe-area-inset-right, 0px));
+      z-index:999;
+      width:48px;
+      height:48px;
+      border-radius:50%;
+      background:var(--brand);
+      color:#fff;
+      border:none;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:1.2rem;
+      box-shadow:0 10px 30px rgba(85,191,179,.3);
+      opacity:0;
+      visibility:hidden;
+      transform:translateY(14px);
+      transition:all .4s ease;
+      cursor:pointer;
+    }
+    .scroll-top-btn.visible {
+      opacity:1;
+      visibility:visible;
+      transform:translateY(0);
+    }
+    .scroll-top-btn:hover {
+      background:var(--brand-deep);
+      transform:translateY(-3px) scale(1.05);
+    }
+
+    @media(max-width:600px){
+      :root { --pad-sm: 2.4rem; }
+      .page-hero { padding-top: 6rem; }
+      .page-hero h1 { font-size: clamp(1.8rem, 6vw, 2.4rem); }
+      .scroll-top-btn { width:44px; height:44px; font-size:1.05rem; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); right: calc(18px + env(safe-area-inset-right, 0px)); }
+    }
+    @media(max-width:480px){
+      .scroll-top-btn { width:40px; height:40px; font-size:.95rem; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
+    }
+
+    .final-cta {
+      background:var(--brand-deep);
+      color:#fff;
+      border-radius:14px;
+      padding:3.4rem 2.5rem;
+      margin:0 auto;
+      max-width:var(--container);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:2rem;
+      flex-wrap:wrap;
+      border:1px solid rgba(85,191,179,.2);
+      position:relative;
+      overflow:hidden;
+    }
+    .final-cta::before {
+      content:'';
+      position:absolute;
+      top:-50%;
+      right:-20%;
+      width:400px;
+      height:400px;
+      background:radial-gradient(circle,rgba(85,191,179,0.06),transparent);
+      border-radius:50%;
+      pointer-events:none;
+    }
+    .final-cta h2 { color:#fff; font-size:clamp(1.5rem,2.6vw,2rem); max-width:26rem; position:relative; z-index:1; }
+    .final-cta p { color:rgba(255,255,255,.78); margin-top:.6rem; max-width:26rem; font-size:.96rem; position:relative; z-index:1; }
+    .final-cta .btn-primary { background:var(--brand); color:#fff; position:relative; z-index:1; }
+    .final-cta .btn-primary:hover { background:var(--brand-soft); transform:translateY(-3px); box-shadow:0 10px 30px rgba(85,191,179,.3); }
+    /* ===== LEARNING PAGE ===== */
+    :root { --stage:#10231F; --stage2:#17322C; --stage-line:rgba(255,255,255,.1); --stage-ink:#E9F6F3; --stage-mute:#9CBBB4; --sky:#7CC4F5; --rose:#FF8FA3; }
+    .lead { color:var(--muted); font-size:1.05rem; line-height:1.7; max-width:34rem; }
+    .center { text-align:center; } .center .section-heading,.center .section-sub { margin-left:auto; margin-right:auto; }
+    .section.soft { background:var(--sage); }
+    .page-hero.lp { padding-bottom:4.6rem; }
+    .lp-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:3rem; align-items:center; }
+    .lp-facts { display:flex; flex-wrap:wrap; gap:.6rem 1.4rem; margin-top:1.8rem; }
+    .lp-facts span { font-size:.86rem; font-weight:700; color:var(--brand-deep-text, var(--brand-deep)); display:inline-flex; gap:.5rem; align-items:center; }
+    .lp-facts i { color:var(--brand); }
+
+        .go { display:grid; grid-template-columns:repeat(4,1fr); gap:1.2rem; margin-top:2.6rem; counter-reset:g; } .go li { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:1.4rem 1.3rem; counter-increment:g; } .go li::before { content:counter(g); display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--brand-deep); color:#fff; font-weight:800; margin-bottom:.9rem; } .go b { display:block; } .go span { color:var(--muted); font-size:.9rem; }
+    /* Questions: two columns of drop-downs, one open at a time (shared name on the details). */
+    .qa { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem 1.1rem; margin-top:2.6rem; align-items:start; interpolate-size:allow-keywords; }
+    .qa > div { display:grid; gap:.9rem; }
+    .qa details, .qa .more { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+    .qa details:hover, .qa details[open] { border-color:var(--brand); } .qa details[open] { box-shadow:0 14px 34px rgba(36,95,90,.09); }
+    .qa summary, .qa .more { display:grid; grid-template-columns:40px minmax(0,1fr) 20px; align-items:center; gap:0 1rem; min-height:78px; padding:.9rem 1.2rem; list-style:none; cursor:pointer; border-radius:14px; color:var(--ink); font-weight:700; font-size:1.02rem; line-height:1.35; }
+    .qa summary::-webkit-details-marker { display:none; }
+    .qa summary:focus-visible, .qa .more:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+    .qa .ic { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; background:var(--sage); color:var(--brand-deep-text, var(--brand-deep)); }
+    .qa .go-i { color:var(--brand); font-size:.9rem; justify-self:end; transition:transform .3s; } .qa details[open] .go-i { transform:rotate(180deg); }
+    .qa p { color:var(--muted); font-size:.95rem; line-height:1.65; padding:0 1.4rem 1.25rem calc(1.2rem + 40px + 1rem); }
+    .qa p a { color:var(--brand-deep-text, var(--brand-deep)); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+    .qa details::details-content { height:0; overflow:hidden; transition:height .35s ease, content-visibility .35s allow-discrete; } .qa details[open]::details-content { height:auto; }
+    .qa .more { background:var(--brand-deep); border-color:var(--brand-deep); color:#fff; } .qa .more .ic { background:rgba(255,255,255,.14); color:#fff; } .qa .more .go-i { color:#fff; } .qa .more:hover .go-i { transform:translateX(4px); }
+    .final-cta .acts { display:flex; gap:.8rem; flex-wrap:wrap; position:relative; z-index:1; }
+    .main-nav a[aria-current] { color:var(--brand-deep-text, var(--brand-deep)); } .main-nav a[aria-current]::after { width:100%; }
+
+    @media(max-width:1000px){ .lp-grid,.day,.par { grid-template-columns:minmax(0,1fr); gap:2.2rem; } .go { grid-template-columns:1fr 1fr; } }
+    @media(max-width:820px){ .modes,.ib-grid,.qa { grid-template-columns:minmax(0,1fr); } }
+    @media(max-width:600px){ .go { grid-template-columns:1fr; } .final-cta { padding:2.2rem 1.4rem; } .qa, .qa > div { gap:.7rem; } .qa summary, .qa .more { padding:.8rem .95rem; gap:0 .8rem; font-size:.98rem; } .qa p { padding:0 1rem 1.1rem calc(.95rem + 40px + .8rem); } }
+    @media(prefers-reduced-motion:reduce){ .lp *,.day *,.ib *,.pcard * { animation-duration:.01s !important; animation-iteration-count:1 !important; } .draw { stroke-dashoffset:0; animation:none !important; } .pop,.hand { opacity:1; animation:none !important; } .orb,.flow,.lung,.dia,.airin,.airout { animation:none !important; } }
+    /* ===== EXAM MAKER ===== */
+    .go { grid-template-columns:repeat(3,1fr); }
+    .xm-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:3.2rem; align-items:center; }
+    .stagebox { position:relative; perspective:1600px; padding:.6rem 0 1rem; }
+    .stack { position:relative; height:476px; }
+    .stack > div { position:absolute; width:min(400px,86%); border-radius:4px; overflow:hidden; box-shadow:0 34px 60px -28px rgba(15,45,40,.6),0 2px 8px rgba(15,45,40,.12); background:#fff; }
+    .stack .xs { height:460px; font-size:11.4px; line-height:1.5; }
+    .stack .xs p { font:inherit; color:inherit; margin:0; max-width:none; }
+    .stack .ex { left:0; top:0; z-index:2; transform:rotateY(9deg) rotateX(2deg) rotateZ(-1.5deg); animation:bob 7s ease-in-out infinite; }
+    .stack .ms { right:0; top:34px; z-index:1; transform:rotateY(-11deg) rotateX(2deg) rotateZ(4deg); animation:bob2 8s ease-in-out infinite; }
+    @keyframes bob { 50% { transform:rotateY(5deg) rotateX(1deg) rotateZ(-.6deg) translateY(-9px); } } @keyframes bob2 { 50% { transform:rotateY(-7deg) rotateX(1deg) rotateZ(3deg) translateY(8px); } }
+    .swap .xs-logo img, .swap .xs-n { animation:swapin .55s cubic-bezier(.16,1,.3,1); } @keyframes swapin { from { opacity:0; transform:translateY(10px); } }
+    .ms-t { width:100%; border-collapse:collapse; font-size:.94em; } .ms-t th { background:var(--x-sage); color:var(--x-deep); } .ms-t :is(th,td) { border:1px solid #b9c6c3; padding:.45em .6em; text-align:left; } .ms-t td:first-child { font-weight:800; color:var(--x-deep); }
+    .tryit { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1rem 1.1rem; margin-top:1.7rem; max-width:31rem; }
+    .tryit label { display:block; font-weight:700; font-size:.86rem; margin-bottom:.45rem; } .tryit .ln { display:flex; gap:.6rem; }
+    .tryit input { flex:1; min-width:0; min-height:44px; border:1px solid var(--line); border-radius:9px; padding:.5rem .8rem; font:600 .95rem 'Quicksand',sans-serif; color:var(--ink); background:var(--paper); } .tryit input:focus { outline:2px solid var(--brand); }
+    .btn.sq { border-radius:9px; text-transform:none; letter-spacing:0; font-size:.92rem; padding:.65rem 1.2rem; }
+    .btn-primary.sq { background:var(--brand-deep); } .btn-primary.sq:hover { background:#1B4B47; transform:translateY(-2px); }
+    .dots { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.75rem; } .dots button { width:32px; height:32px; border-radius:8px; border:2px solid var(--surface); outline:1px solid var(--line); background:var(--c); position:relative; overflow:hidden; } .dots button::after { content:""; position:absolute; right:0; bottom:0; width:12px; height:12px; background:var(--a); }
+    .dots button[aria-pressed=true] { outline:2px solid var(--brand-deep); } .dots button:focus-visible { outline:3px solid var(--brand); }
+    .tryit small { display:block; margin-top:.6rem; color:var(--muted); font-size:.82rem; }
+    .who { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-top:2.4rem; } .who > div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.3rem 1.2rem; transition:.3s; } .who > div:hover { border-color:var(--brand); }
+    .who i { width:40px; height:40px; border-radius:9px; display:grid; place-items:center; background:var(--brand-deep); color:#fff; margin-bottom:.9rem; } .who h3 { font-size:1.05rem; } .who p { color:var(--muted); font-size:.93rem; margin-top:.35rem; }
+    .deep { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:3rem; align-items:center; }
+    .deep ul { display:grid; gap:.7rem; margin-top:1.4rem; } .deep li { display:flex; gap:.7rem; font-weight:600; } .deep li i { color:var(--brand); margin-top:.3rem; }
+    .bankbox { background:#10231F; color:#E9F6F3; border-radius:14px; padding:1.1rem; display:grid; gap:.6rem; box-shadow:0 30px 60px -26px rgba(15,45,40,.55); }
+    .bankbox .hd { display:flex; align-items:center; justify-content:space-between; font-weight:700; padding:.2rem .3rem .3rem; } .bankbox .hd span { color:#9CBBB4; font-size:.85rem; }
+    .bq { display:grid; grid-template-columns:28px 1fr auto; gap:.8rem; align-items:center; background:#17322C; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:.75rem .9rem; font-size:.92rem; transition:.4s; }
+    .bq small { display:block; color:#9CBBB4; font-size:.78rem; } .bq .bx { width:24px; height:24px; border-radius:6px; border:2px solid #4C7068; display:grid; place-items:center; color:transparent; font-size:.75rem; transition:.3s; } .bq em { font-style:normal; font-weight:700; color:#A6E6DD; font-size:.84rem; }
+    .bq.on { border-color:#55BFB3; background:#1D423A; } .bq.on .bx { background:#55BFB3; border-color:#55BFB3; color:#06231F; }
+    .tot { display:flex; justify-content:space-between; align-items:center; background:#F5C842; color:#263331; border-radius:10px; padding:.7rem 1rem; font-weight:800; }
+    .shelf { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1rem; margin-top:2.4rem; } .shelf a { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem; display:grid; grid-template-columns:44px 1fr auto; gap:.9rem; align-items:center; transition:.25s; } .shelf a:hover { border-color:var(--brand); transform:translateY(-3px); }
+    .shelf .i { width:44px; height:44px; border-radius:9px; display:grid; place-items:center; background:var(--brand-deep); color:#fff; } .shelf b { display:block; } .shelf small { color:var(--muted); font-size:.85rem; } .shelf .go-i { color:var(--brand); }
+    @media(max-width:1000px){ .xm-hero,.deep { grid-template-columns:minmax(0,1fr); gap:2.4rem; } .who { grid-template-columns:1fr 1fr; } .stack { max-width:540px; margin:auto; } }
+    @media(max-width:600px){ .go,.who { grid-template-columns:1fr; } .stack { height:392px; } .stack .xs { height:372px; font-size:9.2px; } .stack > div { width:78%; } .tryit .ln { flex-wrap:wrap; } .tryit input { flex:1 1 100%; } .tryit .ln .btn { flex:1; justify-content:center; } }
+    @media(prefers-reduced-motion:reduce){ .stack > div,.swap * { animation:none !important; } }
+  </style>
+  <link rel="stylesheet" href="/css/paisley-ui.css?v=1" />
+  <script src="/js/ui/theme.js?v=1"></script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": [
+    "EducationalOrganization",
+    "Organization"
+   ],
+   "@id": "https://www.paisleystudio.online/#organization",
+   "name": "Paisley Studio",
+   "url": "https://www.paisleystudio.online/",
+   "logo": "https://www.paisleystudio.online/img/paisley-logo-clear.png",
+   "email": "info@paisleystudio.online",
+   "telephone": "+254729981933",
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Nairobi",
+    "addressCountry": "KE"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://www.paisleystudio.online/exam-maker",
+   "url": "https://www.paisleystudio.online/exam-maker",
+   "name": "Exam Maker: Create Exams With Your School Logo | Paisley Studio",
+   "description": "Make branded exam papers and marking schemes. Add your school name, logo and colours, pick questions, and download the PDFs. For schools, tutors and parents.",
+   "inLanguage": "en-GB",
+   "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://www.paisleystudio.online/#website",
+    "url": "https://www.paisleystudio.online/",
+    "name": "Paisley Studio"
+   },
+   "publisher": {
+    "@id": "https://www.paisleystudio.online/#organization"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://www.paisleystudio.online/img/exam-maker-share.jpg",
+    "width": 1200,
+    "height": 630
+   },
+   "breadcrumb": {
+    "@id": "https://www.paisleystudio.online/exam-maker#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://www.paisleystudio.online/exam-maker#breadcrumb",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://www.paisleystudio.online/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Exam Maker",
+     "item": "https://www.paisleystudio.online/exam-maker"
+    }
+   ]
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://www.paisleystudio.online/exam-maker#app",
+   "name": "Paisley Exam Maker",
+   "url": "https://www.paisleystudio.online/exam-maker",
+   "image": "https://www.paisleystudio.online/img/exam-maker-share.jpg",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any, in a web browser",
+   "description": "Make branded exam papers and marking schemes. Add your school name, logo and colours, pick questions, and download the PDFs. For schools, tutors and parents.",
+   "provider": {
+    "@id": "https://www.paisleystudio.online/#organization"
+   },
+   "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+     "teacher",
+     "tutor",
+     "parent",
+     "administrator"
+    ]
+   },
+   "featureList": [
+    "School name, logo and colours on every page",
+    "Questions by subject, year and topic",
+    "Marking scheme made with the exam",
+    "PDF download",
+    "Saved exams"
+   ]
+  },
+  {
+   "@type": "HowTo",
+   "name": "How to make an exam with your school logo",
+   "step": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Add your brand",
+     "text": "Type your school name, add your logo and choose your colours."
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Pick the questions",
+     "text": "Choose a subject, then add questions by topic, or start from a ready-made paper."
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Name it and download",
+     "text": "Name the exam and download it with its marking scheme as PDFs."
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://www.paisleystudio.online/exam-maker#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Who can use the Exam Maker?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Schools, tuition centres, private tutors and parents who teach at home. You do not need to be part of Paisley Studio."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will your name be on my exam?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The name, logo, colours and contact line on every page are yours, on the exam and on the marking scheme."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I get the marking scheme?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. It is made from the same questions, in the same order, with the answer and marks for each part. It downloads as its own PDF."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Are these past papers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. They are original questions from Paisley Studio, not copies of an exam board’s papers. They follow the topics and style of the course named on them."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What kind of logo works?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A PNG, JPG, WebP or SVG picture. We make it the right size and suggest colours from it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I come back to an exam later?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Your exams are saved in your workspace. We email you a private link that opens it on any computer or phone."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Should I check the paper first?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Read the exam and its marking scheme before you give it to a class, as you would with any paper."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label="Paisley Studio home">
+      <img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" 
+           alt="Paisley Studio Logo" 
+           class="logo-img"
+           width="38" 
+           height="38">
+      <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Primary">
+      <a href="/subjects">Subjects</a>
+      <a href="/keystages">Key Stages</a>
+      <a href="/learning">Learning</a>
+      <a href="/exam-maker" aria-current="page">Exam Maker</a>
+      <a href="/why-paisley">Why Paisley</a>
+    </nav>
+    <div class="header-cta">
+      <a href="/#contact" class="link-underline">Contact</a>
+      <a href="/enrolment" class="btn btn-primary">Enrol Now</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+</header>
+
+<!-- ===== MOBILE NAV ===== -->
+<div class="mobile-nav" id="mobileNav">
+  <button class="close-btn" id="navClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
+  <a href="/subjects">Subjects</a>
+  <a href="/keystages">Key Stages</a>
+  <a href="/learning">Learning</a>
+  <a href="/exam-maker">Exam Maker</a>
+  <a href="/why-paisley">Why Paisley</a>
+  <a href="/#faq">FAQs</a>
+  <div class="mobile-cta-group">
+    <a href="/#contact" class="link-underline">Contact</a>
+    <a href="/enrolment" class="btn btn-primary">Enrol Now</a>
+  </div>
+</div>
+
+<main id="main-content">
+
+<section class="page-hero">
+  <div class="container page-hero-content xm-hero">
+    <div>
+      <span class="section-label anim-fade-up"><i class="fas fa-file-pen"></i> Paisley Exam Maker</span>
+      <h1 class="anim-fade-up" style="animation-delay:.08s">Your exam. <span class="highlight">Your name on it.</span></h1>
+      <p class="anim-fade-up" style="animation-delay:.16s">Pick questions from our bank. Download the exam and its marking scheme with your own logo and colours.</p>
+      <form class="tryit anim-fade-up" style="animation-delay:.24s" id="tryit">
+        <label for="tryName">Try it with your school or tuition name</label>
+        <div class="ln"><input id="tryName" maxlength="40" placeholder="Type it and watch the paper" autocomplete="organization"><button class="btn btn-primary sq" type="submit">Get started <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+        <div class="dots" id="dots" role="group" aria-label="Colours"></div>
+        <small>For schools, tuition centres, tutors and parents.</small>
+      </form>
+    </div>
+    <div class="stagebox anim-scale"><div class="stack" id="stack" role="img" aria-label="An exam paper with its marking scheme behind it, printed in a school’s own name and colours"><div class="ms"></div><div class="ex"></div></div></div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="center"><span class="section-label"><i class="fas fa-list-check"></i> How it works</span><h2 class="section-heading">Three steps to a finished paper</h2></div>
+    <ol class="go" style="list-style:none"><li><b>Add your brand</b><span>Your name, logo and colours. We suggest colours from your logo.</span></li><li><b>Pick the questions</b><span>Choose a subject and add questions by topic, or start from a ready-made paper.</span></li><li><b>Name it and download</b><span>The marking scheme is made at the same time, as its own PDF.</span></li></ol>
+  </div>
+</section>
+
+<section class="section soft" id="bank">
+  <div class="container deep">
+    <div><span class="section-label"><i class="fas fa-layer-group"></i> The question bank</span><h2 class="section-heading">Press a question and it is on your paper</h2>
+      <ul><li><i class="fas fa-check" aria-hidden="true"></i>Search by topic or by a word</li><li><i class="fas fa-check" aria-hidden="true"></i>Diagrams, tables and working space included</li><li><i class="fas fa-check" aria-hidden="true"></i>Answers and marks for every part</li><li><i class="fas fa-check" aria-hidden="true"></i>Marks added up as you go</li></ul>
+      <a class="btn btn-primary sq" style="margin-top:1.8rem" href="/exam-maker/studio">Open the bank <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+    <div class="bankbox" id="bankbox" aria-hidden="true"><div class="hd">Mathematics, Year 10 <span>Example</span></div><div class="bq" data-m="2"><span class="bx"><i class="fas fa-check"></i></span><span>Work out how many bottle tops it makes in 50 weeks.<small>Standard form</small></span><em>2 marks</em></div><div class="bq" data-m="2"><span class="bx"><i class="fas fa-check"></i></span><span>Work out the sale price of the bicycle.<small>Percentages</small></span><em>2 marks</em></div><div class="bq" data-m="3"><span class="bx"><i class="fas fa-check"></i></span><span>Find the size of angle x. Give a reason.<small>Angles</small></span><em>3 marks</em></div><div class="bq" data-m="3"><span class="bx"><i class="fas fa-check"></i></span><span>Solve the simultaneous equations.<small>Algebra</small></span><em>3 marks</em></div><div class="tot"><span id="bN">0 questions</span><span id="bM">0 marks</span></div></div>
+  </div>
+</section>
+
+<section class="section" id="subjects" hidden>
+  <div class="container">
+    <div class="center"><span class="section-label"><i class="fas fa-book"></i> Open now</span><h2 class="section-heading" id="shelfT">Choose a subject</h2></div>
+    <div class="shelf" id="shelf"></div>
+  </div>
+</section>
+
+<section class="section" id="who">
+  <div class="container">
+    <div class="center"><span class="section-label"><i class="fas fa-users"></i> Who it is for</span><h2 class="section-heading">Made for anyone who sets a paper</h2></div>
+    <div class="who"><div><i class="fas fa-school" aria-hidden="true"></i><h3>Schools</h3><p>One look for every paper your teachers hand out.</p></div><div><i class="fas fa-building-user" aria-hidden="true"></i><h3>Tuition centres</h3><p>Mock exams that carry your centre’s name.</p></div><div><i class="fas fa-chalkboard-user" aria-hidden="true"></i><h3>Tutors</h3><p>A test on just the topics your student needs.</p></div><div><i class="fas fa-house-user" aria-hidden="true"></i><h3>Parents</h3><p>A real exam at home, with the answers to mark it.</p></div></div>
+  </div>
+</section>
+
+<section class="section soft" id="faq">
+  <div class="container">
+    <div class="center"><span class="section-label"><i class="fas fa-circle-question"></i> Questions</span><h2 class="section-heading">Good to know</h2></div>
+    <div class="qa">
+      <div>
+        <details name="faq"><summary><i class="fas fa-users ic" aria-hidden="true"></i><span>Who can use the Exam Maker?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Schools, tuition centres, private tutors and parents who teach at home. You do not need to be part of Paisley Studio.</p></details>
+        <details name="faq"><summary><i class="fas fa-stamp ic" aria-hidden="true"></i><span>Will your name be on my exam?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>No. The name, logo, colours and contact line on every page are yours, on the exam and on the marking scheme.</p></details>
+        <details name="faq"><summary><i class="fas fa-key ic" aria-hidden="true"></i><span>Do I get the marking scheme?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Yes. It is made from the same questions, in the same order, with the answer and marks for each part. It downloads as its own PDF.</p></details>
+        <details name="faq"><summary><i class="fas fa-file-circle-check ic" aria-hidden="true"></i><span>Are these past papers?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>No. They are original questions from Paisley Studio, not copies of an exam board’s papers. They follow the topics and style of the course named on them.</p></details>
+        </div>
+      <div>
+        <details name="faq"><summary><i class="fas fa-image ic" aria-hidden="true"></i><span>What kind of logo works?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>A PNG, JPG, WebP or SVG picture. We make it the right size and suggest colours from it.</p></details>
+        <details name="faq"><summary><i class="fas fa-floppy-disk ic" aria-hidden="true"></i><span>Can I come back to an exam later?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Yes. Your exams are saved in your workspace. We email you a private link that opens it on any computer or phone.</p></details>
+        <details name="faq"><summary><i class="fas fa-user-check ic" aria-hidden="true"></i><span>Should I check the paper first?</span><i class="fas fa-chevron-down go-i" aria-hidden="true"></i></summary><p>Yes. Read the exam and its marking scheme before you give it to a class, as you would with any paper.</p></details>
+        <a class="more" href="/#contact"><i class="fas fa-comments ic" aria-hidden="true"></i><span>Something else? Write to us</span><i class="fas fa-arrow-right go-i" aria-hidden="true"></i></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section"><div class="container"><div class="final-cta"><div><h2>Make your first exam</h2><p>Bring your logo. The paper can be ready before the next lesson.</p></div><div class="acts"><a href="/exam-maker/studio" class="btn btn-primary">Get started</a></div></div></div></section>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="logo-word">Paisley Studio<span>Online Homeschooling Solution</span></span>
+        <p>An online homeschooling solution delivering the National Curriculum for England from Key Stage 2 through Key Stage 5, with IGCSE and A-Level preparation.</p>
+        <div class="contact-info">
+          <a href="mailto:info@paisleystudio.online"><i class="fas fa-envelope"></i> info@paisleystudio.online</a>
+          <a href="tel:+254 729 981 933"><i class="fas fa-phone"></i> +254 729 981 933</a>
+          <a href="#"><i class="fas fa-map-marker-alt"></i> Nairobi, Kenya</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h6>Key Stages</h6>
+        <a href="/key-stage-2">Key Stage 2</a>
+        <a href="/key-stage-3">Key Stage 3</a>
+        <a href="/key-stage-4">Key Stage 4</a>
+        <a href="/key-stage-5">Key Stage 5</a>
+      </div>
+      <div class="footer-col">
+        <h6>Site</h6>
+        <a href="/keystages">Key Stages</a>
+        <a href="/learning">Learning</a>
+        <a href="/exam-maker">Exam Maker</a>
+        <a href="/why-paisley">Why Paisley</a>
+        <a href="/#faq">FAQs</a>
+      </div>
+      <div class="footer-col">
+        <h6>Connect</h6>
+        <a href="/#contact">Contact Us</a>
+        <a href="/teach-with-us">Teach With Us</a>
+        <a href="/careers">Careers</a>
+        <a href="/enrolment">Student Enrolment</a>
+        <div class="footer-newsletter">
+          <p><i class="fas fa-envelope" style="color:var(--brand);margin-right:0.4rem;"></i> Subscribe to our newsletter</p>
+          <div class="newsletter-box">
+            <input type="email" placeholder="Your email address">
+            <button class="btn btn-primary" style="padding:0.6rem 1.2rem;font-size:.7rem;">Subscribe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="yearNow"></span> Paisley Studio. All rights reserved.</span>
+      <span>British Curriculum Online, Homeschooling Reimagined</span>
+    </div>
+  </div>
+</footer>
+
+<button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
+  <i class="fas fa-arrow-up"></i>
+</button>
+
+<script src="/js/classroom/bank-paper.js?v=bank8"></script>
+<script src="/js/exam-maker/brand.js?v=1"></script>
+<script>
+document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+const header = document.getElementById('siteHeader');
+window.addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', window.scrollY > 20);
+  const scrollBtn = document.getElementById('scrollTopBtn');
+  scrollBtn.classList.toggle('visible', window.scrollY > 400);
+});
+document.getElementById('scrollTopBtn').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+const navToggle = document.getElementById('navToggle');
+const navClose = document.getElementById('navClose');
+const mobileNav = document.getElementById('mobileNav');
+
+function openNav() {
+  mobileNav.classList.add('open');
+  document.body.classList.add('nav-open');
+  navToggle.setAttribute('aria-expanded', 'true');
+}
+function closeNav() {
+  mobileNav.classList.remove('open');
+  document.body.classList.remove('nav-open');
+  navToggle.setAttribute('aria-expanded', 'false');
+}
+
+navToggle.addEventListener('click', openNav);
+navClose.addEventListener('click', closeNav);
+mobileNav.querySelectorAll('a:not(.mobile-cta-group a)').forEach(a => a.addEventListener('click', closeNav));
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 960 && mobileNav.classList.contains('open')) {
+    closeNav();
+  }
+});
+
+/* ===== Sections slide in as they arrive and out as they leave, both ways ===== */
+const slides = [];
+function slide(sel, sides, step) {
+  document.querySelectorAll(sel).forEach((el, i) => {
+    el.dataset.s = sides[i % sides.length];
+    if (step) el.style.setProperty('--d', (i % step) * .09 + 's');
+    slides.push(el);
+  });
+}
+slide('.section .center', ['up']);
+slide('.go li', ['up'], 3);
+slide('.who > div', ['up'], 4);
+slide('.deep > *', ['left', 'right']);
+slide('.qa > div:first-child > *', ['left'], 4);
+slide('.qa > div:last-child > *', ['right'], 4);
+slide('.final-cta', ['grow']);
+/* Place on the page before any slide is applied, so a moving piece cannot trigger itself. */
+function pageTop(el) { let y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
+function runSlides() {
+  const h = innerHeight, y = scrollY, atEnd = y + h >= document.documentElement.scrollHeight - 4;
+  slides.map(el => [el, pageTop(el) - y, el.offsetHeight]).forEach(([el, top, height]) => {
+    const before = !atEnd && top > h * .88, after = y > 0 && top + height < (el.dataset.s === 'up' ? 84 : 80 + h * .08); /* headings stay until they reach the menu bar */
+    el.classList.toggle('before', before);
+    el.classList.toggle('after', after);
+  });
+}
+addEventListener('scroll', runSlides, { passive: true });
+addEventListener('resize', runSlides);
+new ResizeObserver(runSlides).observe(document.body);
+runSlides();
+
+
+/* ===== The paper in the hero: made-up schools take turns until somebody types their own name ===== */
+ExamBrand.style();
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mark = (bg, fg, d) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="' + bg + '"/><path fill="' + fg + '" d="' + d + '"/></svg>');
+const DEMO = [
+  { name: 'Riverside Academy', line: 'Example school', main: '#1D3A6E', accent: '#F2A93B', d: 'M32 12 54 24 32 36 10 24zM18 32l14 8 14-8v10c-8 8-20 8-28 0z' },
+  { name: 'Hilltop Tuition', line: 'Example centre', main: '#7A1E2E', accent: '#E9C46A', d: 'M8 50 26 18l10 17 6-9 14 24z' },
+  { name: 'Miss Achieng Maths', line: 'Example tutor', main: '#4B3480', accent: '#6FD1C4', d: 'M28 12h8v16h16v8H36v16h-8V36H12v-8h16z' },
+  { name: 'The Otieno Home School', line: 'Example family', main: '#2D5A27', accent: '#F4B942', d: 'M32 10 56 32h-7v20H37V38H27v14H15V32H8z' }];
+const EXAM = '<div class="xs-q"><b>1</b><p>A factory makes 4.8 × 10⁶ bottle tops each week.<br>Work out how many it makes in 50 weeks. Give your answer in standard form.</p><span class="xs-m">[2]</span></div><div class="xs-q"><b>2</b><p>The price of a bicycle is 15 000 shillings. In a sale it is reduced by 12%.<br>Work out the sale price.</p><span class="xs-m">[2]</span></div>';
+const SCHEME = '<table class="ms-t"><tr><th>Question</th><th>Answer</th><th>Marks</th><th>Partial marks</th></tr><tr><td>1</td><td>2.4 × 10⁸</td><td>2</td><td>M1 240 × 10⁶</td></tr><tr><td>2</td><td>13 200</td><td>2</td><td>M1 15 000 × 0.88</td></tr></table>';
+const stack = document.getElementById('stack'), tryName = document.getElementById('tryName'), dots = document.getElementById('dots');
+let turn = 0, mineNow = false, set = null;
+function show(b, logo) {
+  const o = { title: 'End of term mathematics', sub: 'Year 10', cells: [['Subject', 'Mathematics'], ['Marks', '4'], ['Time', '10 minutes']] };
+  const put = (sel, more) => { const el = stack.querySelector(sel); el.innerHTML = ExamBrand.sheet(b, Object.assign({}, o, more)); if (logo) el.querySelector('.xs-t').insertAdjacentHTML('beforebegin', '<span class="xs-logo"><img alt="" src="' + logo + '"></span>'); el.classList.remove('swap'); void el.offsetWidth; if (!mineNow) el.classList.add('swap'); };
+  put('.ex', { body: EXAM }); put('.ms', { scheme: true, body: SCHEME });
+}
+function demo() { const d = DEMO[turn++ % DEMO.length]; show(d, mark(d.main, d.accent, d.d)); }
+function own() { mineNow = true; const c = set || ExamBrand.SETS[0], n = tryName.value.trim(); show({ name: n || 'Your school name', main: c[1], accent: c[2] }, ''); }
+dots.innerHTML = ExamBrand.SETS.map((c, i) => '<button type="button" data-i="' + i + '" aria-pressed="false" aria-label="' + c[0] + '" title="' + c[0] + '" style="--c:' + c[1] + ';--a:' + c[2] + '"></button>').join('');
+dots.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set = ExamBrand.SETS[b.dataset.i]; dots.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); own(); });
+tryName.addEventListener('input', own);
+document.getElementById('tryit').addEventListener('submit', e => { e.preventDefault(); const c = set || ExamBrand.SETS[0]; try { if (mineNow) sessionStorage.setItem('pz-exam-try', JSON.stringify({ name: tryName.value.trim(), main: c[1], accent: c[2] })); } catch (x) { } location.href = '/exam-maker/studio'; });
+demo(); if (!calm) setInterval(() => { if (!mineNow && !document.hidden) demo(); }, 3400);
+
+/* ===== Questions being picked ===== */
+(function () {
+  const L = [...document.querySelectorAll('.bq')], order = [0, 1, 3, 2]; let n = calm ? 3 : 0;
+  function paint() { const on = order.slice(0, n); let m = 0; L.forEach((q, i) => { const k = on.includes(i); q.classList.toggle('on', k); if (k) m += +q.dataset.m; }); document.getElementById('bN').textContent = n + (n === 1 ? ' question' : ' questions'); document.getElementById('bM').textContent = m + ' marks'; }
+  paint(); if (!calm) setInterval(() => { if (document.hidden) return; n = (n + 1) % 5; paint(); }, 1300);
+})();
+
+/* ===== What is open in the bank now, counted by the server ===== */
+ExamBrand.call('examMakerShelf').then(d => {
+  if (!d.subjects.length) return; const icon = id => /math/.test(id) ? 'fa-square-root-variable' : /physics/.test(id) ? 'fa-atom' : /chem/.test(id) ? 'fa-flask' : /bio/.test(id) ? 'fa-dna' : 'fa-book-open';
+  document.getElementById('shelfT').textContent = d.questions.toLocaleString('en-GB') + ' questions to choose from';
+  document.getElementById('shelf').innerHTML = d.subjects.map(s => { const t = new Set(s.sets.flatMap(g => g.topics)).size; return '<a href="/exam-maker/studio?subject=' + encodeURIComponent(s.id) + '"><span class="i"><i class="fas ' + icon(s.id) + '" aria-hidden="true"></i></span><span><b>' + ExamBrand.esc(s.name) + '</b><small>' + s.questions + (s.questions === 1 ? ' question' : ' questions') + ', ' + t + (t === 1 ? ' topic' : ' topics') + '</small></span><i class="fas fa-arrow-right go-i" aria-hidden="true"></i></a>'; }).join('');
+  document.getElementById('subjects').hidden = false;
+}).catch(() => { });
+
+// ============================================================
+// NEWSLETTER SUBSCRIBE
+// ============================================================
+document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
+  e.preventDefault();
+  const input = this.closest('.newsletter-box').querySelector('input');
+  const email = input.value.trim();
+  if (!email) {
+    input.style.borderColor = '#e74c3c';
+    input.placeholder = 'Please enter your email';
+    setTimeout(() => {
+      input.style.borderColor = '';
+      input.placeholder = 'Your email address';
+    }, 2000);
+    return;
+  }
+  
+  const formData = new FormData();
+  formData.append('_subject', '[NEWSLETTER] New Subscription - Paisley Studio');
+  formData.append('_captcha', 'false');
+  formData.append('Email', email);
+  
+  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
+    method: 'POST',
+    headers: { 'Accept': 'application/json' },
+    body: formData
+  })
+  .then(response => {
+    const originalText = this.innerHTML;
+    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
+    this.style.background = '#2EB872';
+    input.value = '';
+    this.disabled = true;
+    
+    setTimeout(() => {
+      this.innerHTML = originalText;
+      this.style.background = '';
+      this.disabled = false;
+    }, 3000);
+  })
+  .catch(error => {
+    alert('Something went wrong. Please try again.');
+  });
+});
+</script>
+
+<script src="/js/ui/site-status.js?v=3" defer></script>
+</body>
+</html>

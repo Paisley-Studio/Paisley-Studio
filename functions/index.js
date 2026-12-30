@@ -251,6 +251,10 @@ exports.renameSubject                 = subjects.renameSubject;
 // Learning Resources Bank: original starter packs (resource-bank.js)
 exports.bankPacks                     = require("./resource-bank").bankPacks;
 
+// Paisley Exam Maker: other schools make exams from our own questions (exam-maker.js)
+exports.examMakerShelf                = require("./exam-maker").examMakerShelf;
+exports.examMaker                     = require("./exam-maker").examMaker;
+
 const work = require("./work");
 exports.onAssignmentPosted            = work.onAssignmentPosted;
 exports.onExamPostedOrPublished       = work.onExamPostedOrPublished;

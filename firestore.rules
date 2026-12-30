@@ -949,6 +949,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Paisley Exam Maker (functions/exam-maker.js): only the server writes, only the Studio Desk reads or deletes.
+    match /examMakers/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked']);
+      match /papers/{p} {
+        allow read, delete: if isAdmin();
+      }
+    }
+
     match /classroomResources/{rid} {
       allow read: if isAdmin() || classTutorSubject(resource.data.subjectId);
       allow create, delete: if isAdmin();

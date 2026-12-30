@@ -1428,7 +1428,20 @@ function attendanceNotice({ kind, audience, recipientName, student, subjectName,
   };
 }
 
-module.exports = {
+/* The private link to an Exam Maker workspace. */
+function examMakerLink({ name, org, link, again }) {
+  return {
+    subject: again ? "Your Exam Maker link" : "Your Exam Maker is ready",
+    html: render({
+      preheader: "Your private link to the Paisley Exam Maker.", heading: again ? "Here is your link" : "Welcome to the Exam Maker",
+      intro: `Hello ${esc(firstName(name))},`,
+      body: `<p style="margin:0 0 14px;">${again ? "You asked for the way back to your workspace." : `Your workspace for <strong>${esc(org)}</strong> is ready. Choose questions, and your exam and its marking scheme come out with your own name and colours.`}</p><p style="margin:0;">Keep this email. The link opens your workspace on any computer or phone, so do not share it. If you did not ask for it, you can ignore this message.</p>`,
+      cta: { label: "Open the Exam Maker", url: link }, footer: "You received this because this email address was typed into the Paisley Exam Maker."
+    })
+  };
+}
+
+module.exports = { examMakerLink,
   render,
   programmeOf,
   programmeLine,
