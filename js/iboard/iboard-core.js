@@ -5,6 +5,7 @@
      tutorsOn: bool,                      master switch for every tutor
      subjects: { [subjectId]: { on, tutors, years: [] } },   years empty = every Year
      blocked:  { [tutorUid]: true }       tutors switched off one by one
+     lessonPlans: { on, off: { [tutorUid]: true } }          see iboard-plan-core.js
    }
    firestore.rules (ibTutorOk) decides the same things: keep them in step. */
 var IBoardCore = (function () {

@@ -170,6 +170,7 @@
       <button class="nav-item" data-view="classroom" type="button"><i class="fas fa-chalkboard"></i> Classroom <span class="nav-badge" id="navClassroomCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="resources" type="button"><i class="fas fa-folder-open"></i> Resources</button>
       <button class="nav-item" data-view="iboard" type="button" style="display:none;"><i class="fas fa-chalkboard-user"></i> Paisley iBoard</button>
+      <button class="nav-item" data-view="lessonplan" type="button" style="display:none;"><i class="fas fa-list-check"></i> Lesson Plan</button>
       <button class="nav-item" data-view="hwmgmt" type="button"><i class="fas fa-book-open"></i> Homework Management <span class="nav-badge" id="navHwCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="exmgmt" type="button"><i class="fas fa-file-pen"></i> Exam Management <span class="nav-badge" id="navExamCount" style="display:none;">0</span></button>
       <button class="nav-item" data-view="diary" type="button"><i class="fas fa-book-open-reader"></i> Guardian Diary</button>
@@ -246,6 +247,7 @@
       <section class="view" id="view-classroom"><div id="classroomHost"></div></section>
       <section class="view" id="view-resources"><div id="resourcesHost"></div></section>
       <section class="view" id="view-iboard"><div id="iboardHost"></div></section>
+      <section class="view" id="view-lessonplan"><div id="lessonPlanHost"></div></section>
       <section class="view" id="view-hwmgmt"><div id="hwHost"></div></section>
       <section class="view" id="view-exmgmt">
         <!-- Exams (marking) and Report cards (js/results/report-cards.js) -->
@@ -367,7 +369,7 @@
 <script src="../js/classroom/resources-folder.js?v=bank6"></script>
 <script src="../js/classroom/work-helpers.js?v=board1"></script>
 <script src="../js/classroom/ink-grader.js?v=board1"></script>
-<script src="../js/classroom/work-tools.js?v=board3"></script>
+<script src="../js/classroom/work-tools.js?v=board4"></script>
 <script src="../js/classroom/tutor-chat.js?v=selfled1"></script>
 <script src="../js/diary/guardian-diary.js?v=selfled1"></script>
 <script src="../js/tuition/tuition-helpers.js?v=icons1"></script>
@@ -508,6 +510,7 @@ auth.onAuthStateChanged(user=>{
     initFirestore();
     startAttendance(user.uid);
     startIboard(user.uid);
+    startLessonPlans(user.uid);
   }).catch(err=>{
     console.error(err);
     PaisleyUI.alert('We could not load your tutor profile. Check your internet connection, then press OK to try again.', {type:'error', title:'Connection problem'}).then(()=>location.reload());
@@ -521,6 +524,15 @@ function startIboard(uid){
   if(typeof IBoard === 'undefined' || ibWatch) return;
   ibWatch = IBoard.watchTutor({ tutor: () => tutor }, on => { nav.style.display = on ? '' : 'none'; });
   nav.addEventListener('click', ()=>{ if(!ibView) ibView = IBoard.mountTutor(document.getElementById('iboardHost'), { uid, name: tutor.name || 'Tutor', tutor: () => tutor }); });
+}
+
+/* Lesson Plan: prepared on top of iBoard, so the menu item needs iBoard and the Studio Desk's lesson plan switch. */
+let lpWatch = null, lpView = null;
+function startLessonPlans(uid){
+  const nav = document.querySelector('.nav-item[data-view="lessonplan"]');
+  if(typeof LessonPlans === 'undefined' || lpWatch) return;
+  lpWatch = LessonPlans.watchTutor({ tutor: () => tutor }, on => { nav.style.display = on ? '' : 'none'; });
+  nav.addEventListener('click', ()=>{ if(lpView) lpView.refresh(); else lpView = LessonPlans.mountTutor(document.getElementById('lessonPlanHost'), { uid, name: tutor.name || 'Tutor', tutor: () => tutor, slots: () => DB.timetableEntries }); });
 }
 
 /* Attendance: the rollcall pop-up opens when a lesson starts; closing it never stops
@@ -565,6 +577,7 @@ const titles = {
   students:['My Students','Students assigned to you'],
   classroom:['Classroom','Material the Studio Desk has posted to you for the subjects you teach'],
   iboard:['Paisley iBoard','Your teaching boards, by subject and class'],
+  lessonplan:['Lesson Plan','Prepare a lesson with everything you need from the iBoard, then teach from it'],
   resources:['Resources','Marking schemes and teaching materials for your subjects'],
   hwmgmt:['Homework Management','Homework the Studio Desk has posted to you: release it to your students and mark their work.'],
   exmgmt:['Exam Management','Exams in your subjects: see every hand-in and grade it'],
@@ -808,7 +821,7 @@ function initFirestore(){
     if(ibView) ibView.refresh();
     if(teUnsub) teUnsub();
     DB.timetableEntries = [];
-    teUnsub = watchTimetableEntriesForTutor(tutor, list=>{ DB.timetableEntries = list; renderTutorTeGrid(); }, (e)=>handleErr(e,'timetableEntries'));
+    teUnsub = watchTimetableEntriesForTutor(tutor, list=>{ DB.timetableEntries = list; renderTutorTeGrid(); if(lpView) lpView.refresh(); }, (e)=>handleErr(e,'timetableEntries'));
     renderTutorTeGrid();
     // Subjects/KS changed — re-subscribe to submissions under the new scope.
     attachSubmissionListeners();
@@ -1630,20 +1643,22 @@ firebase.auth().onAuthStateChanged(function (u) {
 </script>
 <script src="/js/results/exam-analytics.js?v=1"></script>
 <script src="/js/results/report-cards.js?v=selfled1"></script>
-<script src="/js/iboard/iboard-maths.js?v=8"></script>
-<script src="/js/iboard/iboard-science.js?v=8"></script>
-<script src="/js/iboard/iboard-chem.js?v=8"></script>
-<script src="/js/iboard/iboard-physics.js?v=8"></script>
-<script src="/js/iboard/iboard-bio.js?v=8"></script>
-<script src="/js/iboard/iboard-formulas.js?v=8"></script>
-<script src="/js/iboard/iboard-sheet.js?v=8"></script>
-<script src="/js/iboard/iboard-words.js?v=8"></script>
-<script src="/js/iboard/iboard-core.js?v=8"></script>
-<script src="/js/iboard/iboard-draw.js?v=8"></script>
-<script src="/js/iboard/iboard-check.js?v=8"></script>
-<script src="/js/iboard/iboard-page.js?v=8"></script>
-<script src="/js/iboard/iboard-task.js?v=8"></script>
-<script src="/js/iboard/iboard.js?v=8"></script>
+<script src="/js/iboard/iboard-maths.js?v=9"></script>
+<script src="/js/iboard/iboard-science.js?v=9"></script>
+<script src="/js/iboard/iboard-chem.js?v=9"></script>
+<script src="/js/iboard/iboard-physics.js?v=9"></script>
+<script src="/js/iboard/iboard-bio.js?v=9"></script>
+<script src="/js/iboard/iboard-formulas.js?v=9"></script>
+<script src="/js/iboard/iboard-sheet.js?v=9"></script>
+<script src="/js/iboard/iboard-words.js?v=9"></script>
+<script src="/js/iboard/iboard-core.js?v=9"></script>
+<script src="/js/iboard/iboard-draw.js?v=9"></script>
+<script src="/js/iboard/iboard-check.js?v=9"></script>
+<script src="/js/iboard/iboard-page.js?v=9"></script>
+<script src="/js/iboard/iboard-task.js?v=9"></script>
+<script src="/js/iboard/iboard.js?v=9"></script>
+<script src="/js/iboard/iboard-plan-core.js?v=9"></script>
+<script src="/js/iboard/iboard-plan.js?v=9"></script>
 <script>
 /* My students > Exam performance. Exams only. Each student's exams are loaded once
    (PaisleyExamResults.load), a few at a time, and summarised for the subjects this tutor

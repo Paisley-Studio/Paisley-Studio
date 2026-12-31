@@ -2,6 +2,7 @@
 
      IBoard.mountAdmin(el, { uid, name })
      IBoard.mountTutor(el, { uid, name, tutor: () => tutorAccount })
+     IBoard.css()    the panel's styles, for the lesson plans (iboard-plan.js)
      IBoard.watchTutor({ tutor: () => tutorAccount }, onChange(ok))    -> { check(), stop() }
 
    Subjects > classes > boards. The desk also has the Bin and Settings (which subjects and Years are
@@ -61,7 +62,7 @@ var IBoard = (function () {
   function mount(el, me) {
     css();
     var admin = me.role === 'admin', dead = false, unsub = [];
-    var S = { tab: 'home', settings: undefined, list: null, sub: '', cls: '', find: '', tutors: null, tfind: '', err: '' }, page = null, loadNo = 0;
+    var S = { tab: 'home', settings: undefined, list: null, sub: '', cls: '', find: '', tutors: null, tfind: '', err: '' }, page = null, loadNo = 0, plansView = null;
     el.innerHTML = '<div data-head></div><div data-body></div>';
     var head = el.querySelector('[data-head]'), body = el.querySelector('[data-body]');
 
@@ -114,6 +115,8 @@ var IBoard = (function () {
       if (!admin && !C.tutorAccess(S.settings, me.tutor()).ok) { head.innerHTML = ''; body.innerHTML = empty('fa-chalkboard', 'iBoard is not switched on for your classes. Ask the Studio Desk if you need it.'); return; }
       if (S.sub && !classes().some(function (c) { return c.subjectId === S.sub; })) { S.sub = ''; S.cls = ''; }
       paintHead();
+      if (S.tab === 'plans') { if (!plansView) { body.innerHTML = '<div></div>'; plansView = LessonPlans.mountDesk(body.firstChild); } return; }
+      if (plansView) { plansView.destroy(); plansView = null; }
       var keep = document.activeElement && body.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : null, y = window.scrollY;
       body.innerHTML = S.tab === 'settings' ? settingsHtml() : S.tab === 'bin' ? binHtml() : S.find ? foundHtml() : S.sub ? subjectHtml() : homeHtml();
       if (keep) { var f = body.querySelector('[data-k="' + keep + '"]'); if (f) f.focus({ preventScroll: true }); }
@@ -124,7 +127,7 @@ var IBoard = (function () {
       if (head.dataset.key === key && head.firstChild) return;
       head.dataset.key = key;
       function t(id, icon, text) { return '<button type="button" class="subtab-btn' + (S.tab === id ? ' active' : '') + '" data-tab="' + id + '">' + ic(icon) + ' ' + text + '</button>'; }
-      head.innerHTML = '<div class="ib-top">' + t('home', 'fa-chalkboard', 'Boards') + t('bin', 'fa-trash-can', 'Bin' + (n ? ' (' + n + ')' : '')) + (admin ? t('settings', 'fa-sliders', 'Settings') : '') + '<span class="sp"></span>' +
+      head.innerHTML = '<div class="ib-top">' + t('home', 'fa-chalkboard', 'Boards') + t('bin', 'fa-trash-can', 'Bin' + (n ? ' (' + n + ')' : '')) + (admin && typeof LessonPlans !== 'undefined' ? t('plans', 'fa-list-check', 'Lesson plans') : '') + (admin ? t('settings', 'fa-sliders', 'Settings') : '') + '<span class="sp"></span>' +
         (S.tab === 'home' ? '<label class="ib-find">' + ic('fa-magnifying-glass') + '<input type="search" placeholder="Find a board" aria-label="Find a board" value="' + esc(S.find) + '"></label><button type="button" class="btn btn-primary btn-sm" data-a="new">' + ic('fa-plus') + ' New board</button>' : '') + '</div>';
     }
     function card(b, bin) {
@@ -185,16 +188,19 @@ var IBoard = (function () {
       }
       var subs = C.allSubjects(), main = subs.filter(function (s) { return !/^cbc-/.test(s.id); }), cbc = subs.filter(function (s) { return /^cbc-/.test(s.id); });
       var shown = (ts || []).filter(function (t) { return !S.tfind || (t.name + ' ' + (t.email || '')).toLowerCase().indexOf(S.tfind.toLowerCase()) !== -1; });
-      return '<div class="ib-set"><div class="ib-row"><span class="ib-ic">' + ic('fa-chalkboard-user') + '</span><div class="n"><b>iBoard for tutors</b><span>' + (master ? 'On. Tutors get the subjects you switch on below, for the classes they teach.' : 'Off. No tutor sees iBoard. Their boards are kept.') + '</span></div>' + sw(master, 'data-set="master" data-k="master"', 'iBoard for tutors') + '</div></div>' +
+      return '<div class="ib-set"><div class="ib-row"><span class="ib-ic">' + ic('fa-chalkboard-user') + '</span><div class="n"><b>iBoard for tutors</b><span>' + (master ? 'On. Tutors get the subjects you switch on below, for the classes they teach.' : 'Off. No tutor sees iBoard. Their boards are kept.') + '</span></div>' + sw(master, 'data-set="master" data-k="master"', 'iBoard for tutors') + '</div>' +
+        '<div class="ib-row"><span class="ib-ic">' + ic('fa-list-check') + '</span><div class="n"><b>Lesson plans for tutors</b><span>' + (!master ? 'Switch on iBoard for tutors first. Lesson plans use its tools.' : planOn() ? 'On. Tutors with iBoard prepare lessons by date, with every tool ready. Switch one tutor off below.' : 'Off. Tutors do not see Lesson Plan. Plans already made are kept.') + '</span></div>' + sw(master && planOn(), 'data-set="plans" data-k="plans"', 'Lesson plans for tutors', !master) + '</div></div>' +
         '<div class="ib-h">Subjects and Years</div><div class="ib-set">' + main.map(row).join('') + '</div>' +
         '<div class="ib-h">CBC tuition</div><div class="ib-set">' + cbc.map(row).join('') + '</div>' +
         '<div class="ib-h">Tutors</div>' + (!ts ? empty('fa-spinner fa-spin', 'Loading tutors…') : !ts.length ? empty('fa-chalkboard-user', 'No tutor accounts yet.') :
           '<label class="ib-find" style="margin-bottom:.8rem;max-width:320px">' + ic('fa-magnifying-glass') + '<input type="search" data-tfind data-k="tfind" placeholder="Find a tutor" aria-label="Find a tutor" value="' + esc(S.tfind) + '"></label><div class="ib-set">' +
           (shown.map(function (t) {
-            var a = C.tutorAccess(set, t), off = !!(set.blocked || {})[t.id];
-            return '<div class="ib-row"><div class="n"><b>' + esc(t.name || t.email || 'Tutor') + '</b><span>' + esc(a.ok ? C.classesText(a.classes) : a.why) + '</span></div><span class="ib-tag ' + (a.ok ? 'on">Has iBoard' : 'off">No iBoard') + '</span>' + sw(!off, 'data-set="tutor" data-id="' + esc(t.id) + '" data-k="t-' + esc(t.id) + '"', 'iBoard for ' + (t.name || 'this tutor')) + '</div>';
+            var a = C.tutorAccess(set, t), off = !!(set.blocked || {})[t.id], noPlan = !!((set.lessonPlans || {}).off || {})[t.id];
+            return '<div class="ib-row"><div class="n"><b>' + esc(t.name || t.email || 'Tutor') + '</b><span>' + esc(a.ok ? C.classesText(a.classes) : a.why) + '</span></div><span class="ib-tag ' + (a.ok ? 'on">Has iBoard' : 'off">No iBoard') + '</span><span class="ib-sl">iBoard ' + sw(!off, 'data-set="tutor" data-id="' + esc(t.id) + '" data-k="t-' + esc(t.id) + '"', 'iBoard for ' + (t.name || 'this tutor')) + '</span>' +
+              (planOn() ? '<span class="ib-sl">Lesson plans ' + sw(a.ok && !noPlan, 'data-set="plan" data-id="' + esc(t.id) + '" data-k="p-' + esc(t.id) + '"', 'Lesson plans for ' + (t.name || 'this tutor'), !a.ok) + '</span>' : '') + '</div>';
           }).join('') || '<div class="ib-row"><div class="n"><span>No tutor matches.</span></div></div>') + '</div>');
     }
+    function planOn() { return ((S.settings || {}).lessonPlans || {}).on === true; }
     function loadTutors() {
       db().collection('tutorAccounts').get().then(function (q) {
         S.tutors = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
@@ -206,6 +212,8 @@ var IBoard = (function () {
       var k = b.dataset.set, id = b.dataset.id, p = {};
       if (k === 'master') return saveSettings({ tutorsOn: !S.settings.tutorsOn });
       if (k === 'tutor') { p[id] = (S.settings.blocked || {})[id] ? firebase.firestore.FieldValue.delete() : true; return saveSettings({ blocked: p }); }
+      if (k === 'plans') return saveSettings({ lessonPlans: { on: !planOn() } });
+      if (k === 'plan') { p[id] = ((S.settings.lessonPlans || {}).off || {})[id] ? firebase.firestore.FieldValue.delete() : true; return saveSettings({ lessonPlans: { off: p } }); }
       if (k === 'on') p[id] = { on: !C.subjectOn(S.settings, id) };
       if (k === 'tutors') p[id] = { on: true, tutors: C.conf(S.settings, id).tutors !== true };
       if (k === 'year') {
@@ -329,6 +337,7 @@ var IBoard = (function () {
     return { check: check, stop: stop };
   }
   return {
+    css: css,
     mountAdmin: function (el, o) { return mount(el, { uid: o.uid, name: o.name, role: 'admin' }); },
     mountTutor: function (el, o) { return mount(el, { uid: o.uid, name: o.name, role: 'tutor', tutor: o.tutor }); },
     watchTutor: watchTutor

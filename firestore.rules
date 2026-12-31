@@ -2279,6 +2279,38 @@ service cloud.firestore {
       }
     }
 
+    // Lesson plans (js/iboard/iboard-plan.js). On top of iBoard: the Studio Desk switches them on in the
+    // same settings, for everyone or one tutor at a time. A tutor's plans are their own; the desk only looks.
+    // Same checks as IBoardPlanCore.access (js/iboard/iboard-plan-core.js).
+    function lpOn() {
+      return isTutor() &&
+        exists(/databases/$(database)/documents/iboardSettings/access) &&
+        ibSettings().get('tutorsOn', false) == true &&
+        !(request.auth.uid in ibSettings().get('blocked', {})) &&
+        ibSettings().get('lessonPlans', {}).get('on', false) == true &&
+        !(request.auth.uid in ibSettings().get('lessonPlans', {}).get('off', {}));
+    }
+    function lpShape(d) {
+      return d.keys().hasOnly(['title', 'topic', 'subjectId', 'keyStage', 'year', 'board', 'ownerId', 'ownerName',
+          'date', 'time', 'mins', 'link', 'status', 'steps', 'boardId', 'createdAt', 'updatedAt']) &&
+        d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
+        d.topic is string && d.topic.size() <= 120 &&
+        d.subjectId is string && d.keyStage is string && d.year is int && d.board is string &&
+        d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        d.time is string && d.time.size() <= 5 && d.mins is int && d.mins >= 5 && d.mins <= 180 &&
+        d.link is string && (d.link == '' || (d.link.size() <= 400 && d.link.matches('^https:[/][/].*'))) &&
+        d.status in ['planned', 'taught'] && d.boardId is string && d.boardId.size() <= 60 &&
+        d.steps is string && d.steps.size() <= 300000;
+    }
+    match /lessonPlans/{id} {
+      allow read: if isAdmin() || (resource.data.ownerId == request.auth.uid && lpOn());
+      allow create: if lpShape(request.resource.data) && request.resource.data.ownerId == request.auth.uid &&
+        lpOn() && ibTutorOk(request.resource.data);
+      allow update: if lpShape(request.resource.data) && resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == request.auth.uid && lpOn() && ibTutorOk(request.resource.data);
+      allow delete: if isAdmin() || (resource.data.ownerId == request.auth.uid && lpOn());
+    }
+
     // Subject display names (renameSubject callable). Public: the marketing pages show subjects too.
     match /lmsSettings/{id} {
       allow get: if true;

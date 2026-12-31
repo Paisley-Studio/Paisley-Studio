@@ -1,3 +1,11 @@
+# Lesson plans for tutors, built on the iBoard (2026-12-31)
+
+- **Paisley iBoard > Settings**: a switch for **Lesson plans for tutors**, and one for each tutor. It needs iBoard to be on for them. It starts off. **Lesson plans** tab: see every tutor's plans.
+- **Tutor dashboard > Lesson Plan**: a week with the tutor's own timetable, **Plan this lesson**, and a ready plan of five steps that fills the time with tools for the topic. Each step has minutes, private notes, questions and any diagram, shape, graph, formula, calculator or circuit parts, with a picture of its page.
+- **Teach**: opens a board with every page set out already, the steps and their tools at the side, a clock for each step, and the Google Meet link. Pens, typing and Add work as before. A page the tutor has drawn on is never changed by the plan.
+- **Use again** copies a lesson to another day. Changes not yet saved are kept on the device.
+- Files: `js/iboard/iboard-plan-core.js`, `iboard-plan.js` (new), `iboard-page.js`, `iboard.js` (all iBoard scripts `?v=9`), `work-tools.js` (`?v=board4`), `studio-docs.js` (`?v=35`), `tutor/dashboard.html`, `admin/index.html`, `admin/updates.json`, `firestore.rules` (`lessonPlans`). Tests: `functions/test/iboard-plan.test.js`, `tests/rules/lesson-plans.rules.test.js`. Deploy: `firestore:rules`, then hosting.
+
 # Turned pages, Assigned questions, one question in many years, and an admin app that updates itself (2026-12-31)
 
 - **PDF reading**: pages that are upside down, sideways or up to 7 degrees crooked are turned upright, for typed PDFs and scans, papers and marking schemes. Each page is judged alone; a page of drawings follows the others.

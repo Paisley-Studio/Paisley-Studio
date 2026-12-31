@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-31-lesson-plans",
+    "title": "Lesson plans for tutors",
+    "items": [
+      "Tutors can plan a lesson by date and pick every diagram, shape, formula and question they need from the iBoard.",
+      "When they press Teach, the board opens with every page ready to share in Google Meet.",
+      "It starts switched off. Open Paisley iBoard, then Settings, and switch on Lesson plans for tutors.",
+      "The Lesson plans tab in Paisley iBoard shows what each tutor has planned."
+    ]
+  },
+  {
     "id": "2026-12-31",
     "title": "Easier question uploads, and an app that updates itself",
     "items": [

@@ -1,8 +1,12 @@
 /* Paisley iBoard: the full-screen page a board opens into. Pens, maths figures, eraser, pages and notes.
    The smart pen turns a rough drawing into the perfect figure after a short pause; undo gives the drawing back.
 
-     IBoardPage.open({ board, uid, readOnly, onClose, task })  -> { board, close(force) }
+     IBoardPage.open({ board, uid, readOnly, onClose, task, plan })  -> { board, close(force) }
      IBoardPage.picture(ink, paper, width, over)  -> a canvas with the page on it
+     IBoardPage.things(tab, colour)  -> every diagram, shape and molecule on one shelf: [{ name, of: the diagram it is one of, words, tab, group, make() }]
+     IBoardPage.thumb(canvas, figure, running)  -> paints one figure to fill a canvas
+
+   plan (js/iboard/iboard-plan.js) puts a lesson plan beside the board: its panel, and what it does when a page shows.
 
    task (js/iboard/iboard-task.js) puts the same page to work in homework: its pages are given and saved by
    the caller, base ink lies locked under what is drawn, and its questions take the place of the notes.
@@ -41,6 +45,28 @@ var IBoardPage = (function () {
 
   var S = IBoardScience, SHAPES = ['3 x 6 x 4 cm', 'cube 4 cm', 'cylinder 3 x 8 cm', 'cone 3 x 4 cm', 'frustum 6 x 3 x 8 cm', 'sphere 5 cm', 'rectangle 3 x 6', 'square 4', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', 'y = 2x + 1', 'x^2 + y^2 = 25', 'y = x^2 - 4x + 3; y = x - 1', 'x^2 + y^2 = 25; x + y = 7', 'y = sin(x)', 'y = x^3 - 4x'];
   var EXAMPLES = ['y = x^2 - 4x + 3; y = x - 1', 'H2 + O2 -> H2O', 'moles in 36 g of H2O', 'human body', 'digestive system', 'electric motor', 'pinhole camera 30, 15, 10', 'copper sulfate', 'ohms law V=12 R=6', 'mean 3 5 7 7 9', 'series 6V 2 4', 'atom Na', 'CO2', 'plant cell', '3 x 6 x 4 cm', 'cube 5', 'rectangle 3 x 6', 'circle 5 cm', 'triangle 3 4 5', 'y = x^2 - 2x - 3', '(-1, 0) (0, -3) (3, 0)'];
+  var EACH = { chemical: Object.keys(S.CHEM), body: ['Organs', 'Skeleton', 'Nerves', 'Blood'], giant: ['NaCl', 'Diamond', 'Graphite', 'C60'], flametest: ['Li', 'Na', 'K', 'Ca', 'Cu', 'Ba'], profile: ['Exothermic', 'Endothermic'], covalent: ['H2O', 'O2', 'N2', 'CO2', 'NH3', 'CH4', 'HCl'], ionic: ['NaCl', 'MgO', 'CaCl2', 'Na2O'], organic: ['propane', 'ethene', 'ethanol', 'ethanoic acid'], eclipse: ['Solar', 'Lunar'], curved: ['Concave', 'Convex'], eye: ['Far', 'Near'], skin: ['Hot', 'Cold'], theorem: ['1', '2', '3', '4', '5'] };
+  function plainly(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' '); }
+  function things(tab, colour) {
+    var pen = { c: tab === 'Maths' ? '#2F6FDE' : colour || COLOURS[0][0], w: 5, x: 0, y: 0 }, L = [];
+    function put(name, words, group, make, of) { L.push({ name: name, of: of || name, words: words, group: group, tab: tab, make: make }); }
+    S.LIST.filter(function (i) { return i.tab === tab; }).forEach(function (i) {
+      var words = plainly([i.name].concat(i.say || [], tab).join(' ')); if (!EACH[i.id]) return put(i.name, words, '', function () { return S.make(i, pen); });
+      EACH[i.id].forEach(function (o) { var f = S.set(S.make(i, pen), o), nm = S.name(f); put(nm, words + ' ' + plainly(nm + ' ' + o), i.id === 'chemical' ? 'Chemicals and their real colours' : '', function () { return f; }, i.name); });
+    });
+    if (tab === 'Maths') SHAPES.forEach(function (w) { put(w, plainly(w + ' maths shape graph'), '', function () { return M.command(w, pen); }); });
+    if (tab === 'Chemistry') {
+      put('Balance a reaction', 'balance a reaction equation', '', function () { return S.command('H2 + O2 -> H2O', pen); });
+      Object.keys(S.MOL).forEach(function (m) { if (m !== 'H2O') put(S.MOL[m][0], plainly('molecule ' + m + ' ' + S.MOL[m][0]), 'Molecules', function () { return S.command('molecule ' + m, pen); }); });
+    }
+    return L;
+  }
+  /* One figure, as large as the canvas allows. Names are left off: they cannot be read this small. */
+  function small(c, f, on) {
+    var q = M.bounds(f), pad = f.k === 'sci' || f.k === 'text' ? 4 : 50, w = c.width / 2, h = c.height / 2, z = Math.min(w / (q[2] - q[0] + 2 * pad), h / (q[3] - q[1] + 2 * pad)), t = c.getContext('2d');
+    t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, c.width, c.height); t.scale(2, 2); t.translate(w / 2, h / 2); t.scale(z, z); t.translate(-(q[0] + q[2]) / 2, -(q[1] + q[3]) / 2);
+    D.item(t, Object.assign({}, f, f.id === 'sym' || (f.k === 'sci' && f.l) ? { l: 0 } : {}, on ? { r: 1 } : {}));
+  }
   function drawPaper(x, kind) {
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     if (kind === 'plain') return;
@@ -60,7 +86,7 @@ var IBoardPage = (function () {
   function open(o) {
     if (!document.getElementById('ibp-css')) { var st = document.createElement('style'); st.id = 'ibp-css'; st.textContent = CSS; document.head.appendChild(st); }
     var b = o.board, ro = !!o.readOnly, T = o.task || null, ref = T ? null : db().collection('iboards').doc(b.id), closed = false, before = document.activeElement;
-    var pages = [], at = 0, tool = 'pen', colour = COLOURS[0][0], width = 5, live = null, erasing = null, timer = null, saving = null, denied = false, frame = 0,
+    var P = o.plan || null, pages = [], at = 0, tool = 'pen', colour = COLOURS[0][0], width = 5, live = null, erasing = null, timer = null, saving = null, denied = false, frame = 0,
       sel = null, drag = null, clock = 0, group = null, eye = { z: 1, x: 0, y: 0, s: 1 }, touch2 = {}, pinch = null, pan = null, kind = 'draw', topic = '', find = '', calc = null, hover = 0, plays = [], calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var kit = !ro && (!T || T.parts);
     function B(a, icon, label, more) { return '<button type="button" class="ibp-b" data-p="' + a + '" title="' + label + '" aria-label="' + label + '"' + (more || '') + '><i class="fas ' + icon + '" aria-hidden="true"></i></button>'; }
@@ -72,14 +98,14 @@ var IBoardPage = (function () {
     function opener(name, inside, label, cls) { return '<button type="button" class="ibp-b' + (cls ? ' ' + cls : '') + '" data-menu="' + name + '" title="' + label + '" aria-label="' + label + '" aria-haspopup="true" aria-expanded="false">' + inside + '</button>'; }
     /* On show: what is used all the time. Everything else waits in one of three menus: ink, add and more. */
     root.innerHTML = '<div class="ibp-bar ibp-head">' + B('close', 'fa-arrow-left', T ? 'Back' : 'Back to iBoard') + '<div class="ibp-t"><b>' + esc(b.title) + '</b><span class="sub">' + esc(T ? T.sub || '' : [lmzSubjectLabel(b.subjectId) + ' ' + C.classLabel(b), b.topic].filter(Boolean).join(' · ')) + '</span><span class="ibp-save" role="status"></span></div>' +
-      '<div class="ibp-pages">' + B('prev', 'fa-chevron-left', 'Previous page') + '<span data-no></span>' + B('next', 'fa-chevron-right', 'Next page') + '</div>' + (ro ? '' : B('add', 'fa-file-circle-plus', 'Add a page', ' data-wide')) +
+      (P ? '<button type="button" class="ibp-b" data-p="plan" aria-pressed="true" title="Lesson plan" aria-label="Lesson plan"><i class="fas fa-list-check" aria-hidden="true"></i> <span class="w">Lesson plan</span></button>' : '') + '<div class="ibp-pages">' + B('prev', 'fa-chevron-left', 'Previous page') + '<span data-no></span>' + B('next', 'fa-chevron-right', 'Next page') + '</div>' + (ro ? '' : B('add', 'fa-file-circle-plus', 'Add a page', ' data-wide')) +
       '<button type="button" class="ibp-b" data-p="notes" aria-pressed="true" title="' + (T ? T.name : 'Notes') + '" aria-label="' + (T ? T.name : 'Notes') + '"><i class="fas ' + (T ? 'fa-list-check' : 'fa-note-sticky') + '" aria-hidden="true"></i></button>' + B('full', 'fa-expand', 'Full screen', ' data-wide') + (T && T.bar || '') + opener('more', '<i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>', 'More') + '</div>' +
       (ro ? '' : '<div class="ibp-bar ibp-tools" role="toolbar" aria-label="Drawing">' + B('pick', 'fa-arrow-pointer', 'Select a figure to move or change it', ' data-tool') + B('pen', 'fa-pen', 'Pen', ' data-tool') + B('smart', 'fa-wand-magic-sparkles', 'Smart pen: draw a rough shape, box or cube and it becomes perfect', ' data-tool') + B('mark', 'fa-highlighter', 'Highlighter', ' data-tool') + B('rub', 'fa-eraser', 'Eraser', ' data-tool') +
         opener('ink', '<span class="ibp-dot"></span>', 'Colour and thickness') + '<span class="ibp-sep"></span>' + B('undo', 'fa-rotate-left', 'Undo') + B('redo', 'fa-rotate-right', 'Redo') +
         (ready ? '<span class="ibp-sep"></span>' + opener('add', '<i class="fas fa-plus" aria-hidden="true"></i> <span class="w">Add</span>', 'Add a diagram, formula, calculator or circuit', 'ibp-add') : kit ? '<span class="ibp-sep"></span>' + '<button type="button" class="ibp-b" data-p="kit" title="Circuit parts and wires" aria-label="Circuit parts and wires" aria-pressed="false"><i class="fas fa-bolt" aria-hidden="true"></i> <span class="w">Circuit</span></button>' : '') +
         (ready ? '<form class="ibp-in" data-make><input type="text" list="ibpEx" maxlength="4000" autocomplete="off" spellcheck="false" placeholder="Paste or type a question" title="Sizes, equations, a whole worksheet, a reaction or the name of a diagram" aria-label="Type or paste sizes, equations or a whole question"><datalist id="ibpEx">' + EXAMPLES.map(function (t) { return '<option value="' + t + '"></option>'; }).join('') + '</datalist><button class="ibp-b" title="Draw it" aria-label="Draw it"><i class="fas fa-arrow-right" aria-hidden="true"></i></button></form>' : '') + '</div>') +
       (kit ? '<div class="ibp-bar ibp-kit" role="toolbar" aria-label="Circuit parts" hidden></div>' : '') +
-      '<div class="ibp-main"><div class="ibp-stage"><div class="ibp-load"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Opening board…</div></div><aside class="ibp-notes' + (T ? ' ibt' : '') + '">' + (T ? '' : '<label for="ibpNotes">Notes for this page</label><textarea id="ibpNotes" maxlength="20000" placeholder="' + (ro ? 'No notes on this page.' : 'Type your notes. They save by themselves.') + '" ' + (ro ? 'readonly' : '') + ' disabled></textarea>') + '</aside></div>' +
+      '<div class="ibp-main">' + (P ? '<aside class="ibp-plan" aria-label="Lesson plan"></aside>' : '') + '<div class="ibp-stage"><div class="ibp-load"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Opening board…</div></div><aside class="ibp-notes' + (T ? ' ibt' : '') + '">' + (T ? '' : '<label for="ibpNotes">Notes for this page</label><textarea id="ibpNotes" maxlength="20000" placeholder="' + (ro ? 'No notes on this page.' : 'Type your notes. They save by themselves.') + '" ' + (ro ? 'readonly' : '') + ' disabled></textarea>') + '</aside></div>' +
       (ro ? '' : '<div class="ibp-pop" data-pop="ink" role="group" aria-label="Colour and thickness" hidden><h5>Colour</h5><div class="row">' + COLOURS.map(function (c) { return '<button type="button" class="ibp-c" data-c="' + c[0] + '" style="background:' + c[0] + '" title="' + c[1] + '" aria-label="' + c[1] + '"></button>'; }).join('') + '</div><h5>Thickness</h5><div class="ibp-seg">' + [[3, 'Thin'], [5, 'Medium'], [10, 'Thick']].map(function (w) { return '<button type="button" data-w="' + w[0] + '">' + w[1] + '</button>'; }).join('') + '</div></div>') +
       (ready ? '<div class="ibp-pop" data-pop="add" role="group" aria-label="Add to the board" hidden>' + item('data-kind="draw"', 'fa-shapes', 'Diagrams', 'Shapes, cells, apparatus') + item('data-kind="laws"', 'fa-square-root-variable', 'Formulas', 'Maths and physics by topic') + item('data-kind="calc"', 'fa-calculator', 'Calculators', 'Every step shown') + (kit ? item('data-p="kit" aria-pressed="false"', 'fa-bolt', 'Circuit parts', 'Drag, then join with wire') : '') + '</div>' : '') +
       '<div class="ibp-pop" data-pop="more" role="group" aria-label="More" hidden>' + (ro ? '' : '<h5>Paper</h5><div class="ibp-seg">' + PAPERS.map(function (k) { return '<button type="button" data-paper="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>') + '<h5>Zoom</h5><div class="ibp-seg" data-keep><button type="button" data-p="zout" title="Zoom out" aria-label="Zoom out"><i class="fas fa-minus" aria-hidden="true"></i></button><button type="button" data-p="zfit" title="Fit the whole page">100%</button><button type="button" data-p="zin" title="Zoom in" aria-label="Zoom in"><i class="fas fa-plus" aria-hidden="true"></i></button></div><hr>' +
@@ -521,8 +547,6 @@ var IBoardPage = (function () {
 
     /* ---------- the library of diagrams ---------- */
     var tab = /phys/.test(b.subjectId) ? 'Physics' : /chem/.test(b.subjectId) ? 'Chemistry' : /bio/.test(b.subjectId) ? 'Biology' : /math/.test(b.subjectId) ? 'Maths' : 'Physics';
-    var EACH = { chemical: Object.keys(S.CHEM), body: ['Organs', 'Skeleton', 'Nerves', 'Blood'], giant: ['NaCl', 'Diamond', 'Graphite', 'C60'], flametest: ['Li', 'Na', 'K', 'Ca', 'Cu', 'Ba'], profile: ['Exothermic', 'Endothermic'], covalent: ['H2O', 'O2', 'N2', 'CO2', 'NH3', 'CH4', 'HCl'], ionic: ['NaCl', 'MgO', 'CaCl2', 'Na2O'], organic: ['propane', 'ethene', 'ethanol', 'ethanoic acid'], eclipse: ['Solar', 'Lunar'], curved: ['Concave', 'Convex'], eye: ['Far', 'Near'], skin: ['Hot', 'Cold'], theorem: ['1', '2', '3', '4', '5'] };
-    function plainly(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' '); }
     function shelf(open) {
       if (T && !T.lib) return;
       clearInterval(hover); hover = 0; lib.hidden = !open; if (!open) { lib.innerHTML = ''; return; }
@@ -541,11 +565,8 @@ var IBoardPage = (function () {
       function fits(t) { return !q || q.split(' ').every(function (w) { return t.indexOf(w) >= 0; }); }
       function head(t) { var h4 = document.createElement('h4'); h4.textContent = t; grid.appendChild(h4); }
       if (q || kind === 'draw') (q ? ['Maths', 'Physics', 'Chemistry', 'Biology'] : [tab]).forEach(function (t) {
-        var pen = { c: t === 'Maths' ? '#2F6FDE' : colour, w: 5, x: 0, y: 0 }, L = [], C = [];
-        S.LIST.filter(function (i) { return i.tab === t; }).forEach(function (i) { var words = plainly([i.name].concat(i.say || [], t).join(' ')); if (!EACH[i.id]) { if (fits(words)) L.push([i.name, function () { return S.make(i, pen); }]); return; } EACH[i.id].forEach(function (o) { var f = S.set(S.make(i, pen), o), nm = S.name(f); if (fits(words + ' ' + plainly(nm + ' ' + o))) (i.id === 'chemical' ? C : L).push([nm, function () { return f; }]); }); });
-        if (t === 'Maths') SHAPES.forEach(function (w) { if (fits(plainly(w + ' maths shape graph'))) L.push([w, function () { return M.command(w, pen); }]); });
-        if (t === 'Chemistry') { var mol = Object.keys(S.MOL).filter(function (m) { return m !== 'H2O' && fits(plainly('molecule ' + m + ' ' + S.MOL[m][0])); }).map(function (m) { return [S.MOL[m][0], function () { return S.command('molecule ' + m, pen); }]; }); if (fits('balance a reaction equation')) L.push(['Balance a reaction', function () { return S.command('H2 + O2 -> H2O', pen); }]); }
-        [[q ? t : '', L], ['Chemicals and their real colours', C], ['Molecules', mol || []]].forEach(function (g) { if (!g[1].length) return; if (g[0]) head(g[0]); g[1].forEach(function (i) { n++; card(grid, i[0], i[1]()); }); });
+        var L = things(t, colour).filter(function (i) { return fits(i.words); }), groups = ['', 'Chemicals and their real colours', 'Molecules'];
+        groups.forEach(function (g) { var G = L.filter(function (i) { return i.group === g; }); if (!G.length) return; if (g || q) head(g || t); G.forEach(function (i) { n++; card(grid, i.name, i.make()); }); });
       });
       if (q || kind === 'calc') { var K2 = IBoardFormulas.LIST.filter(function (c) { return (q || c.tab === tab) && fits(plainly([c.name, c.law || '', c.tab, 'formula calculator'].concat(c.say).join(' '))); }); if (q && K2.length) head('Calculators'); K2.forEach(function (c) { n++; var k = document.createElement('button'); k.type = 'button'; k.className = 'ibp-card calc'; k.dataset.calc = c.id; k.innerHTML = esc(c.name) + '<small>' + esc(c.law || 'Every step shown') + '</small>'; grid.appendChild(k); }); }
       if (q || kind === 'laws') laws(grid, IBoardSheet.LIST.filter(function (c) { return (q || c.tab === tab && (!topic || c.topic === topic)) && fits(plainly([c.name, c.topic, c.tab, c.where, 'formula'].join(' '))); }), !!q, function () { n++; }, head);
@@ -560,12 +581,14 @@ var IBoardPage = (function () {
       });
     }
     function card(grid, name, f) {
-      var k = document.createElement('button'), c = document.createElement('canvas'), q = M.bounds(f), pad = f.k === 'sci' ? 4 : 50, z = Math.min(210 / (q[2] - q[0] + 2 * pad), 140 / (q[3] - q[1] + 2 * pad)), t = c.getContext('2d');
-      function draw(on) { t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, 420, 280); t.scale(2, 2); t.translate(105, 70); t.scale(z, z); t.translate(-(q[0] + q[2]) / 2, -(q[1] + q[3]) / 2); D.item(t, Object.assign({}, f, f.id === 'sym' || (f.k === 'sci' && f.l) ? { l: 0 } : {}, on ? { r: 1 } : {})); }
+      var k = document.createElement('button'), c = document.createElement('canvas');
+      function draw(on) { small(c, f, on); }
       k.type = 'button'; k.className = 'ibp-card'; c.width = 420; c.height = 280; draw(); k.appendChild(c); k.appendChild(document.createTextNode(name));
       if (!calm && f.k === 'sci' && S.info(f).run) { var stop = function () { clearInterval(hover); hover = 0; draw(); }; k.onmouseenter = k.onfocus = function () { clearInterval(hover); hover = setInterval(function () { draw(true); }, 40); }; k.onmouseleave = k.onblur = stop; }
-      k.onclick = function () { shelf(false); var g = Object.assign({}, f, { c: colour }); g = (g.k === 'graph' && teach(g)) || put(alive(g)); if (g) { tool = 'pick'; pick(g); buttons(); } }; grid.appendChild(k);
+      k.onclick = function () { use(f); }; grid.appendChild(k);
     }
+    /* A figure from the shelf or from a lesson plan, onto the page. Words keep their own colour. */
+    function use(f) { shelf(false); var g = Object.assign({}, f, f.k === 'text' ? {} : { c: colour }); g = (g.k === 'graph' && teach(g)) || put(alive(g)); if (g) { tool = 'pick'; pick(g); buttons(); } return g; }
     /* A calculator: the boxes on the left, every step on the right as they are filled in. */
     function form(grid) {
       grid.innerHTML = '<form class="ibp-calc" data-calc><div><button type="button" class="ibp-b" data-back="1"><i class="fas fa-arrow-left" aria-hidden="true"></i> ' + (kind === 'laws' ? 'All formulas' : 'All calculators') + '</button><h4 style="margin-top:.9rem">' + esc(calc.name) + '</h4>' + calc.fields.map(function (f, i) { return '<label for="ibpq' + i + '">' + esc(f[1]) + '</label><input id="ibpq' + i + '" name="' + f[0] + '" type="text" autocomplete="off" spellcheck="false" maxlength="200"' + (f[3] ? '' : ' inputmode="text"') + ' value="' + esc(f[2]) + '">'; }).join('') + '<div class="go"><button class="ibp-b" aria-pressed="true"><i class="fas fa-plus" aria-hidden="true"></i> Put on the board</button></div></div><div class="ibp-out" role="status"></div></form>';
@@ -617,7 +640,7 @@ var IBoardPage = (function () {
       press('[data-paper]', function (n) { return n.dataset.paper === p.paper; });
       canvas.classList.toggle('pick', tool === 'pick'); canvas.classList.toggle('hand', tool === 'hand'); press('[data-tool]', function (n) { return n.dataset.p === tool; }); press('[data-c]', function (n) { return n.dataset.c === colour; }); press('[data-w]', function (n) { return Number(n.dataset.w) === width; });
     }
-    function show() { ungroup(); pick(null); notes.value = cur().notes; buttons(); repaint(); if (T && T.show) T.show(at); }
+    function show() { ungroup(); pick(null); notes.value = cur().notes; buttons(); repaint(); if (T && T.show) T.show(at); if (P && P.show) P.show(at); }
     function go(i) { if (i < 0 || i >= pages.length || live || erasing || drag) return; at = i; show(); }
     function drop() {
       var p = cur();
@@ -633,8 +656,9 @@ var IBoardPage = (function () {
       }).catch(function () { PaisleyUI.toast('The page could not be deleted. Try again.', 'error'); });
     }
     root.addEventListener('click', function (e) {
-      var t = e.target.closest('button'); if (!t || t.disabled) return;
+      var t = e.target.closest('button'); if (!t || t.disabled || t.closest('.ibp-plan')) return;
       var a = t.dataset.p;
+      if (a === 'plan') { var pn = root.querySelector('.ibp-plan'); pn.hidden = !pn.hidden; t.setAttribute('aria-pressed', String(!pn.hidden)); return; }
       if (t.dataset.menu) return menuShow(t.dataset.menu);
       if (menu && menu.pop.contains(t) && !t.closest('[data-keep]')) menuShow();
       if (t.dataset.x) return T.press(t.dataset.x, t, at);
@@ -710,16 +734,17 @@ var IBoardPage = (function () {
     (T ? Promise.resolve() : ref.collection('pages').orderBy('order').get()).then(function (q) {
       if (closed) return;
       pages = T ? T.pages.map(function (p, i) { return Object.assign(make(i + 1), p); }) : q.docs.map(fromDoc); if (!ro && !T) recover(); if (!pages.length) pages.push(make(1));
-      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); stage.appendChild(ask); stage.appendChild(lib); stage.appendChild(back); stage.appendChild(fitBack); if (T && T.ready) T.ready(api()); fit(); show(); if (kit && T) kitShow(!!T.kit); if (!dirty().length) say(ro ? 'View only' : T && T.quiet ? '' : 'Saved');
+      notes.disabled = false; stage.innerHTML = ''; stage.appendChild(canvas); stage.appendChild(fig); stage.appendChild(ask); stage.appendChild(lib); stage.appendChild(back); stage.appendChild(fitBack); if (T && T.ready) T.ready(api()); if (P && P.ready) P.ready(api()); fit(); show(); if (kit && T) kitShow(!!T.kit); if (!dirty().length) say(ro ? 'View only' : T && T.quiet ? '' : 'Saved');
     }).catch(function (e) {
       console.error('iboard open:', e); if (closed) return;
       stage.innerHTML = '<div class="ibp-load">This board could not be opened. Check your connection and try again.</div>';
     });
     /* What a task may do with the page. */
     function api() { return { root: root, aside: root.querySelector('.ibp-notes'), pages: pages, at: function () { return at; }, go: go, repaint: repaint, touch: function () { touch(cur()); }, put: put, pick: pick, chosen: function () { return sel; }, point: point, tool: function (t) { tool = t; buttons(); }, kit: function (on) { if (kit) kitShow(on); }, close: close, dirty: function () { return edits > 0; },
+      use: use, calc: function (id) { calc = IBoardFormulas.by(id); if (calc) { kind = 'calc'; shelf(true); } }, clean: function () { if (cur().ink.length && pages.length < MAX_PAGES) newPage(); }, enter: function (t) { var f = root.querySelector('[data-make]'); f.querySelector('input').value = t; f.requestSubmit(); },
       ink: function (list) { var was = cur().ink; cur().ink = list; remember(was); pick(null); repaint(); }, save: function () { return Promise.resolve(saving).then(save); } }; }
     root.querySelector('[data-p=close]').focus();
     return { board: b, close: close };
   }
-  return { open: open, picture: picture };
+  return { open: open, picture: picture, things: things, thumb: small };
 })();

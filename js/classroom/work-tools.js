@@ -91,7 +91,7 @@
   }
   /* ---------- Paisley iBoard in homework and classwork ----------
      The board's scripts load when they are first needed, in this order. The admin and tutor pages already have them. */
-  var BOARD_V = '8', BOARD = [['IBoardMaths', 'maths'], ['IBoardScience', 'science'], ['IBoardFormulas', 'chem', 'physics', 'bio', 'formulas'], ['IBoardSheet', 'sheet'], ['IBoardWords', 'words'], ['IBoardCore', 'core'], ['IBoardDraw', 'draw'], ['IBoardCheck', 'check'], ['IBoardPage', 'page'], ['IBoardTask', 'task']];
+  var BOARD_V = '9', BOARD = [['IBoardMaths', 'maths'], ['IBoardScience', 'science'], ['IBoardFormulas', 'chem', 'physics', 'bio', 'formulas'], ['IBoardSheet', 'sheet'], ['IBoardWords', 'words'], ['IBoardCore', 'core'], ['IBoardDraw', 'draw'], ['IBoardCheck', 'check'], ['IBoardPage', 'page'], ['IBoardTask', 'task']];
   var boardP = null, HERE = (function () { try { return new URL('../iboard/', document.currentScript.src).href; } catch (e) { return '/js/iboard/'; } })();
   function ensureBoard() {
     if (!boardP) boardP = BOARD.reduce(function (p, b) {
