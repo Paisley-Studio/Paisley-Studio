@@ -1,3 +1,8 @@
+# Public Tuition and Tech pages are back (2027-01-02)
+
+- `/tuition` and `/tech` opened the sign-in page: Vercel serves `tuition/index.html` before the rewrite to `tuition.html`. The sign-in files are now `tuition/login.html` and `tech/login.html`; `/tuition/login`, `/tech/login` and the old `/index.html` links still work.
+- The installed Tech Studio app now opens on the sign-in page (`start_url`).
+
 # Public forms: robots kept out (2027-01-02)
 
 - Anyone could write straight into `messages`, `enrolments`, `tutors` and `newsletter` (`allow create: if true`). The rules now refuse it; every public form goes through the new callable `sendPublicForm` (`functions/form-guard.js`).

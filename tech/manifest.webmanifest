@@ -2,7 +2,7 @@
   "name": "Paisley Tech Studio",
   "short_name": "Tech Studio",
   "description": "Paisley Tech Studio for builders, coaches and families. Add it to your Home Screen to get notifications on iPhone and iPad.",
-  "start_url": "/tech",
+  "start_url": "/tech/login",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F3F7F6",

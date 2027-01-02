@@ -121,7 +121,7 @@
       },
       {
         "source": "/tuition/login",
-        "destination": "/tuition/index.html"
+        "destination": "/tuition/login.html"
       },
       {
         "source": "/tuition/dashboard",
@@ -133,7 +133,7 @@
       },
       {
         "source": "/tech/login",
-        "destination": "/tech/index.html"
+        "destination": "/tech/login.html"
       },
       {
         "source": "/tech/dashboard",

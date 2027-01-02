@@ -515,12 +515,12 @@ const currentBuild=()=>S.builds.find(b=>st(b)==='revision')||S.builds.find(b=>['
 
 function showGate(html){ $('shell').hidden=true; $('gate').hidden=false; $('gate').innerHTML=html; }
 function gateCard(title,body,btn){ return '<div class="gate-card"><h1>'+title+'</h1><p>'+body+'</p>'+(btn||'')+'</div>'; }
-function leave(url){ Promise.resolve(window.PaisleyPush&&PaisleyPush.forget()).catch(()=>{}).then(()=>auth.signOut()).finally(()=>{ location.href=url||'/tech/index.html'; }); }
+function leave(url){ Promise.resolve(window.PaisleyPush&&PaisleyPush.forget()).catch(()=>{}).then(()=>auth.signOut()).finally(()=>{ location.href=url||'/tech/login'; }); }
 function emptyBox(title,text,action){ return '<div class="empty"><h3>'+title+'</h3><p>'+text+'</p>'+(action||'')+'</div>'; }
 
 /* ---------- sign-in gate (unchanged behaviour) ---------- */
 auth.onAuthStateChanged(async user=>{
-  if(!user){ location.href='/tech/index.html'; return; }
+  if(!user){ location.href='/tech/login'; return; }
   S.uid=user.uid;
   /* Tech Studio enrolment lives in techStudents/{uid}, separate from any IGCSE / CBC / remote record. */
   let snap; try{ snap=await db.collection('techStudents').doc(user.uid).get(); }catch(e){ return showGate(gateCard('Could not open Tech Studio',esc(T.errMsg(e)))); }
@@ -530,7 +530,7 @@ auth.onAuthStateChanged(async user=>{
       db.collection('techGuardianLinks').where('parentUid','==',user.uid).limit(1).get().catch(()=>null)]);
     if(coach&&coach.exists){ PaisleyPortal.go('/tech/coach/dashboard',{move:true}); return; }
     if(links&&!links.empty){ PaisleyPortal.go('/tech/parent/dashboard',{move:true}); return; }
-    location.href='/tech/index.html?tab=signup'; return;   // signed in but not in Tech Studio yet: apply with this account
+    location.href='/tech/login?tab=signup'; return;   // signed in but not in Tech Studio yet: apply with this account
   }
   const p=snap.data(); S.p=Object.assign({id:snap.id},p); syncCreate();
   if(p.status!=='Active'){
