@@ -1,5 +1,14 @@
 [
   {
+    "id": "2027-01-02-bootcamp",
+    "title": "Change the bootcamp yourself",
+    "items": [
+      "Paisley Tech Studio has a new Bootcamp section. Type the name, dates and price, press Save, and the public Tech page changes straight away.",
+      "Press Preview to see the page before you save.",
+      "When the last day has passed, the bootcamp leaves the page by itself."
+    ]
+  },
+  {
     "id": "2027-01-02-spam",
     "title": "Robots are kept out of your messages",
     "items": [

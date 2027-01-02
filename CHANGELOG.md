@@ -1,3 +1,10 @@
+# Bootcamp on the Tech page, written by the desk (2027-01-02)
+
+- Tech Studio > Bootcamp (`js/admin/tech-bootcamp.js`) saves `siteStatus/techBootcamp`; `tech.html` fills it in with `js/tech/bootcamp.js` (tag, menu, dates, price, two FAQs, page title, description and structured data). Off, missing or past its last day: the page speaks about Tech Studio in general.
+- The finished Festive Creator Bootcamp 2026 (and its USD 50 price) is out of `tech.html`.
+- Link previews on WhatsApp and Facebook always show the general words: they do not run scripts.
+- Deploy: Firestore rules, then hosting.
+
 # Public Tuition and Tech pages are back (2027-01-02)
 
 - `/tuition` and `/tech` opened the sign-in page: Vercel serves `tuition/index.html` before the rewrite to `tuition.html`. The sign-in files are now `tuition/login.html` and `tech/login.html`; `/tuition/login`, `/tech/login` and the old `/index.html` links still work.

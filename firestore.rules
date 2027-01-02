@@ -2197,6 +2197,16 @@ service cloud.firestore {
     match /siteStatus/{id} {
       allow get: if true;
       allow list: if isAdmin();
+      // siteStatus/techBootcamp: the bootcamp on the public Tech page (js/tech/bootcamp.js).
+      allow create, update: if isAdmin() && id == 'techBootcamp'
+        && request.resource.data.keys().hasOnly(['on', 'name', 'about', 'start', 'end', 'dates', 'usd', 'kes', 'button', 'updatedAt', 'updatedBy'])
+        && request.resource.data.on is bool
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.about is string && request.resource.data.about.size() <= 500
+        && request.resource.data.button is string && request.resource.data.button.size() <= 30
+        && request.resource.data.start is string && request.resource.data.end is string
+        && request.resource.data.usd is int && request.resource.data.kes is int
+        && request.resource.data.dates is list && request.resource.data.dates.size() <= 6;
       allow write: if isAdmin() && id == 'maintenance'
         && request.resource.data.keys().hasOnly(['on', 'title', 'message', 'startsAt', 'endsAt', 'tone', 'updatedAt', 'updatedBy'])
         && request.resource.data.on is bool

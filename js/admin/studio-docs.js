@@ -94,7 +94,7 @@
           ['Self-led', 'Learners with no live classes or timetable: they see only what the Studio Desk sends them, and get a tutor only when they ask.', code('/selfled')],
           ['Tuition (CBC)', 'CBC tuition students.', code('/tuition')],
           ['Parent', 'Parents of school students: progress, results, messages, newsletter.', code('/parent')],
-          ['Tech Studio', 'Builders (coding, AI, music...). Classes by level, practice, projects.', code('/tech')],
+          ['Tech Studio', 'Builders (coding, AI, music...). Classes by level, practice, projects.', code('/tech/login')],
           ['Tech coach', 'Coaches of builders.', code('/tech/coach')],
           ['Tech guardian', 'Families of builders.', code('/tech/parent')]
         ]) +
@@ -317,6 +317,7 @@
           'Unsaved work is kept in the browser until the save lands, and offered back if it never did.',
           'Uploads are checked by their real contents: a script named like a picture is refused in the browser and deleted on the server.',
           'Class work can be shared once a coach or admin switches publishing on for the lesson or its class. Practice projects can be shared once the desk switches it on in Tech Studio > Controls.',
+          'The bootcamp on the public Tech page is written in Tech Studio > Bootcamp: name, dates, price and key dates. It leaves the page by itself the day after it ends.',
           'The <b>Advanced IDE</b> is behind the switch in Tech Studio > Controls. Intermediate and expert builders can get it by level; beginners never do: when one graduates, their coach gives it in the Coach portal (Builders, then the builder) or the desk picks them by name. The Practice lab shows only Paisley VS Code; builders who have the Advanced IDE open it from Home or from its button inside Paisley VS Code.',
           'The public page (' + code('/tech/p/…') + ') shows what was made, never the code: a website appears live in a browser frame whose address is the share link, and a program gets one Run button and its output. The Paisley banner with the maker’s first name and the “Learn this at Paisley” line stay on every page.',
           'Published work stays live: saves refresh the public copy. Take it down and the link stops.'
