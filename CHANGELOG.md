@@ -1,6 +1,8 @@
 # Studio Desk: new look, light and dark (2027-01-02)
 
 - New design for the whole Studio Desk in solid Paisley colours, buttons with rounded corners (no pills), with light mode, dark mode and "same as device", kept on each device.
+- The menu and top bar are dark with light words in light mode too, and all four Dashboard cards are green (`desk.css?v=2`).
+- The menu shows the whole Paisley logo in white, no longer cropped into a square (also Tutor Accounts and Exam Integrity).
 - **Dashboard**: cards that open their page, students by programme, a new chart of new students, recent activity with search and filter (press a row to open it), Key Stages and how students learn.
 - Search in the menu finds pages, students, applicants, messages and tickets (Ctrl K). It no longer jumps to another page while you type. Back and forward buttons. Menu counters that say 0 are hidden.
 - What is new, notifications and updates moved off the page into **Settings > General**. A dot beside Settings shows something unread; an Update button appears at the top only when there is an update.

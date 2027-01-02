@@ -1,6 +1,6 @@
 /* =========================================================
    STUDIO DESK, the look (admin/index.html only)
-   White frame, soft grey page inside it, green feature card, dark chosen menu item. Solid colours only, no gradients.
+   Dark menu and top bar around a soft grey page, green cards at the top, in light mode too. Solid colours only, no gradients.
    Buttons are rectangles with rounded corners, never pills.
    Light and dark colours come from js/admin/desk-theme.js. Load after the page's own <style>.
    ========================================================= */
@@ -11,7 +11,7 @@ body.authed{background:var(--frame)}
 
 /* ---------- menu ---------- */
 .sidebar{background:var(--frame);border-right:0;color:var(--muted);--dark-muted:var(--muted);--dark-line:var(--hair)}
-.sidebar-brand{border:0;padding:1.05rem 1rem .8rem;gap:.65rem}.sidebar-brand img{width:36px;height:36px;border-radius:9px;background:#245F5A}
+.sidebar-brand{border:0;padding:1.05rem 1rem .8rem;gap:.65rem}.sidebar-brand img{width:100px;height:auto;flex:none;border-radius:0;object-fit:contain;filter:brightness(0) invert(1)}
 .sidebar-brand .name{color:var(--ink);font-weight:700;font-size:1.05rem}.sidebar-brand .name span{color:var(--muted);text-transform:none;letter-spacing:0;font-size:.72rem;margin:0}
 .side-find{margin:0 .8rem .3rem;display:flex;align-items:center;gap:.5rem;background:var(--card-2);border:1px solid var(--hair);border-radius:9px;padding:.48rem .6rem;position:relative}
 .side-find:focus-within{border-color:var(--brand)}.side-find>i{font-size:.78rem;color:var(--muted)}
@@ -53,6 +53,15 @@ html[data-theme=dark] .nav-item.active{background:#245F5A}
 .content{flex:1;background:var(--paper);border-top-left-radius:20px;border:1px solid var(--hair);border-right:0;border-bottom:0;padding:1.35rem 1.5rem 2rem;min-width:0}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.15rem}.page-head .topbar-title{font-size:1.3rem;font-weight:700;line-height:1.25}.page-head .topbar-sub{font-size:.86rem;font-weight:500;margin:0}
 
+/* light mode: the menu and top bar stay dark with light words; the small lists that open from them stay light */
+html:not([data-theme=dark]) body.authed{background:#14211E}
+html:not([data-theme=dark]) :is(.sidebar,.topbar){--frame:#14211E;--paper:#14211E;--surface:#1D2E2A;--card-2:#22352F;--ink:#F1F9F7;--muted:#B3C7C2;--hair:rgba(255,255,255,.11);--line:rgba(255,255,255,.2);color:var(--ink)}
+html:not([data-theme=dark]) :is(.find-list,.who-menu,.lmz-bell-menu){--frame:#fff;--paper:#F3F6F5;--surface:#fff;--card-2:#F4F7F6;--ink:#263331;--muted:#5A6E6A;--hair:rgba(38,51,49,.085);--line:rgba(38,51,49,.14);color:var(--ink)}
+html:not([data-theme=dark]) .nav-item.active{background:#245F5A}
+html:not([data-theme=dark]) .content{border-color:transparent}
+html:not([data-theme=dark]) .topbar .lmz-bell-btn{background:var(--frame)!important;color:var(--ink)!important;border-color:var(--hair)!important}
+.sidebar .sidebar-foot .signout:hover{color:#FF9C8F}
+
 /* ---------- cards, tables, controls everywhere ---------- */
 .panel{border-color:var(--hair);border-radius:14px;padding:1.15rem 1.2rem;box-shadow:var(--lift)}.panel-head h3{font-size:1rem;font-weight:700}
 .btn{text-transform:none;letter-spacing:0;font-size:.84rem;font-weight:700;border-radius:9px;padding:.52rem .95rem}.btn-sm{font-size:.8rem;padding:.38rem .75rem;border-radius:8px}
@@ -75,8 +84,8 @@ html[data-theme=dark] .nav-item.active{background:#245F5A}
 .ov-num{display:flex;align-items:center;gap:.55rem;margin-top:.95rem}.ov-num strong{font-size:1.6rem;font-weight:700;line-height:1;letter-spacing:-.02em}
 .up{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:700;background:var(--good-bg);color:var(--good);border-radius:6px;padding:.14rem .5rem;white-space:nowrap}.up i{font-size:.6rem}.up.flat{background:var(--card-2);color:var(--muted)}
 .ov-foot{display:flex;align-items:center;justify-content:space-between;padding:.58rem 1rem;border-top:1px solid var(--hair);background:var(--card-2);font-size:.83rem;font-weight:600;color:var(--muted)}.ov-foot i{font-size:.78rem;color:var(--ink);transition:transform .25s}.ov-card:hover .ov-foot i{transform:translateX(4px)}
-.ov-card.hero .ov-in{color:#fff;background:#245F5A}
-.ov-card.hero .ov-top small{color:rgba(255,255,255,.78)}.ov-card.hero .ov-tile{background:#fff;color:#245F5A;border-color:transparent;box-shadow:3px 3px 0 -1px rgba(255,255,255,.35),0 8px 16px -6px rgba(0,0,0,.4)}.ov-card.hero .up{background:#fff;color:#1B4B47}
+:is(.ov-card.hero,html:not([data-theme=dark]) .ov-card) .ov-in{color:#fff;background:#245F5A}
+:is(.ov-card.hero,html:not([data-theme=dark]) .ov-card) .ov-top small{color:rgba(255,255,255,.78)}:is(.ov-card.hero,html:not([data-theme=dark]) .ov-card) .ov-tile{background:#fff;color:#245F5A;border-color:transparent;box-shadow:3px 3px 0 -1px rgba(255,255,255,.35),0 8px 16px -6px rgba(0,0,0,.4)}:is(.ov-card.hero,html:not([data-theme=dark]) .ov-card) .up{background:#fff;color:#1B4B47}
 .ov-row{display:grid;gap:.95rem;margin-bottom:.95rem}.ov-row.a{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}.ov-row.b{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}.ov-row .panel-head{margin-bottom:.85rem;align-items:flex-start;flex-wrap:nowrap}
 .prog{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.prog button{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--card-2);border:1px solid transparent;border-radius:11px;padding:.7rem .75rem;cursor:pointer;transition:border-color .16s}.prog button:hover{border-color:var(--brand)}
 .prog span{display:flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:600}.prog span>i:first-child{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.6rem;color:#fff;background:var(--c)}.prog span>i:last-child{margin-left:auto;font-size:.62rem;color:var(--muted)}

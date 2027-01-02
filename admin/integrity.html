@@ -35,7 +35,7 @@
   body.authed #shell{display:flex;}
   .sidebar{width:var(--sidebar-w); background:var(--brand-deep); flex-shrink:0; display:flex; flex-direction:column; position:fixed; top:0; bottom:0; left:0; z-index:20;}
   .sidebar-brand{display:flex; align-items:center; gap:.6rem; padding:1.3rem 1.1rem; border-bottom:1px solid rgba(255,255,255,.08);}
-  .sidebar-brand img{width:38px; height:38px; border-radius:9px;}
+  .sidebar-brand img{width:88px; height:auto; flex:none; filter:brightness(0) invert(1);}
   .sidebar-brand .name{color:#fff; font-weight:800; font-size:.95rem; line-height:1.2;}
   .sidebar-brand .name span{display:block; font-size:.6rem; color:var(--brand-soft); text-transform:uppercase; letter-spacing:.06em;}
   .sidebar-nav{padding:1rem .8rem; flex:1;}
@@ -157,7 +157,7 @@
 <div id="shell">
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-      <img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="" />
+      <img src="/img/paisley-logo-clear.png" width="199" height="119" alt="" />
       <div class="name">Paisley Studio<span>Studio Desk</span></div>
     </div>
     <nav class="sidebar-nav">
