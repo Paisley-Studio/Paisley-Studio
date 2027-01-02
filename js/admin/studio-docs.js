@@ -154,10 +154,11 @@
     { id: 'desk-app', icon: 'fa-mobile-screen-button', title: 'Studio Desk on your phone', lead: 'The installed app, its menu and its updates.',
       body: function () {
         return table(['Part', 'What it does'], [
-          ['Menu', 'Press the three lines to open it. Close it with the cross, a press beside it or a swipe to the left. Press a section name to fold it. A yellow dot on a folded section means something in it is waiting.'],
-          ['Updates', 'The app checks when you open it and every five minutes. When there is an update, press Update. If you come back after ten minutes and nothing was typed or left open, it updates by itself.'],
-          ['What is new', 'Shows once after an update, and any time from the bottom of the menu.'],
-          ['Notifications', 'Press Turn on notifications at the bottom of the menu, once on each phone or laptop. You then hear about an update within about half an hour, even when the app is closed. On iPhone, add the app to the Home Screen first.']
+          ['Menu', 'Press the three lines to open it. Close it with the cross, a press beside it or a swipe to the left. Press a section name to fold it. Search at the top finds pages, students, applicants and messages (Ctrl K). A yellow dot on a folded section means something in it is waiting.'],
+          ['Updates', 'The app checks when you open it and every five minutes. When there is an update, press Update at the top of the page, or open Settings, General. If you come back after ten minutes and nothing was typed or left open, it updates by itself.'],
+          ['Light and dark', 'Press the moon or sun at the top, or choose in Settings, General. It can also follow the device. Each device keeps its own choice. Boards and papers stay white.'],
+          ['What is new', 'In Settings, General. A yellow dot beside Settings means there is something you have not read.'],
+          ['Notifications', 'Switch them on in Settings, General, once on each phone or laptop. You then hear about an update within about half an hour, even when the app is closed. On iPhone, add the app to the Home Screen first.']
         ]);
       } },
     { id: 'resource-bank', icon: 'fa-layer-group', title: 'Learning Resources', lead: 'Exam questions, past papers and marking schemes. Resources has two cards: Learning Resources, and Resource Labs with the subject folders and conversations.',

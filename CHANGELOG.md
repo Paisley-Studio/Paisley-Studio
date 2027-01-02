@@ -1,3 +1,11 @@
+# Studio Desk: new look, light and dark (2027-01-02)
+
+- New design for the whole Studio Desk in solid Paisley colours, buttons with rounded corners (no pills), with light mode, dark mode and "same as device", kept on each device.
+- **Dashboard**: cards that open their page, students by programme, a new chart of new students, recent activity with search and filter (press a row to open it), Key Stages and how students learn.
+- Search in the menu finds pages, students, applicants, messages and tickets (Ctrl K). It no longer jumps to another page while you type. Back and forward buttons. Menu counters that say 0 are hidden.
+- What is new, notifications and updates moved off the page into **Settings > General**. A dot beside Settings shows something unread; an Update button appears at the top only when there is an update.
+- Files: `css/desk.css`, `js/admin/desk-theme.js`, `js/admin/desk-look.js` (new), `js/admin/desk-app.js` (`?v=2`), `dash-charts.js` (`?v=look1`), `studio-docs.js` (`?v=36`), `admin/index.html`, `admin/updates.json`; dark mode added to `admin/tutors`, `admin/integrity`, `admin/import-exam`, `activity/manage`, `live-class-integrity`. Test: `functions/test/desk-theme.test.js`. Deploy: hosting only.
+
 # Lesson plans for tutors, built on the iBoard (2026-12-31)
 
 - **Paisley iBoard > Settings**: a switch for **Lesson plans for tutors**, and one for each tutor. It needs iBoard to be on for them. It starts off. **Lesson plans** tab: see every tutor's plans.

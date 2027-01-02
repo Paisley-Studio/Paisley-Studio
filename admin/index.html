@@ -49,6 +49,7 @@
 }
 </script>
 
+<script src="/js/admin/desk-theme.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -89,7 +90,7 @@
 <script src="../js/attendance/attendance.js?v=rollcall1"></script>
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="../js/admin/subject-names.js?v=1"></script>
-<script src="../js/admin/dash-charts.js?v=selfled1"></script>
+<script src="../js/admin/dash-charts.js?v=look1"></script>
 <script src="../js/tech/tech-helpers.js?v=tech22"></script>
 <script src="../js/tech/tech-manage.js?v=tech11"></script>
 <script src="../js/tech/tech-work.js?v=13"></script>
@@ -104,7 +105,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=selfled1"></script>
 <script src="../js/admin/dev-mode.js?v=selfled1"></script>
-<script src="../js/admin/studio-docs.js?v=35"></script>
+<script src="../js/admin/studio-docs.js?v=36"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -404,6 +405,7 @@
     .detail-row .v{text-align:left;}
   }
 </style>
+<link rel="stylesheet" href="/css/desk.css?v=1" />
 <script src="/js/ui/password-toggle.js?v=1"></script>
 </head>
 <body>
@@ -447,8 +449,9 @@
   <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
     <div class="sidebar-brand">
       <img src="https://aws-filez.s3.eu-north-1.amazonaws.com/cropped-Paisely-logo-Resized.png" alt="Paisley Studio logo">
-      <div class="name">Studio Desk<span>Paisley Studio Admin</span></div>
+      <div class="name">Studio Desk<span>Paisley Studio</span></div>
     </div>
+    <div class="side-find"><i class="fas fa-search" aria-hidden="true"></i><input type="text" id="globalSearch" placeholder="Search" aria-label="Search pages and people" autocomplete="off"><kbd>Ctrl K</kbd><div class="find-list" id="findList" hidden></div></div>
 
     <nav class="sidebar-nav">
       <div class="sidebar-section-label">Overview</div>
@@ -497,7 +500,7 @@
       <button class="nav-item" data-view="keystages" type="button"><i class="fas fa-layer-group" aria-hidden="true"></i> Key Stages &amp; Fees</button>
 
       <div class="sidebar-section-label">Settings</div>
-      <button class="nav-item" data-view="settings" type="button"><i class="fas fa-gear" aria-hidden="true"></i> Settings</button>
+      <button class="nav-item" data-view="settings" type="button"><i class="fas fa-gear" aria-hidden="true"></i> Settings <span class="nav-dot" id="newsDot" title="There is something new" hidden></span></button>
     </nav>
 
     <div class="sidebar-foot">
@@ -511,61 +514,51 @@
     <div class="topbar">
       <div class="topbar-left">
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" type="button"><i class="fas fa-bars" aria-hidden="true"></i></button>
-        <div>
-          <div class="topbar-title" id="pageTitle">Dashboard</div>
-          <div class="topbar-sub" id="pageSub">Term overview across every Key Stage</div>
-        </div>
+        <button class="step-btn" id="stepBack" type="button" aria-label="Back"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+        <button class="step-btn" id="stepOn" type="button" aria-label="Forward"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+        <div class="crumb"><span>Studio Desk</span><i class="fas fa-chevron-right" aria-hidden="true"></i><b id="crumbNow">Dashboard</b></div>
       </div>
       <div class="topbar-right">
-        <div class="search-box">
-          <i class="fas fa-search" aria-hidden="true"></i>
-          <input type="text" id="globalSearch" placeholder="Search students, tutors, messages…" aria-label="Search records">
-        </div>
+        <button class="icon-btn hide-s" id="topHelp" type="button" title="How Paisley Studio works" aria-label="How Paisley Studio works"><i class="far fa-circle-question" aria-hidden="true"></i></button>
+        <button class="icon-btn hide-s" id="topMsg" type="button" title="Messages" aria-label="Messages"><i class="far fa-envelope" aria-hidden="true"></i><span class="ping" id="msgPing" hidden></span></button>
+        <button class="icon-btn theme-btn" id="themeBtn" type="button"></button>
         <div id="bellHost"></div>
-        <div class="admin-chip">
-          <div class="avatar" aria-hidden="true">PS</div>
-          <div class="who">Registrar Desk<span>Nairobi Office</span></div>
-        </div>
+        <div class="who-wrap"><button class="admin-chip" id="whoBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Your account">
+          <span class="avatar" aria-hidden="true">PS</span>
+          <span class="who">Registrar Desk<span>Nairobi Office</span></span><i class="fas fa-sort hide-s" aria-hidden="true"></i>
+        </button><div class="who-menu" id="whoMenu" hidden><button type="button" data-w="general"><i class="fas fa-sliders" aria-hidden="true"></i>Look and notifications</button><button type="button" data-w="docs"><i class="fas fa-book" aria-hidden="true"></i>How it works</button><button type="button" data-w="out"><i class="fas fa-right-from-bracket" aria-hidden="true"></i>Sign out</button></div></div>
+        <button class="up-btn" id="deskUp" type="button" hidden><i class="fas fa-rotate" aria-hidden="true"></i><span>Update</span></button>
       </div>
     </div>
 
     <div class="content">
+      <div class="page-head"><div><div class="topbar-title" id="pageTitle">Dashboard</div><div class="topbar-sub" id="pageSub">Everything happening across Paisley Studio</div></div></div>
 
       <section class="view active" id="view-dashboard">
-        <div class="stats-row">
-          <div class="stat-card"><div class="top-row"><div class="icon-wrap ic-1"><i class="fas fa-user-graduate" aria-hidden="true"></i></div></div><div class="num" id="statEnrolTotal">0</div><div class="lbl">Total enrolments</div></div>
-          <div class="stat-card"><div class="top-row"><div class="icon-wrap ic-2"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i></div></div><div class="num" id="statTutors">0</div><div class="lbl">Tutor applications</div></div>
-          <div class="stat-card"><div class="top-row"><div class="icon-wrap ic-3"><i class="fas fa-envelope" aria-hidden="true"></i></div></div><div class="num" id="statMsg">0</div><div class="lbl">Unread messages</div></div>
-          <div class="stat-card"><div class="top-row"><div class="icon-wrap ic-4"><i class="fas fa-paper-plane" aria-hidden="true"></i></div></div><div class="num" id="statNl">0</div><div class="lbl">Newsletter subscribers</div></div>
-        </div>
+        <div class="ov-cards" id="ovCards"></div>
 
-        <div class="grid-2">
+        <div class="ov-row a">
+          <div class="panel">
+            <div class="panel-head"><div><h3>Students</h3><div class="sub" id="progTotal">0 student accounts</div></div></div>
+            <div class="prog" id="progGrid"></div>
+          </div>
           <div class="panel dc-card">
             <div class="panel-head">
-              <div class="dc-title"><span class="dc-ic"><i class="fas fa-chart-column" aria-hidden="true"></i></span><div><h3>Enrolment growth</h3><div class="sub">New students registered per month</div></div></div>
+              <div><div class="sub">New students</div><div class="dc-summary" id="dcGrowthTotal"></div></div>
               <div class="dc-pill" id="dcRange" role="group" aria-label="Time range"><button type="button" data-range="6" class="on" aria-pressed="true">6 months</button><button type="button" data-range="12" aria-pressed="false">12 months</button></div>
             </div>
-            <div class="dc-summary" id="dcGrowthTotal"></div>
             <div id="dcGrowth"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><div><h3>Recent activity</h3><div class="sub">Latest submissions across the site</div></div></div>
-            <div class="activity-list" id="activityList"></div>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="panel dc-card">
-            <div class="panel-head">
-              <div class="dc-title"><span class="dc-ic"><i class="fas fa-layer-group" aria-hidden="true"></i></span><div><h3>Enrolments by Key Stage</h3><div class="sub">Distribution of current student base</div></div></div>
-              <span class="dc-count" id="dcKsTotal">0 students</span>
-            </div>
-            <div id="dcKs"></div>
+        <div class="ov-row b">
+          <div class="panel">
+            <div class="panel-head act-head"><div><h3>Recent activity</h3></div><div class="act-tools"><label><i class="fas fa-search" aria-hidden="true"></i><input type="text" id="actFind" placeholder="Search" aria-label="Search recent activity"></label><label><i class="fas fa-filter" aria-hidden="true"></i><select id="actKind" aria-label="Show"><option value="">All</option><option value="enrol">Enrolments</option><option value="tutor">Tutor applications</option><option value="msg">Messages</option><option value="ticket">Tickets</option></select></label></div></div>
+            <div id="activityList"></div>
           </div>
           <div class="panel dc-card">
-            <div class="panel-head">
-              <div class="dc-title"><span class="dc-ic"><i class="fas fa-chart-pie" aria-hidden="true"></i></span><div><h3>Learning model split</h3><div class="sub">Instructor-led vs. self-paced</div></div></div>
-            </div>
+            <div class="panel-head"><div><h3>Key Stages</h3><div class="sub" id="dcKsTotal">0 students</div></div></div>
+            <div id="dcKs"></div>
             <div id="dcModel"></div>
           </div>
         </div>
@@ -1108,11 +1101,22 @@
           .set-pane{display:none}.set-pane.active{display:block;animation:fadeIn .35s ease}
         </style>
         <div class="set-tabs" role="tablist" aria-label="Settings">
-          <button type="button" class="set-tab active" role="tab" aria-selected="true" data-set="dev"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i> Developer mode</button>
+          <button type="button" class="set-tab active" role="tab" aria-selected="true" data-set="general"><i class="fas fa-sliders" aria-hidden="true"></i> General</button>
+          <button type="button" class="set-tab" role="tab" aria-selected="false" data-set="dev"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i> Developer mode</button>
           <button type="button" class="set-tab" role="tab" aria-selected="false" data-set="docs"><i class="fas fa-book" aria-hidden="true"></i> How Paisley Studio works</button>
           <button type="button" class="set-tab" role="tab" aria-selected="false" data-set="data"><i class="fas fa-database" aria-hidden="true"></i> Data sources</button>
         </div>
-        <div class="set-pane active" id="setPane-dev" role="tabpanel"><div id="devModeHost"></div></div>
+        <div class="set-pane active" id="setPane-general" role="tabpanel"><div class="gen">
+          <div class="gen-col">
+            <div class="panel"><h3>Look</h3><p>Saved on this device.</p><div class="looks" id="looks" role="radiogroup" aria-label="Look"></div></div>
+            <div class="panel"><h3>Notifications and updates</h3><p>For this device only.</p>
+              <div class="sw-row"><div><b>Notifications</b><small id="bellSay">Hear about new messages and updates</small></div><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Notifications on this device" id="bellSw"></button></div>
+              <div class="sw-row"><div><b>Studio Desk app</b><small id="upSay">You have the latest version</small></div><button type="button" class="btn btn-ghost btn-sm" id="upCheck">Check now</button></div>
+            </div>
+          </div>
+          <div class="panel"><h3>What is new</h3><p>The latest changes to Paisley Studio.</p><div class="news" id="newsList"></div></div>
+        </div></div>
+        <div class="set-pane" id="setPane-dev" role="tabpanel"><div id="devModeHost"></div></div>
         <div class="set-pane" id="setPane-docs" role="tabpanel"><div id="studioDocsHost"></div></div>
         <div class="set-pane" id="setPane-data" role="tabpanel">
         <div class="panel" style="max-width:620px;">
@@ -1366,7 +1370,7 @@ function initFirestore(){
 
 function setConnected(ok){
   document.getElementById('connDot').classList.toggle('offline', !ok);
-  document.getElementById('connText').textContent = ok ? 'Connected · live Firestore data' : 'Connection error';
+  document.getElementById('connText').textContent = ok ? 'Connected' : 'Connection error';
 }
 
 function handleFirestoreError(err){
@@ -1379,7 +1383,7 @@ function handleFirestoreError(err){
 }
 
 const titles = {
-  dashboard: ['Dashboard', 'Term overview across every Key Stage'],
+  dashboard: ['Dashboard', 'Everything happening across Paisley Studio'],
   enrolments: ['Enrolments', 'Every student registered through the enrolment form'],
   tutors: ['Tutor Applications', 'Applicants from the Teach With Us form'],
   messages: ['Messages', 'Enquiries submitted via the contact form'],
@@ -1403,7 +1407,7 @@ const titles = {
   content: ['Timetable & Notices', 'Announcements and timetables by Key Stage'],
   liveclasses: ['Live Classes', 'Schedule and run Jitsi Meet sessions'],
   resources: ['Resources', 'Learning Resources, and Resource Labs with your folders and conversations'],
-  settings: ['Settings', 'Developer mode, the Studio handbook and data sources'],
+  settings: ['Settings', 'Look, notifications, what is new, developer mode and the handbook'],
 };
 
 document.querySelectorAll('.nav-item').forEach(btn=>{
@@ -1423,11 +1427,12 @@ document.querySelectorAll('.nav-item').forEach(btn=>{
 // Settings: Developer mode (maintenance banner, freeze), the Studio handbook, data sources.
 (function(){
   const navBtn = document.querySelector('.nav-item[data-view="settings"]');
-  let dev = null, docs = null, tab = 'dev';
+  let dev = null, docs = null, tab = 'general';
   function open(which){
     tab = which;
     document.querySelectorAll('.set-tab').forEach(b=>{ const on = b.dataset.set===which; b.classList.toggle('active', on); b.setAttribute('aria-selected', on?'true':'false'); });
     document.querySelectorAll('.set-pane').forEach(p=>p.classList.toggle('active', p.id==='setPane-'+which));
+    if(which==='general' && window.DeskApp) DeskApp.seen();
     const u = firebase.auth().currentUser; if(!u) return;
     if(which==='dev' && !dev){
       const host = document.getElementById('devModeHost');
@@ -1642,51 +1647,10 @@ function groupTimetableEntriesByDay(entries) {
 function monthKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1); }
 
 function renderStats(){
-  document.getElementById('statEnrolTotal').textContent = DB.enrolments.length;
-  document.getElementById('statTutors').textContent = DB.tutors.length;
-  document.getElementById('statMsg').textContent = DB.messages.filter(m=>m.status==='New').length;
-  document.getElementById('statNl').textContent = DB.newsletter.length;
-
   document.getElementById('navCountEnrol').textContent = DB.enrolments.length;
   document.getElementById('navCountTutor').textContent = DB.tutors.length;
   document.getElementById('navCountMsg').textContent = DB.messages.filter(m=>m.status==='New').length;
   document.getElementById('navCountTickets').textContent = DB.tickets.filter(t=>t.status==='Open').length;
-}
-
-function renderActivity(){
-  const items = [];
-  DB.enrolments.slice(0,5).forEach(e=> items.push({
-    t:'New enrolment',
-    d:(e.studentName||e['Student Name']||'Unnamed')+' — '+(feeData[e.keyStage||e['Key Stage']]?.label||e.keyStage||e['Key Stage']||''),
-    date:e.date, icon:'fa-user-graduate', cls:'ic-1'
-  }));
-  DB.tutors.slice(0,4).forEach(t=> items.push({
-    t:'Tutor application',
-    d:(t.fullName||t['Full Name']||'Unnamed')+' — '+(t.primarySubject||t['Primary Subject Specialism']||''),
-    date:t.date, icon:'fa-chalkboard-teacher', cls:'ic-3'
-  }));
-  DB.messages.slice(0,4).forEach(m=> items.push({
-    t:'New message',
-    d:(m.name||m.Name||'Unnamed')+' — '+(m.subject||m.Subject||''),
-    date:m.date, icon:'fa-envelope', cls:'ic-4'
-  }));
-  DB.tickets.slice(0,4).forEach(t=> items.push({
-    t:'Student ticket',
-    d:(t.studentName||'')+' — '+(t.subject||''),
-    date:t.date, icon:'fa-headset', cls:'ic-2'
-  }));
-  items.sort((a,b)=> b.date-a.date);
-
-  const list = document.getElementById('activityList');
-  list.innerHTML = items.slice(0,7).map(it=>{
-    const daysDiff = Math.floor((new Date()-it.date)/86400000);
-    const when = daysDiff===0 ? 'Today' : daysDiff===1 ? 'Yesterday' : daysDiff+'d ago';
-    return `<div class="activity-item">
-      <div class="activity-icon ${it.cls}"><i class="fas ${it.icon}" aria-hidden="true"></i></div>
-      <div class="activity-body"><div class="t">${escapeHtml(it.t)}</div><div class="d">${escapeHtml(it.d)}</div></div>
-      <div class="activity-time">${when}</div>
-    </div>`;
-  }).join('') || '<div class="table-empty"><i class="fas fa-inbox" aria-hidden="true"></i>No activity yet</div>';
 }
 
 function statusBadgeClass(status){
@@ -4819,19 +4783,6 @@ document.getElementById('exportBtn').addEventListener('click', ()=>{
   URL.revokeObjectURL(url);
 });
 
-document.getElementById('globalSearch').addEventListener('input', (e)=>{
-  const q = e.target.value.trim().toLowerCase();
-  if(!q) return;
-  const hitEnrol = DB.enrolments.some(x=>(x.studentName||x['Student Name']||'').toLowerCase().includes(q));
-  const hitTutor = DB.tutors.some(x=>(x.fullName||x['Full Name']||'').toLowerCase().includes(q));
-  const hitMsg = DB.messages.some(x=>(x.name||x.Name||'').toLowerCase().includes(q));
-  const hitTicket = DB.tickets.some(x=>(x.studentName||'').toLowerCase().includes(q) || (x.subject||'').toLowerCase().includes(q));
-  if(hitEnrol) document.querySelector('.nav-item[data-view="enrolments"]').click();
-  else if(hitTutor) document.querySelector('.nav-item[data-view="tutors"]').click();
-  else if(hitMsg) document.querySelector('.nav-item[data-view="messages"]').click();
-  else if(hitTicket) document.querySelector('.nav-item[data-view="tickets"]').click();
-});
-
 /* ~22 live listeners all call refreshAll() while the dashboard opens (and again on every
    change anywhere). Each call re-renders 17 views + 3 charts, so the page used to rebuild
    itself 20+ times before settling. Calls are now coalesced: one refresh per burst. */
@@ -4847,7 +4798,7 @@ function scheduleParentMgmt(){
 }
 function refreshAllNow(){
   renderStats();
-  renderActivity();
+  if(window.DeskLook) DeskLook.render(DB);
   if(typeof AdminDashCharts !== 'undefined') AdminDashCharts.render({ students: DB.students, enrolments: DB.enrolments });
   renderEnrolTable();
   renderTutorTable();
@@ -4867,7 +4818,8 @@ function refreshAllNow(){
 <script src="/js/ui/emoji-picker.js?v=1"></script>
 
 <script src="/js/ui/push.js?v=3"></script>
-<script src="/js/admin/desk-app.js?v=1"></script>
+<script src="/js/admin/desk-look.js?v=1"></script>
+<script src="/js/admin/desk-app.js?v=2"></script>
 <!-- Install the Studio Desk as an app on phones (Android: install prompt; iPhone: Share > Add to Home Screen) -->
 <style>
   .ps-install{position:fixed; right:16px; bottom:16px; z-index:9999; display:none; align-items:center; gap:10px;

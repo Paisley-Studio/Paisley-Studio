@@ -1,5 +1,15 @@
 [
   {
+    "id": "2027-01-02-new-look",
+    "title": "A new look, in light and dark",
+    "items": [
+      "The Studio Desk has a new design. Press the moon at the top for dark mode, or choose in Settings.",
+      "The Dashboard shows students by programme, new students each month, and recent activity you can search and open.",
+      "Search at the top of the menu finds any page, student, applicant or message. On a computer press Ctrl and K.",
+      "Notifications, updates and this list now live in Settings, under General."
+    ]
+  },
+  {
     "id": "2026-12-31-lesson-plans",
     "title": "Lesson plans for tutors",
     "items": [
