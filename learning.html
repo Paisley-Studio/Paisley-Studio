@@ -1411,52 +1411,9 @@ if (!calm) setInterval(() => {
   set();
 })();
 
-// ============================================================
-// NEWSLETTER SUBSCRIBE
-// ============================================================
-document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
-  e.preventDefault();
-  const input = this.closest('.newsletter-box').querySelector('input');
-  const email = input.value.trim();
-  if (!email) {
-    input.style.borderColor = '#e74c3c';
-    input.placeholder = 'Please enter your email';
-    setTimeout(() => {
-      input.style.borderColor = '';
-      input.placeholder = 'Your email address';
-    }, 2000);
-    return;
-  }
-  
-  const formData = new FormData();
-  formData.append('_subject', '[NEWSLETTER] New Subscription - Paisley Studio');
-  formData.append('_captcha', 'false');
-  formData.append('Email', email);
-  
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
-  .then(response => {
-    const originalText = this.innerHTML;
-    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
-    this.style.background = '#2EB872';
-    input.value = '';
-    this.disabled = true;
-    
-    setTimeout(() => {
-      this.innerHTML = originalText;
-      this.style.background = '';
-      this.disabled = false;
-    }, 3000);
-  })
-  .catch(error => {
-    alert('Something went wrong. Please try again.');
-  });
-});
 </script>
 
 <script src="/js/ui/site-status.js?v=3" defer></script>
+<script src="/firestore-helpers.js?v=2"></script>
 </body>
 </html>

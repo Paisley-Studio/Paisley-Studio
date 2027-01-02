@@ -64,7 +64,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
 <script src="../firebase-config.js?v=portals1"></script>
-<script src="../firestore-helpers.js"></script>
 <script src="../lms-helpers.js?v=selfled1"></script>
 <script src="../js/uploads/storage-helpers.js"></script>
 <script src="../js/classroom/classroom-helpers.js?v=board1"></script>
@@ -91,6 +90,7 @@
 <script src="../js/attendance/face.js?v=face2"></script>
 <script src="../js/admin/subject-names.js?v=1"></script>
 <script src="../js/admin/dash-charts.js?v=look2"></script>
+<script src="../js/admin/form-spam.js?v=1"></script>
 <script src="../js/tech/tech-helpers.js?v=tech22"></script>
 <script src="../js/tech/tech-manage.js?v=tech11"></script>
 <script src="../js/tech/tech-work.js?v=13"></script>
@@ -105,7 +105,7 @@
 <script src="../js/admin/tech-controls.js?v=3"></script>
 <script src="../js/admin/tech.js?v=selfled1"></script>
 <script src="../js/admin/dev-mode.js?v=selfled1"></script>
-<script src="../js/admin/studio-docs.js?v=36"></script>
+<script src="../js/admin/studio-docs.js?v=37"></script>
 <link rel="stylesheet" href="../js/parent/parent-ads.css?v=4" />
 
 <style>
@@ -223,7 +223,7 @@
   .sidebar-foot .signout{margin-left:auto; background:none; border:none; color:var(--dark-muted); font-size:.7rem; font-weight:700; cursor:pointer; padding:.25rem .5rem; border-radius:6px; transition:all .25s ease; display:flex; align-items:center; gap:.3rem; text-transform:uppercase; letter-spacing:.05em;}
   .sidebar-foot .signout:hover{ color:#fff; background:rgba(231,76,60,.2); }
 
-  .main{margin-left:var(--sidebar-w); flex:1; min-width:0;}
+  div.main{margin-left:var(--sidebar-w); flex:1; min-width:0;}
   .topbar{position:sticky; top:0; z-index:100; background:rgba(241,249,247,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.75rem;}
   .topbar-left{display:flex; align-items:center; gap:1rem; min-width:0;}
   .menu-toggle{display:none; background:none; border:none; font-size:1.2rem; color:var(--ink); cursor:pointer;}
@@ -391,7 +391,7 @@
   @media(max-width:900px){
     .sidebar{transform:translateX(-100%);}
     .sidebar.open{transform:translateX(0);}
-    .main{margin-left:0;}
+    div.main{margin-left:0;}
     .menu-toggle{display:flex; align-items:center; justify-content:center;}
     .search-box{display:none;}
   }
@@ -405,7 +405,7 @@
     .detail-row .v{text-align:left;}
   }
 </style>
-<link rel="stylesheet" href="/css/desk.css?v=2" />
+<link rel="stylesheet" href="/css/desk.css?v=3" />
 <script src="/js/ui/password-toggle.js?v=1"></script>
 </head>
 <body>
@@ -625,6 +625,7 @@
               <button class="chip-btn active" data-filter="all" type="button">All</button>
               <button class="chip-btn" data-filter="New" type="button">Unread</button>
               <button class="chip-btn" data-filter="Confirmed" type="button">Replied</button>
+              <button class="chip-btn" data-filter="spam" type="button">Spam <span id="spamCount" hidden></span></button>
             </div>
             <div class="filter-chips" id="msgKS" style="margin-left:auto;">
               <button class="chip-btn" data-filter="Key Stage 2 (Years 3-6)" type="button">KS2</button>
@@ -634,9 +635,10 @@
               <button class="chip-btn active" data-filter="all" type="button">All</button>
             </div>
           </div>
+          <div class="spam-bar" id="spamBar" hidden></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Received</th><th></th></tr></thead>
+              <thead><tr id="msgHead"><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Received</th><th></th></tr></thead>
               <tbody id="msgTableBody"></tbody>
             </table>
           </div>
@@ -1323,6 +1325,7 @@ function initFirestore(){
     }, err=>handleFirestoreError(err));
     db.collection('tutors').orderBy('createdAt','desc').onSnapshot(snap=>{ DB.tutors = snap.docs.map(d=>({ id:d.id, ...d.data(), date: toDate(d.data().createdAt) })); refreshAll(); }, err=>handleFirestoreError(err));
     db.collection('messages').orderBy('createdAt','desc').onSnapshot(snap=>{ DB.messages = snap.docs.map(d=>({ id:d.id, ...d.data(), date: toDate(d.data().createdAt) })); refreshAll(); }, err=>handleFirestoreError(err));
+    FormSpam.listen(db);
     db.collection('newsletter').orderBy('createdAt','desc').onSnapshot(snap=>{ DB.newsletter = snap.docs.map(d=>({ id:d.id, ...d.data(), date: toDate(d.data().createdAt) })); refreshAll(); }, err=>handleFirestoreError(err));
     db.collection('students').orderBy('createdAt','desc').onSnapshot(snap=>{ DB.students = snap.docs.map(d=>({ id:d.id, ...d.data(), date: toDate(d.data().createdAt) })); refreshAll(); }, err=>handleFirestoreError(err));
     db.collection('examResults').onSnapshot(snap=>{ DB.examResults = snap.docs.map(d=>({ id:d.id, ...d.data(), date: toDate(d.data().date) || toDate(d.data().createdAt) })); refreshAll(); }, err=>handleFirestoreError(err));
@@ -1724,6 +1727,7 @@ function renderTutorTable(){
 }
 
 function renderMsgTable(){
+  if(FormSpam.show(msgFilter==='spam')) return;
   const tbody = document.getElementById('msgTableBody');
   const list = DB.messages.filter(m=> msgFilter==='all' || (m.status||'New')===msgFilter)
                           .filter(m=> ksMatch(m, msgKSFilter));
@@ -4756,7 +4760,7 @@ function viewMsg(id){
     <div class="detail-row"><span class="k">Email</span><span class="v">${escapeHtml(m.email||m.Email||'—')}</span></div>
     <div class="detail-row"><span class="k">Received</span><span class="v">${fmtDate(m.date)}</span></div>
     <div style="margin-top:1rem; padding:1rem; background:var(--paper); border-radius:10px; font-size:.85rem; color:var(--ink); line-height:1.6;">${nl2br(m.message||m.Message||'')}</div>
-  `, `<button class="btn btn-ghost btn-sm" onclick="closeModal()" type="button">Close</button><button class="btn btn-primary btn-sm" onclick="markReplied('${m.id}')" type="button"><i class="fas fa-reply" aria-hidden="true"></i> Mark replied</button>`);
+  `, `<button class="btn btn-ghost btn-sm" onclick="closeModal()" type="button">Close</button><button class="btn btn-ghost btn-sm" type="button" data-sp="mark" data-place="messages" data-id="${m.id}"><i class="fas fa-ban" aria-hidden="true"></i> Spam, block sender</button><button class="btn btn-primary btn-sm" onclick="markReplied('${m.id}')" type="button"><i class="fas fa-reply" aria-hidden="true"></i> Mark replied</button>`);
 }
 
 function cycleStatus(collection, id){

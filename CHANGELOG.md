@@ -1,3 +1,12 @@
+# Public forms: robots kept out (2027-01-02)
+
+- Anyone could write straight into `messages`, `enrolments`, `tutors` and `newsletter` (`allow create: if true`). The rules now refuse it; every public form goes through the new callable `sendPublicForm` (`functions/form-guard.js`).
+- It scores each form (random letters, no words, hidden box filled in, typed too fast, links, selling, padded Gmail, throwaway mail), checks the email's domain exists, saves the same form once, limits each sender (5 a day), connection (20 a day) and hour (60), then saves, holds in `formSpam` for 30 days, or refuses.
+- Messages has a Spam list, **Find junk in my lists**, **Not spam** and **Spam, block sender** (`js/admin/form-spam.js`, callable `formSpamAdmin`).
+- The Subscribe box on Careers, How it works, Key Stages 2 to 4 and Key Stages said "Subscribed" and saved nothing. One handler in `firestore-helpers.js` (`?v=2`) now serves every page. Contact on Why Paisley and enrolment on Key Stage 5 now reach the Studio Desk too, not only email.
+- Fixed: the Yes button in "Are you sure" boxes was stretched on the Studio Desk (a `.main` style leaked from `desk.css`, `?v=3`).
+- Deploy: functions `sendPublicForm`, `formSpamAdmin`, `applyForJob`; then hosting; then Firestore rules. Test: `functions/test/form-guard.test.js`.
+
 # Studio Desk: new look, light and dark (2027-01-02)
 
 - New design for the whole Studio Desk in solid Paisley colours, buttons with rounded corners (no pills), with light mode, dark mode and "same as device", kept on each device.

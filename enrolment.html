@@ -1295,7 +1295,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=portals1"></script>
-<script src="firestore-helpers.js"></script>
+<script src="/firestore-helpers.js?v=2"></script>
 
 <script>
 document.getElementById('yearNow').textContent = new Date().getFullYear();
@@ -1673,23 +1673,7 @@ document.getElementById('enrolmentSubmitBtn').addEventListener('click', function
     }
   }
   
-  // --- FIREBASE: SAVE ENROLMENT FIRST ---
   const subjects = Array.from(document.querySelectorAll('#subjectContainer input:checked')).map(cb => cb.value);
-  saveEnrolment({
-    studentName: studentName,
-    dob: dob,
-    currentSchool: document.getElementById('currentSchool').value || 'N/A',
-    previousQual: document.getElementById('previousQual').value || 'N/A',
-    parentName: parentName,
-    relationship: relationship,
-    email: email,
-    phone: phone,
-    keyStage: keyStage,
-    yearGroup: yearGroup,
-    learningModel: learningModel,
-    subjects: subjects,
-    additionalInfo: document.getElementById('additionalInfo').value || 'N/A'
-  }).catch(err => console.error('Firestore save failed:', err));
   
   // --- BUILD FORM DATA FOR FORMSUBMIT (email notification, still works) ---
   const formData = new FormData();
@@ -1728,11 +1712,21 @@ document.getElementById('enrolmentSubmitBtn').addEventListener('click', function
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
   btn.disabled = true;
   
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
+  PaisleyForms.send('enrolment', {
+    studentName: studentName,
+    dob: dob,
+    currentSchool: document.getElementById('currentSchool').value || 'N/A',
+    previousQual: document.getElementById('previousQual').value || 'N/A',
+    parentName: parentName,
+    relationship: relationship,
+    email: email,
+    phone: phone,
+    keyStage: keyStage,
+    yearGroup: yearGroup,
+    learningModel: learningModel,
+    subjects: subjects,
+    additionalInfo: document.getElementById('additionalInfo').value || 'N/A'
+  }, formData)
   .then(response => {
     if (response.ok) {
       formGroups.forEach(el => { el.style.display = 'none'; });
@@ -1773,61 +1767,12 @@ document.getElementById('enrolmentSubmitBtn').addEventListener('click', function
     }
   })
   .catch(error => {
-    alert('Network error. Please check your connection and try again.');
+    alert(error.message);
     btn.innerHTML = originalText;
     btn.disabled = false;
   });
 });
 
-// ============================================================
-// NEWSLETTER SUBSCRIBE (footer form)
-// ============================================================
-document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
-  e.preventDefault();
-  const input = this.closest('.newsletter-box').querySelector('input');
-  const email = input.value.trim();
-  if (!email) {
-    input.style.borderColor = '#e74c3c';
-    input.placeholder = 'Please enter your email';
-    setTimeout(() => {
-      input.style.borderColor = '';
-      input.placeholder = 'Your email address';
-    }, 2000);
-    return;
-  }
-  
-  // Save to Firestore
-  saveNewsletterSignup(email, window.location.pathname.replace('/', '') || 'Homepage')
-    .catch(err => console.error('Firestore save failed:', err));
-  
-  // Also send via FormSubmit
-  const formData = new FormData();
-  formData.append('_subject', '[NEWSLETTER] New Subscription - Paisley Studio');
-  formData.append('_captcha', 'false');
-  formData.append('Email', email);
-  
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
-  .then(response => {
-    const originalText = this.innerHTML;
-    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
-    this.style.background = '#2EB872';
-    input.value = '';
-    this.disabled = true;
-    
-    setTimeout(() => {
-      this.innerHTML = originalText;
-      this.style.background = '';
-      this.disabled = false;
-    }, 3000);
-  })
-  .catch(error => {
-    alert('Something went wrong. Please try again.');
-  });
-});
 
 // ============================================================
 // INITIALIZE

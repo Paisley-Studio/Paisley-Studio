@@ -1,5 +1,15 @@
 [
   {
+    "id": "2027-01-02-spam",
+    "title": "Robots are kept out of your messages",
+    "items": [
+      "The contact, enrolment, tutor and newsletter forms now refuse robots, made-up email addresses and the same form sent again and again.",
+      "Messages has a Spam list. Doubtful ones wait there for 30 days with the reason, and you can put any of them back.",
+      "Open Messages, Spam and press Find junk in my lists to clear out the old ones.",
+      "Open a message and press Spam, block sender to stop one person for good."
+    ]
+  },
+  {
     "id": "2027-01-02-new-look",
     "title": "A new look, in light and dark",
     "items": [

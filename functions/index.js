@@ -172,6 +172,10 @@ exports.onTuitionTicketCreated        = tuition.onTuitionTicketCreated;
 const tutorChat = require("./tutor-chat");
 exports.onTutorChatMessageCreated     = tutorChat.onTutorChatMessageCreated;
 
+const formGuard = require("./form-guard");
+exports.sendPublicForm                = formGuard.sendPublicForm;
+exports.formSpamAdmin                 = formGuard.formSpamAdmin;
+
 const parentNewsletter = require("./parent-newsletter");
 exports.sendParentNewsletter          = parentNewsletter.sendParentNewsletter;
 exports.parentNewsletterUnsubscribe   = parentNewsletter.parentNewsletterUnsubscribe;

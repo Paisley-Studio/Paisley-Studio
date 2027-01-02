@@ -193,7 +193,7 @@ const guard = (name, fn) => async (request) => {
   try { return await fn(request); } catch (e) { if (e instanceof HttpsError) throw e; console.error(name, e); throw new HttpsError("internal", "That did not work. Please try again."); }
 };
 exports.applyForJob = onCall({ cors: true, region: LOCATION, timeoutSeconds: 60, memory: "512MiB", maxInstances: 10, concurrency: 10, secrets: SECRETS },
-  guard("applyForJob", (r) => apply(r.data, (r.rawRequest && r.rawRequest.ip) || "unknown")));
+  guard("applyForJob", (r) => apply(r.data, require("./form-guard")._internals.ipOf(r.rawRequest))));
 exports.careersAdmin = onCall({ cors: true, region: LOCATION, timeoutSeconds: 60, memory: "512MiB", secrets: SECRETS }, guard("careersAdmin", async (r) => {
   if (!r.auth) throw new HttpsError("unauthenticated", "You must be signed in.");
   const s = await E().db.collection("admins").doc(r.auth.uid).get();

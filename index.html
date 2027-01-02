@@ -2448,7 +2448,7 @@
           </div>
         </div>
         <div class="contact-form-wrapper reveal-right">
-          <form id="contactForm" action="https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da" method="POST">
+          <form id="contactForm">
             <input type="hidden" name="_subject" value="[CONTACT FORM] New Message - Paisley Studio">
             <input type="hidden" name="_captcha" value="false">
             <input type="hidden" name="_template" value="table">
@@ -2587,7 +2587,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=portals1"></script>
-<script src="firestore-helpers.js"></script>
+<script src="/firestore-helpers.js?v=2"></script>
 
 <script>
 
@@ -2825,15 +2825,6 @@ document.getElementById('contactForm')?.addEventListener('submit', function(e) {
     return;
   }
   
-  // ============================================================
-  // FIREBASE: SAVE MESSAGE
-  // ============================================================
-  saveMessage({
-    name: name,
-    email: email,
-    subject: subject,
-    message: message
-  }).catch(err => console.error('Firestore save failed:', err));
   
   // Show loading state
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
@@ -2843,11 +2834,7 @@ document.getElementById('contactForm')?.addEventListener('submit', function(e) {
   const formData = new FormData(this);
   
   // Send to FormSubmit's AJAX endpoint
-  fetch(this.action, {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
+  PaisleyForms.send('message', { name: name, email: email, subject: subject, message: message }, formData)
   .then(response => {
     if (response.ok) {
       // Hide form fields, show success
@@ -2875,63 +2862,12 @@ document.getElementById('contactForm')?.addEventListener('submit', function(e) {
     }
   })
   .catch(error => {
-    alert('Network error. Please check your connection and try again.');
+    alert(error.message);
     btn.innerHTML = originalText;
     btn.disabled = false;
   });
 });
 
-// ============================================================
-// NEWSLETTER SUBSCRIBE (footer form)
-// ============================================================
-document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
-  e.preventDefault();
-  const input = this.closest('.newsletter-box').querySelector('input');
-  const email = input.value.trim();
-  if (!email) {
-    input.style.borderColor = '#e74c3c';
-    input.placeholder = 'Please enter your email';
-    setTimeout(() => {
-      input.style.borderColor = '';
-      input.placeholder = 'Your email address';
-    }, 2000);
-    return;
-  }
-  
-  // ============================================================
-  // FIREBASE: SAVE NEWSLETTER SIGNUP
-  // ============================================================
-  saveNewsletterSignup(email, window.location.pathname.replace('/', '') || 'Homepage')
-    .catch(err => console.error('Firestore save failed:', err));
-  
-  // Send newsletter subscription via FormSubmit's AJAX endpoint
-  const formData = new FormData();
-  formData.append('_subject', '[NEWSLETTER] New Subscription - Paisley Studio');
-  formData.append('_captcha', 'false');
-  formData.append('Email', email);
-  
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
-  .then(response => {
-    const originalText = this.innerHTML;
-    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
-    this.style.background = '#2EB872';
-    input.value = '';
-    this.disabled = true;
-    
-    setTimeout(() => {
-      this.innerHTML = originalText;
-      this.style.background = '';
-      this.disabled = false;
-    }, 3000);
-  })
-  .catch(error => {
-    alert('Something went wrong. Please try again.');
-  });
-});
 </script>
 
 

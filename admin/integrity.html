@@ -47,7 +47,7 @@
   .signout{width:100%; padding:.55rem 0; border-radius:9px; border:1px solid rgba(255,255,255,.14); background:none; color:rgba(255,255,255,.75); font-family:var(--font); font-weight:700; font-size:.78rem; cursor:pointer;}
   .signout:hover{color:#fff; background:rgba(231,76,60,.18);}
 
-  .main{margin-left:var(--sidebar-w); flex:1; min-width:0;}
+  div.main{margin-left:var(--sidebar-w); flex:1; min-width:0;}
   .topbar{display:flex; align-items:center; justify-content:space-between; padding:1.1rem 1.8rem; background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10;}
   .topbar-title{font-size:1.15rem; font-weight:800; color:var(--brand-deep);}
   .topbar-sub{font-size:.78rem; color:var(--muted);}
@@ -135,7 +135,7 @@
   @media(max-width:900px){
     .sidebar{transform:translateX(-100%);}
     .sidebar.open{transform:translateX(0);}
-    .main{margin-left:0;}
+    div.main{margin-left:0;}
     .menu-toggle{display:block;}
     .stats-row{grid-template-columns:repeat(2,1fr);}
   }

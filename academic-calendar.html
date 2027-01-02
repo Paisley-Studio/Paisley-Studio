@@ -803,7 +803,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=portals1"></script>
-<script src="firestore-helpers.js"></script>
+<script src="/firestore-helpers.js?v=2"></script>
 
 <script>
 document.getElementById('yearNow').textContent = new Date().getFullYear();
@@ -845,41 +845,6 @@ const revealObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
 revealElements.forEach(el => revealObserver.observe(el));
 
-// ============================================================
-// NEWSLETTER SUBSCRIBE — now saves to Firestore too
-// ============================================================
-document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
-  e.preventDefault();
-  const input = this.closest('.newsletter-box').querySelector('input');
-  const email = input.value.trim();
-  if (!email) {
-    input.style.borderColor = '#e74c3c';
-    input.placeholder = 'Please enter your email';
-    setTimeout(() => {
-      input.style.borderColor = '';
-      input.placeholder = 'Your email address';
-    }, 2000);
-    return;
-  }
-  
-  // Save to Firestore for Studio Desk
-  saveNewsletterSignup(email, window.location.pathname.replace('/', '') || 'Homepage')
-    .catch(err => console.error('Firestore save failed:', err));
-  
-  const originalText = this.innerHTML;
-  this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-  this.disabled = true;
-  setTimeout(() => {
-    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
-    this.style.background = '#2EB872';
-    input.value = '';
-    setTimeout(() => {
-      this.innerHTML = originalText;
-      this.style.background = '';
-      this.disabled = false;
-    }, 3000);
-  }, 1200);
-});
 </script>
 
 <script src="/js/ui/site-status.js?v=3" defer></script>

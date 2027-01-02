@@ -1535,11 +1535,21 @@ document.getElementById('enrolmentSubmitBtn').addEventListener('click', function
   btn.disabled = true;
   
   // Send to FormSubmit AJAX endpoint (supports file uploads)
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
+  PaisleyForms.send('enrolment', {
+    studentName: document.getElementById('studentName').value,
+    dob: document.getElementById('dob').value,
+    currentSchool: document.getElementById('currentSchool').value,
+    previousQual: document.getElementById('previousQual').value,
+    parentName: document.getElementById('parentName').value,
+    relationship: document.getElementById('relationship').value,
+    email: document.getElementById('email').value,
+    phone: document.getElementById('phone').value,
+    keyStage: keyStage,
+    yearGroup: yearGroup,
+    learningModel: learningModel,
+    subjects: Array.from(document.querySelectorAll('#subjects input:checked')).map(cb => cb.value),
+    additionalInfo: document.getElementById('additionalInfo').value
+  }, formData)
   .then(response => {
     if (response.ok) {
       // Hide form fields, show success
@@ -1585,58 +1595,15 @@ document.getElementById('enrolmentSubmitBtn').addEventListener('click', function
     }
   })
   .catch(error => {
-    alert('Network error. Please check your connection and try again.');
+    alert(error.message);
     btn.innerHTML = originalText;
     btn.disabled = false;
   });
 });
 
-// ============================================================
-// NEWSLETTER SUBSCRIBE
-// ============================================================
-document.querySelector('.footer-newsletter .btn')?.addEventListener('click', function(e) {
-  e.preventDefault();
-  const input = this.closest('.newsletter-box').querySelector('input');
-  const email = input.value.trim();
-  if (!email) {
-    input.style.borderColor = '#e74c3c';
-    input.placeholder = 'Please enter your email';
-    setTimeout(() => {
-      input.style.borderColor = '';
-      input.placeholder = 'Your email address';
-    }, 2000);
-    return;
-  }
-  
-  const formData = new FormData();
-  formData.append('_subject', '[NEWSLETTER] New Subscription - Paisley Studio');
-  formData.append('_captcha', 'false');
-  formData.append('Email', email);
-  
-  fetch('https://formsubmit.co/ajax/90d6bea814211aa12823b48e46f127da', {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: formData
-  })
-  .then(response => {
-    const originalText = this.innerHTML;
-    this.innerHTML = '<i class="fas fa-check"></i> Subscribed!';
-    this.style.background = '#2EB872';
-    input.value = '';
-    this.disabled = true;
-    
-    setTimeout(() => {
-      this.innerHTML = originalText;
-      this.style.background = '';
-      this.disabled = false;
-    }, 3000);
-  })
-  .catch(error => {
-    alert('Something went wrong. Please try again.');
-  });
-});
 </script>
 
 <script src="/js/ui/site-status.js?v=3" defer></script>
+<script src="/firestore-helpers.js?v=2"></script>
 </body>
 </html>
